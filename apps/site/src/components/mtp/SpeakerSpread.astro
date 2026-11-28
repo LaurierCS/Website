@@ -17,7 +17,14 @@ import SpeakerLinks from './SpeakerLinks.astro';
  * `position` and `count`: their place in the list, shown as the camera's shot count. `shown`: the speaker
  * showing when the page opens, whose photos load straight away instead of when needed.
  */
-type Props = { speaker: Speaker; edition: string; room: string; position: number; count: number; shown: boolean };
+type Props = {
+  speaker: Speaker;
+  edition: string;
+  room: string | null;
+  position: number;
+  count: number;
+  shown: boolean;
+};
 
 const { speaker, edition, room, position, count, shown } = Astro.props;
 const loading = shown ? 'eager' : 'lazy';
@@ -46,6 +53,9 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
     <Image
       src={speaker.eventPhoto}
       alt={`${speaker.name} at Meet the Professionals`}
+      width={1200}
+      height={720}
+      fit="cover"
       widths={[400, 760, 1200]}
       sizes="(min-width: 64rem) 38rem, 100vw"
       loading={loading}
@@ -53,7 +63,7 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
     />
     <figcaption class="flex items-baseline justify-end gap-3 py-2.5 font-display text-ink nav:py-3.5">
       <span class="text-sm font-extrabold nav:text-lg">Meet the Professionals · {edition}</span>
-      <span class="text-xs font-bold text-pink-ink nav:text-sm">{room}</span>
+      {room && <span class="text-xs font-bold text-pink-ink nav:text-sm">{room}</span>}
     </figcaption>
   </figure>
 
@@ -81,6 +91,9 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
                 src={speaker.photo}
                 alt=""
                 width={240}
+                height={267}
+                fit="cover"
+                position="top"
                 densities={[1, 2]}
                 loading={loading}
                 class="aspect-9/10 w-full object-cover object-top"
@@ -90,6 +103,9 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
                 src={speaker.photo}
                 alt=""
                 width={240}
+                height={267}
+                fit="cover"
+                position="top"
                 densities={[1, 2]}
                 loading={loading}
                 class="absolute inset-0 size-full object-cover object-top opacity-0 blur-sm"
@@ -142,14 +158,8 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
           <span class="card-pattern absolute inset-0" style={{ '--pattern': `url(${iconPattern})` }}></span>
           <span class="relative -mx-6 flex -rotate-8 justify-center self-center justify-self-stretch bg-(--company) py-3">
             <span class="grid h-16 place-items-center rounded-full bg-white px-6">
-              <Image
-                src={speaker.logo}
-                alt=""
-                height={48}
-                densities={[1, 2]}
-                loading="lazy"
-                class="max-h-12 w-auto max-w-36 object-contain"
-              />
+              {/* A plain image: logos come in every shape, and a set size would crop or stretch them. */}
+              <img src={speaker.cardLogo} alt="" loading="lazy" class="max-h-12 w-auto max-w-36 object-contain" />
             </span>
           </span>
           <span

@@ -6,10 +6,10 @@
  * on them through the viewfinder on the card and takes the shot, dropping a little print into the pile at his feet
  * (`scripts/speaker-spotlight.ts`). Doug stands beside the card, or on a wide screen in the space under the
  * heading, between it, the card and the ask below. Under it, the ask for the next one's speakers. Without
- * JavaScript the first speaker shows.
+ * JavaScript the first speaker shows. With no edition to show yet, it's the heading and the ask.
  */
 import type { MTP } from '../../content/mtp';
-import { speakerCompanies, type Speaker } from '../../lib/speakers';
+import { speakerCompanies, type MtpEdition } from '../../lib/speakers';
 import PhotoDoug from './PhotoDoug.astro';
 import SpeakerFaces from './SpeakerFaces.astro';
 import SpeakerPitch from './SpeakerPitch.astro';
@@ -17,9 +17,14 @@ import SpeakerSlide from './SpeakerSlide.astro';
 import { DOODLE_SPOTS } from '../ui/doodle-spots';
 import Doodles from '../ui/Doodles.astro';
 
-type Props = { copy: typeof MTP; speakers: readonly Speaker[] };
+// Before there's an edition there are no speakers, so the term and room are never shown.
+const NO_EDITION: MtpEdition = { edition: '', room: null, speakers: [] };
 
-const { copy, speakers } = Astro.props;
+/** `edition`: the latest Meet the Professionals and its speakers, or null before there is one. */
+type Props = { copy: typeof MTP; edition: MtpEdition | null };
+
+const { copy, edition } = Astro.props;
+const { speakers, edition: term, room } = edition ?? NO_EDITION;
 
 // The chips sum the speakers up: how many, and a few of the companies they came from.
 const SHOWN_COMPANIES = 4;
@@ -28,7 +33,7 @@ const moreCompanies = companies.length - SHOWN_COMPANIES;
 const chips =
   speakers.length > 0
     ? [
-        `${speakers.length} ${speakers.length === 1 ? 'speaker' : 'speakers'} in ${copy.edition}`,
+        `${speakers.length} ${speakers.length === 1 ? 'speaker' : 'speakers'} in ${term}`,
         `${companies.slice(0, SHOWN_COMPANIES).join(' · ')}${moreCompanies > 0 ? ` +${moreCompanies} more` : ''}`,
       ]
     : [];
@@ -85,8 +90,8 @@ const chips =
               {speakers.map((speaker, index) => (
                 <SpeakerSlide
                   speaker={speaker}
-                  edition={copy.edition}
-                  room={copy.room}
+                  edition={term}
+                  room={room}
                   position={index + 1}
                   count={speakers.length}
                   shown={index === 0}

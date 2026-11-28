@@ -39,14 +39,17 @@ const { speakers } = Astro.props;
               src={speaker.photo}
               alt=""
               width={64}
+              height={64}
+              fit="cover"
+              position="top"
               densities={[1, 2]}
               class="size-full rounded-full object-cover object-top transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-0"
             />
-            <Image
+            {/* A plain image: logos come in every shape, and a set size would crop or stretch them. */}
+            <img
               src={speaker.logo}
               alt=""
-              height={40}
-              densities={[1, 2]}
+              loading="lazy"
               class="absolute inset-0 m-auto h-1/2 w-3/4 object-contain opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
             />
             {/* The dashed ring around the one showing, in their company's colour. */}

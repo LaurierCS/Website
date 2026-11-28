@@ -6,7 +6,14 @@
 import type { Speaker } from '../../lib/speakers';
 import SpeakerSpread from './SpeakerSpread.astro';
 
-type Props = { speaker: Speaker; edition: string; room: string; position: number; count: number; shown: boolean };
+type Props = {
+  speaker: Speaker;
+  edition: string;
+  room: string | null;
+  position: number;
+  count: number;
+  shown: boolean;
+};
 
 const { speaker, edition, room, position, count, shown } = Astro.props;
 ---

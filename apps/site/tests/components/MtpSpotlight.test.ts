@@ -2,27 +2,43 @@ import { getAllByRole, getByRole, getByText, queryByRole, within } from '@testin
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
-import { SPEAKER_IMAGES } from '../../src/assets/speakers';
 import MtpSpotlight from '../../src/components/mtp/MtpSpotlight.astro';
 import { MTP } from '../../src/content/mtp';
-import { readSpeakers, type Speaker } from '../../src/lib/speakers';
+import type { MtpEdition, Speaker } from '../../src/lib/speakers';
 
-// Real photos from the speakers folder, so the page renders them the way the site does.
-const SPEAKERS = readSpeakers(
-  [
-    'name,role,company,linkedin,website,photo,event_photo,logo,colour',
-    'Sam Lee,Software Engineer,Google,https://www.linkedin.com/in/samlee/,,alex-astrum.jpg,event-placeholder.png,' +
-      'logo-google.png,#4285f4',
-    'Ria Shah,Analyst,RBC,,https://ria.dev,mahsa-panahi.jpg,event-placeholder.png,logo-rbc.png,#005daa',
-    'Jo Park,Product Owner,Google,,,kanwar-anand.jpg,event-placeholder.png,logo-google.png,#4285f4',
-  ].join('\n'),
-  SPEAKER_IMAGES,
-);
+const inBucket = (bucket: string, path: string) =>
+  `https://example.supabase.co/storage/v1/object/public/${bucket}/${path}`;
+
+const speaker = (name: string, role: string, company: string, links: Partial<Speaker> = {}): Speaker => ({
+  name,
+  role,
+  company,
+  linkedin: null,
+  website: null,
+  photo: inBucket('guest-photos', `${name}.jpg`),
+  eventPhoto: inBucket('event-media', 'mtp/poster.png'),
+  logo: inBucket('company-logos', `${company}.png`),
+  cardLogo: inBucket('company-logos', `${company}-card.png`),
+  colour: '#4285f4',
+  ...links,
+});
+
+const EDITION: MtpEdition = {
+  edition: 'Fall 2026',
+  room: 'LH3094',
+  speakers: [
+    speaker('Sam Lee', 'Software Engineer', 'Google', { linkedin: 'https://www.linkedin.com/in/samlee/' }),
+    speaker('Ria Shah', 'Analyst', 'RBC', { website: 'https://ria.dev' }),
+    speaker('Jo Park', 'Product Owner', 'Google'),
+  ],
+};
+const SPEAKERS = EDITION.speakers;
 
 /** The spotlight as a visitor's browser gets it. */
-async function renderSpotlight(speakers: readonly Speaker[]): Promise<HTMLElement> {
+async function renderSpotlight(speakers: readonly Speaker[] | null): Promise<HTMLElement> {
   const container = await AstroContainer.create();
-  const html = await container.renderToString(MtpSpotlight, { props: { copy: MTP, speakers } });
+  const edition = speakers && { ...EDITION, speakers };
+  const html = await container.renderToString(MtpSpotlight, { props: { copy: MTP, edition } });
   return new JSDOM(html).window.document.body;
 }
 
@@ -30,7 +46,7 @@ describe('MtpSpotlight', () => {
   it('sums the speakers up: how many, and the companies they came from, each once', async () => {
     const page = await renderSpotlight(SPEAKERS);
     const chips = getAllByRole(getByRole(page, 'list', { name: 'At a glance' }), 'listitem');
-    expect(chips.map((chip) => chip.textContent)).toEqual([`3 speakers in ${MTP.edition}`, 'Google · RBC']);
+    expect(chips.map((chip) => chip.textContent)).toEqual(['3 speakers in Fall 2026', 'Google · RBC']);
   });
 
   it('shows the first speaker, and a face for each speaker to pick from, the first one picked', async () => {
@@ -62,7 +78,7 @@ describe('MtpSpotlight', () => {
     ]);
   });
 
-  it("links each speaker's LinkedIn and website, and leaves out the ones that aren't in the sheet", async () => {
+  it("links each speaker's LinkedIn and website, and leaves out the ones they don't have", async () => {
     const page = await renderSpotlight(SPEAKERS);
     const [sam, ria, jo] = [...page.querySelectorAll<HTMLElement>('[data-speaker]')];
     for (const connect of within(sam).getAllByRole('link', { name: /Connect with Sam Lee/ })) {
@@ -76,10 +92,24 @@ describe('MtpSpotlight', () => {
     expect(within(jo).queryAllByRole('link')).toEqual([]);
   });
 
+  it("captions each speaker's print with the term and the room the event was in", async () => {
+    const page = await renderSpotlight(SPEAKERS);
+    const shown = getByRole(page, 'group', { name: '1 of 3: Sam Lee' });
+    expect(within(shown).getByText('Meet the Professionals · Fall 2026')).toBeDefined();
+    expect(within(shown).getByText('LH3094')).toBeDefined();
+  });
+
+  it('is the heading and the ask when there is no Meet the Professionals with speakers yet', async () => {
+    const page = await renderSpotlight(null);
+    expect(getByRole(page, 'heading', { name: MTP.title })).toBeDefined();
+    expect(queryByRole(page, 'list', { name: 'At a glance' })).toBeNull();
+    expect(getByRole(page, 'link', { name: new RegExp(MTP.pitch.action.label) })).toBeDefined();
+  });
+
   it('has no faces to pick from with only one speaker', async () => {
     const page = await renderSpotlight(SPEAKERS.slice(0, 1));
     expect(queryByRole(page, 'list', { name: 'Pick a speaker' })).toBeNull();
-    expect(getByText(page, `1 speaker in ${MTP.edition}`)).toBeDefined();
+    expect(getByText(page, '1 speaker in Fall 2026')).toBeDefined();
   });
 
   it('still asks people to speak at the next one when there are no speakers yet', async () => {
