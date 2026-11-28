@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import TeamCredits from '../../src/components/team/TeamCredits.astro';
 import { CREDITS, TEAM } from '../../src/content/team';
+import type { TeamPhoto } from '../../src/lib/photos';
 import { crews, type TeamMember } from '../../src/lib/team';
 
 const member = (id: string, name: string, department: string, fields: Partial<TeamMember> = {}): TeamMember => ({
@@ -24,10 +25,14 @@ const CREWS = crews([
   member('ana', 'Ana Park', 'Engineering', { role: 'Software Engineer' }),
 ]);
 
+const STILLS: readonly TeamPhoto[] = [
+  { image: 'https://example.supabase.co/storage/v1/object/public/event-photos/team/booth.jpg', alt: 'The team' },
+];
+
 /** The section as a visitor's browser gets it. */
-async function renderSection(): Promise<HTMLElement> {
+async function renderSection(stills: readonly TeamPhoto[] = STILLS): Promise<HTMLElement> {
   const container = await AstroContainer.create();
-  const html = await container.renderToString(TeamCredits, { props: { copy: TEAM, crews: CREWS } });
+  const html = await container.renderToString(TeamCredits, { props: { copy: TEAM, crews: CREWS, stills } });
   return new JSDOM(html).window.document.body;
 }
 
@@ -47,7 +52,7 @@ describe('TeamCredits', () => {
     expect(within(engineering).getAllByRole('listitem')).toHaveLength(2);
   });
 
-  it('cuts the rolling credits into groups of up to three, each with a print per person and one still', async () => {
+  it('cuts the rolling credits into groups of up to three, each with a print each and the only still', async () => {
     const page = await renderSection();
     const lines = [...page.querySelectorAll<HTMLElement>('[data-line]')];
     expect(lines.map((line) => line.dataset.inGroup)).toEqual(['0', '1', '1']);
@@ -55,6 +60,24 @@ describe('TeamCredits', () => {
     expect([printsOf(0), printsOf(1)]).toEqual([1, 2]);
     const stillsOf = (group: number) => page.querySelectorAll(`[data-group="${group}"] figure`).length;
     expect([stillsOf(0), stillsOf(1)]).toEqual([1, 1]);
+  });
+
+  it('gives each group the next two team photos in turn', async () => {
+    const photo = (name: string): TeamPhoto => ({
+      image: `https://example.supabase.co/storage/v1/object/public/event-photos/team/${name}.jpg`,
+      alt: name,
+    });
+    const page = await renderSection([photo('booth'), photo('retreat'), photo('hack-night')]);
+    const altsOf = (group: number) =>
+      [...page.querySelectorAll(`[data-group="${group}"] figure img`)].map((image) => image.getAttribute('alt'));
+    expect(altsOf(0)).toEqual(['booth', 'retreat']);
+    expect(altsOf(1)).toEqual(['hack-night', 'booth']);
+  });
+
+  it('leaves the stills out until a team photo is marked', async () => {
+    const page = await renderSection([]);
+    expect(page.querySelectorAll('[data-group] figure')).toHaveLength(0);
+    expect(page.querySelectorAll('[data-group] [data-person]')).toHaveLength(3);
   });
 
   it('links to joining the team, right after the counts', async () => {

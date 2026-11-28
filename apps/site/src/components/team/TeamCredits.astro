@@ -4,21 +4,21 @@
  *
  * Wherever there's room for them and motion is allowed (`data-rolling`, set by `scripts/team-credits.ts`), the
  * credits roll up by themselves, lighting the group of up to three people passing the middle, whose prints drop
- * in to the right of the credits, with a big still from an event to the left (landing in a different spot for
+ * in to the right of the credits, with two big stills from events to the left (landing in a different spot for
  * each group), and fade away as the next group comes. Pointing at a name lifts their print, and the other way
  * round. Two layouts:
- * - from `xl`, T1's: down the left, the heading, the counts with the link to join, the still, and three birds on a
- *   couch watching the credits; then the credits, and the prints to their right;
- * - in between: the heading on top, then the still, the credits and the prints, then the couch in the bottom-left
- *   corner.
- * The birds react as each group lights up.
+ * - from `xl`, T1's: down the left, the heading, the counts with the link to join, and the stills; then the
+ *   credits, and the prints to their right;
+ * - in between: the heading on top, then the stills, the credits and the prints.
+ * In both, three birds sit on a couch in the bottom-left corner, just above the footer, watching the credits like
+ * a TV, and react as each group lights up.
  *
  * Where the credits can't roll (a phone, reduced motion, no JavaScript): T1 v2's contact sheet, each department
  * under its credit title with everyone's prints, and a bar at the bottom of the screen to jump between them.
  */
-import { CREDIT_STILLS } from '../../content/credit-stills';
 import { creditFor, type TEAM } from '../../content/team';
 import { linkTarget } from '../../lib/links';
+import type { TeamPhoto } from '../../lib/photos';
 import { creditGroups, type Crew } from '../../lib/team';
 import CouchCrew from './CouchCrew.astro';
 import CrewSheet from './CrewSheet.astro';
@@ -28,9 +28,10 @@ import RollingCredits from './RollingCredits.astro';
 import { DOODLE_SPOTS } from '../ui/doodle-spots';
 import Doodles from '../ui/Doodles.astro';
 
-type Props = { copy: typeof TEAM; crews: readonly Crew[] };
+/** `stills`: the team photos beside the credits; with none marked yet, that side stays empty. */
+type Props = { copy: typeof TEAM; crews: readonly Crew[]; stills: readonly TeamPhoto[] };
 
-const { copy, crews } = Astro.props;
+const { copy, crews, stills } = Astro.props;
 
 /** The most people the credits light at once; a department is shared out evenly into groups no bigger. */
 const MOST_PER_GROUP = 3;
@@ -45,7 +46,7 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
   <Doodles spots={DOODLE_SPOTS.team} />
   <section id="team" aria-labelledby="team-title" class="mx-auto max-w-(--max) px-4 py-16 nav:px-16 nav:py-24">
     <div
-      class="grid grid-cols-1 gap-12 group-data-rolling:grid-cols-[minmax(0,1fr)_var(--credits-width-stacked)_minmax(0,1fr)] group-data-rolling:grid-rows-[auto_var(--credits-height)_auto] group-data-rolling:gap-x-6 group-data-rolling:gap-y-10 xl:group-data-rolling:h-(--credits-height) xl:group-data-rolling:grid-cols-[var(--credits-aside)_var(--credits-width)_minmax(0,1fr)] xl:group-data-rolling:grid-rows-[auto_minmax(0,1fr)_auto] xl:group-data-rolling:gap-x-10 xl:group-data-rolling:gap-y-6"
+      class="relative grid grid-cols-1 gap-12 group-data-rolling:grid-cols-[minmax(0,1.3fr)_var(--credits-width-stacked)_minmax(0,1fr)] group-data-rolling:grid-rows-[auto_var(--credits-height)] group-data-rolling:gap-x-6 group-data-rolling:gap-y-10 xl:group-data-rolling:h-(--credits-height) xl:group-data-rolling:grid-cols-[var(--credits-aside)_var(--credits-width)_minmax(0,1fr)] xl:group-data-rolling:grid-rows-[auto_minmax(0,1fr)] xl:group-data-rolling:gap-x-10 xl:group-data-rolling:gap-y-6"
     >
       <header
         class="flex flex-col items-start gap-3.5 group-data-rolling:col-span-full group-data-rolling:items-center group-data-rolling:text-center xl:group-data-rolling:col-span-1 xl:group-data-rolling:items-start xl:group-data-rolling:text-start"
@@ -97,18 +98,27 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
         </button>
       </header>
 
-      {/* Rolling: the credits, with the lit group's still to the left of them and its prints to the right. */}
-      <StillZone
-        groups={groups}
-        stills={CREDIT_STILLS}
-        class="hidden group-data-rolling:col-start-1 group-data-rolling:row-start-2 group-data-rolling:grid"
-      />
-      <div class="hidden group-data-rolling:col-start-2 group-data-rolling:row-start-2 group-data-rolling:block xl:group-data-rolling:row-span-3 xl:group-data-rolling:row-start-1">
+      {/*
+        Rolling: the credits, with the lit group's stills to the left of them and its prints to the right. The stills
+        keep clear of the bottom of their column, where the couch sits. With the heading above, they reach a little
+        into the space left of the credit titles; on the widest layout, into the page's side margin instead, so
+        they can be bigger.
+      */}
+      {
+        stills.length > 0 && (
+          <StillZone
+            groups={groups}
+            stills={stills}
+            class="hidden group-data-rolling:col-start-1 group-data-rolling:row-start-2 group-data-rolling:grid group-data-rolling:-me-8 group-data-rolling:pb-44 xl:group-data-rolling:-ms-10 xl:group-data-rolling:me-0 xl:group-data-rolling:pb-44"
+          />
+        )
+      }
+      <div class="hidden group-data-rolling:col-start-2 group-data-rolling:row-start-2 group-data-rolling:block xl:group-data-rolling:row-span-2 xl:group-data-rolling:row-start-1">
         <RollingCredits crews={crews} credits={credits} groups={groups} />
       </div>
       <PrintZone
         groups={groups}
-        class="hidden group-data-rolling:col-start-3 group-data-rolling:row-start-2 group-data-rolling:grid xl:group-data-rolling:row-span-3 xl:group-data-rolling:row-start-1"
+        class="hidden group-data-rolling:col-start-3 group-data-rolling:row-start-2 group-data-rolling:grid xl:group-data-rolling:row-span-2 xl:group-data-rolling:row-start-1"
       />
 
       {/* Not rolling: the contact sheet, with a jump bar on a phone. */}
@@ -136,8 +146,12 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
         </nav>
       </div>
 
-      {/* Rolling: the birds on the couch, bottom left, pulled over against the credits to watch them with us. */}
-      <CouchCrew class="hidden group-data-rolling:col-start-1 group-data-rolling:row-start-3 group-data-rolling:block group-data-rolling:self-end group-data-rolling:justify-self-end xl:group-data-rolling:me-6" />
+      {/*
+        Rolling: the birds on the couch, bottom left beside the credits, watching them like a TV. Placed in the
+        stills' grid cell but out of the layout, sunk through all of the section's bottom padding so the couch rests on
+        the footer's top edge (the art's own clear margin keeps it just above) without making the page any taller.
+      */}
+      <CouchCrew class="absolute col-start-1 col-end-2 row-start-2 -bottom-16 hidden group-data-rolling:right-0 group-data-rolling:block nav:-bottom-24 xl:group-data-rolling:-right-2" />
     </div>
   </section>
 </team-credits>

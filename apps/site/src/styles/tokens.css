@@ -89,7 +89,7 @@
   --credits-height: 58rem;
   --credits-aside: 25rem;
   --credits-width: 30rem;
-  --credits-width-stacked: 26rem;
+  --credits-width-stacked: 24rem; /* with the heading above: only as wide as the longest names need */
   --credits-fade: 11rem; /* how far in from the top and bottom the credits fade */
   /* The birds' couch in the corner of the rolling credits: the widest it shows, and the shape of its picture. */
   --couch-width: 20rem;

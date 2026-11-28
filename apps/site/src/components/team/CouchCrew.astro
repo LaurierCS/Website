@@ -10,7 +10,10 @@ import { Image } from 'astro:assets';
 import { COUCH, COUCH_BIRDS, POPCORN } from '../../assets/placeholders';
 import { COUCH_SEATS, POPCORN_SPOT, type Spot } from './couch-seats';
 
-/** `class` places it and shows it (`block`): it has no display of its own, so it can be hidden where not wanted. */
+/**
+ * `class` places it (`absolute` or `relative`, which the birds are laid out in) and shows it (`block`): it has
+ * neither of its own, so the caller decides where it sits and where it's hidden.
+ */
 type Props = { class?: string };
 
 const { class: className } = Astro.props;
@@ -19,7 +22,7 @@ const place = (spot: Spot) => ({ left: `${spot.left}%`, bottom: `${spot.bottom}%
 
 <couch-crew
   aria-hidden="true"
-  class:list={['pointer-events-none relative aspect-(--couch-aspect) w-full max-w-(--couch-width) -scale-x-100', className]}
+  class:list={['pointer-events-none aspect-(--couch-aspect) w-full max-w-(--couch-width) -scale-x-100', className]}
 >
   <Image src={COUCH.cushion} alt="" width={340} densities={[1, 2]} class="absolute inset-0 size-full" />
   {
