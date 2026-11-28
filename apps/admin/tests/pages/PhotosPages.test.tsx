@@ -146,7 +146,9 @@ describe('UploadPhotosPage', () => {
     await screen.findByRole('option', { name: 'Hack Night (Fri, Oct 30)' });
     await userEvent.selectOptions(screen.getByLabelText('Event'), 'Hack Night (Fri, Oct 30)');
 
-    expect(screen.getByText('No speakers on this event yet. Add them in Guests, under Speaks at.')).toBeInTheDocument();
+    // The note links to Guests, where speakers are put on their events.
+    const note = screen.getByText(/No speakers on this event yet/);
+    expect(within(note).getByRole('link', { name: 'Guests' })).toHaveAttribute('href', '/guests');
     expect(screen.queryByRole('option', { name: 'Stephanie Yee' })).not.toBeInTheDocument();
   });
 

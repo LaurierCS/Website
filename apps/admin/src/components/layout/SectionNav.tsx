@@ -17,6 +17,7 @@ const SECTIONS: ReadonlyArray<{ label: string; to: string; accent: keyof typeof 
   { label: 'Events', to: PATHS.events, accent: 'pink' },
   { label: 'Team', to: PATHS.team, accent: 'sky' },
   { label: 'Photos', to: PATHS.photos, accent: 'yellow' },
+  { label: 'Guests', to: PATHS.guests, accent: 'orange' },
 ];
 
 const TAB =
@@ -27,7 +28,7 @@ const TAB =
 export function SectionNav() {
   return (
     <nav aria-label="Sections">
-      <ul className="grid grid-cols-3 gap-2 header:flex">
+      <ul className="grid grid-cols-4 gap-2 header:flex">
         {SECTIONS.map((section) => (
           <li key={section.to}>
             <NavLink
