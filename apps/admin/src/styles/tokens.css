@@ -55,6 +55,9 @@
   --radius-label: 8px; /* small labels, like the chip on a dialog */
   --max: 1280px;
   --nav-h: 76px;
+  --photo-row-small: 8rem; /* the photo wall's row heights, picked with its size switch */
+  --photo-row-medium: 12rem;
+  --photo-row-large: 17rem;
 
   /* Depth */
   --shadow-float: 0 30px 60px -20px rgb(0 0 0 / 0.6); /* held up off the page, like the login pass */
@@ -78,4 +81,13 @@
 
   /* The tilted icon pattern behind pages. */
   --pattern-icons: url("../assets/patterns/Icon_Pattern.svg");
+}
+
+/* On a phone the photo wall's rows are shorter, so each row holds a few photos at their own shape, not one. */
+@media (width < 40rem) {
+  :root {
+    --photo-row-small: 4.5rem;
+    --photo-row-medium: 6.5rem;
+    --photo-row-large: 9.5rem;
+  }
 }
