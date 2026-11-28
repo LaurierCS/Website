@@ -1,5 +1,15 @@
 import { UnavailableError } from '../../../src/lib/server/errors';
-import { addGuestHost, addTeamHost, deleteHost, getHost, listHosts, reorderHosts, updateHost } from '../../../src/lib/data/event-hosts';
+import {
+  addGuestHost,
+  addTeamHost,
+  deleteHost,
+  getHost,
+  listHosts,
+  listSpeakerLinks,
+  reorderHosts,
+  setGuestEvents,
+  updateHost,
+} from '../../../src/lib/data/event-hosts';
 import type { EventHost } from '../../../src/types/event-host';
 import { installV2Supabase } from '../server/supabase-v2-mock';
 
@@ -143,5 +153,65 @@ describe('reorderHosts', () => {
     await reorderHosts(hosts);
 
     expect(update).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('listSpeakerLinks', () => {
+  it('lists which guest speaks at which event', async () => {
+    const not = vi.fn().mockResolvedValue({ data: [{ event_id: EVENT_ID, guest_id: GUEST_ID }], error: null });
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ not })) } });
+
+    expect(await listSpeakerLinks()).toEqual([{ eventId: EVENT_ID, guestId: GUEST_ID }]);
+    expect(not).toHaveBeenCalledWith('guest_id', 'is', null);
+  });
+
+  it('reports a failed read as unavailable', async () => {
+    const not = vi.fn().mockResolvedValue({ data: null, error: { message: 'down' } });
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ not })) } });
+
+    await expect(listSpeakerLinks()).rejects.toBeInstanceOf(UnavailableError);
+  });
+});
+
+describe('setGuestEvents', () => {
+  const OTHER_EVENT = '4f0d3a6e-1e8c-4f9d-8a7e-2b3c4d5e6f70';
+  const NEW_EVENT = '5a1e4b7f-2f9d-4a0e-9b8f-3c4d5e6f7a81';
+
+  /** An `event_hosts` table where the guest speaks at `current`, recording what is added and taken off. */
+  function hostsTable(current: readonly string[], removeError: unknown = null) {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const takeOff = vi.fn().mockResolvedValue({ error: removeError });
+    const select = vi.fn((columns: string) =>
+      columns === 'event_id'
+        ? { eq: vi.fn().mockResolvedValue({ data: current.map((id) => ({ event_id: id })), error: null }) }
+        : { eq: vi.fn(() => ({ order: vi.fn(() => ({ limit: vi.fn().mockResolvedValue({ data: [], error: null }) })) })) },
+    );
+    installV2Supabase({ event_hosts: { select, insert, delete: vi.fn(() => ({ eq: vi.fn(() => ({ in: takeOff })) })) } });
+    return { insert, takeOff };
+  }
+
+  it('adds the guest to new events and takes them off the ones no longer wanted', async () => {
+    const { insert, takeOff } = hostsTable([EVENT_ID, OTHER_EVENT]);
+
+    await setGuestEvents(GUEST_ID, [EVENT_ID, NEW_EVENT]);
+
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ event_id: NEW_EVENT, guest_id: GUEST_ID }));
+    expect(takeOff).toHaveBeenCalledWith('event_id', [OTHER_EVENT]);
+  });
+
+  it('changes nothing when the events are the same', async () => {
+    const { insert, takeOff } = hostsTable([EVENT_ID]);
+
+    await setGuestEvents(GUEST_ID, [EVENT_ID]);
+
+    expect(insert).not.toHaveBeenCalled();
+    expect(takeOff).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed removal as unavailable', async () => {
+    hostsTable([EVENT_ID], { message: 'refused' });
+
+    await expect(setGuestEvents(GUEST_ID, [])).rejects.toThrow("Their events couldn't all be saved.");
   });
 });
