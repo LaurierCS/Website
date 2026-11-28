@@ -32,3 +32,6 @@ export type HostFields = Readonly<
   | { kind: 'team'; teamId: string }
   | { kind: 'guest'; guestId: string }
 >;
+
+/** A guest speaking at an event: one guest host row, without its place in the running order. */
+export type SpeakerLink = Readonly<{ eventId: string; guestId: string }>;
