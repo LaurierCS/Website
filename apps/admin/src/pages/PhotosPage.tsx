@@ -1,12 +1,14 @@
 /**
  * The Photos section: every photo in the library on one wall, whatever it's used for. The tabs lay the same photos
- * out by event, as the team credits, or by speaker, each group in its order. The size switch trades more photos for
- * bigger ones. It links to uploading more.
+ * out by event, as the team credits, or by speaker, and each group can be put in order by dragging. The size switch
+ * trades more photos for bigger ones; selecting photos brings up the bulk bar at the bottom of the screen. It links
+ * to uploading more.
  */
 import { RotateCw, Upload } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import { DOODLES } from '../assets/brand';
+import { BulkBar } from '../components/photos/BulkBar';
 import { PhotoGroups } from '../components/photos/PhotoGroups';
 import { viewFrom, type PhotoView } from '../components/photos/photo-views';
 import { SizeSwitch } from '../components/photos/SizeSwitch';
@@ -18,20 +20,22 @@ import { ButtonLink } from '../components/ui/ButtonLink';
 import { ScrapbookWord } from '../components/ui/ScrapbookWord';
 import { StateBlock } from '../components/ui/StateBlock';
 import { useEvents } from '../hooks/useEvents';
-import { useGuests } from '../hooks/useGuests';
+import { useGuests, useSpeakersAt } from '../hooks/useGuests';
 import { usePhotos } from '../hooks/usePhotos';
 import { messageFor } from '../lib/server/errors';
+import { rangeBetween } from '../lib/ui/selection';
 import { PATHS } from '../paths';
+import type { Photo } from '../types/photo';
 
 // What each view says when the library has photos but none belong in it yet.
 const NOTHING_IN_VIEW: Readonly<Record<Exclude<PhotoView, 'events'>, { title: string; body: string }>> = {
   team: {
     title: 'No team photos yet.',
-    body: 'Turn on Team credits for a whole upload, and its photos show up here in the order the site shows them.',
+    body: 'Turn on Team credits on a photo, or for a whole upload, and it shows up here to put in order.',
   },
   speakers: {
     title: 'No speakers tagged yet.',
-    body: 'Tag a speaker for a whole upload, and their photos show up here in their order.',
+    body: 'Tag a speaker on a photo, or for a whole upload, and their photos show up here to put in order.',
   },
 };
 
@@ -55,7 +59,8 @@ export function PhotosPage() {
         <ViewTabs view={view} />
       </div>
       <div className="mt-8">
-        <Library view={view} size={size} onSizeChange={setSize} />
+        {/* A fresh wall for each view, so a selection or an order in progress doesn't carry over; the size does. */}
+        <Library key={view} view={view} size={size} onSizeChange={setSize} />
       </div>
     </main>
   );
@@ -69,6 +74,10 @@ function Library({ view, size, onSizeChange }: LibraryProps) {
   // The events name the groups, and the guests name the speakers and put faces on the photos.
   const events = useEvents();
   const guests = useGuests();
+  const speakersAt = useSpeakersAt();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  // The last photo pressed without shift, where a shift-press starts its run.
+  const anchor = useRef<string | null>(null);
   const guestsNeeded = view === 'speakers';
   const { hash } = useLocation();
   const ready =
@@ -128,6 +137,27 @@ function Library({ view, size, onSizeChange }: LibraryProps) {
   ]
     .filter(Boolean)
     .join(' · ');
+  // Worked out from the photos each time, so a photo that's been deleted drops out of the selection by itself.
+  const selectedPhotos = photos.data.filter((photo) => selected.has(photo.id));
+  // The photos in the order they're shown, for shift-press runs.
+  const shown = groups.flatMap((group) => group.photos.map((photo) => photo.id));
+
+  const toggle = (photo: Photo, run: boolean) => {
+    if (run && anchor.current !== null) {
+      const ids = rangeBetween(shown, anchor.current, photo.id);
+      setSelected((current) => new Set([...current, ...ids]));
+      return;
+    }
+    anchor.current = photo.id;
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(photo.id)) next.delete(photo.id);
+      else next.add(photo.id);
+      return next;
+    });
+  };
+  const selectAll = (group: readonly Photo[]) =>
+    setSelected((current) => new Set([...current, ...group.map((photo) => photo.id)]));
 
   return (
     <div className="grid gap-8">
@@ -135,7 +165,25 @@ function Library({ view, size, onSizeChange }: LibraryProps) {
         <p className="font-display text-xs font-bold tracking-widest text-text-2 uppercase">{summary}</p>
         <SizeSwitch size={size} onChange={onSizeChange} />
       </div>
-      <PhotoGroups groups={groups} guests={guestsById} size={size} />
+      <PhotoGroups
+        groups={groups}
+        guests={guestsById}
+        size={size}
+        selected={selected}
+        onToggle={toggle}
+        onSelectAll={selectAll}
+      />
+      {/* At the bottom of the screen, in reach of a thumb, while the wall scrolls behind it. */}
+      {selectedPhotos.length > 0 && (
+        <div className="sticky bottom-4 z-10">
+          <BulkBar
+            photos={selectedPhotos}
+            events={events.data}
+            speakers={speakersAt(selectedPhotos.map((photo) => photo.eventId))}
+            onClear={() => setSelected(new Set())}
+          />
+        </div>
+      )}
     </div>
   );
 }

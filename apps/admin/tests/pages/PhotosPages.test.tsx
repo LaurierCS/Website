@@ -81,7 +81,7 @@ describe('PhotosPage', () => {
       'No event yet',
     ]);
     const mtp = within(screen.getByRole('region', { name: 'Meet the Professionals' }));
-    expect(mtp.getByRole('img', { name: 'The panel, from the back' })).toBeInTheDocument();
+    expect(mtp.getByRole('button', { name: 'Select The panel, from the back' })).toBeInTheDocument();
     expect(mtp.getByText('Team')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'Hack Night' })).getByText('No description yet')).toBeInTheDocument();
   });
