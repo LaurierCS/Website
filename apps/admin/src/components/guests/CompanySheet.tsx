@@ -1,7 +1,7 @@
 /**
  * Adding a company or changing one, from Companies, in a sheet: its name, its brand colour and its two logos, each
- * framed for where it shows on the site (a speaker's face, the back of their card) and shown there in that colour. If it can't be saved (a name already taken,
- * Supabase down) it says why and stays open.
+ * framed for where it shows on the site (a speaker's face, the back of their card) and shown there in that colour.
+ * If it can't be saved (a name already taken, Supabase down) it says why and stays open.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
