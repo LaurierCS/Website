@@ -144,6 +144,31 @@ Press **Arrange** beside a group, then drag the photos into order. You can also 
 press **Space** on a photo, move it with the arrow keys and press **Space** again. The numbers show the new order.
 Press **Save order**, or **Cancel** to leave it as it was. New photos go at the end until you arrange them.
 
+## Guests
+
+**Guests** is the guest book: every speaker who has come to LCS, with their company, when they last spoke and how
+many events and photos they're in. Search by name, role or company.
+
+- Speakers are in order of their latest talk, newest first. When they spoke comes from the events they're on, so
+  to add a past speaker, make sure their event is in **Events**, then pick it under **Speaks at**.
+- Anyone not on an event yet is listed first, under **Not on an event yet**, until you pick their event. Their
+  photos can't be tagged until then.
+
+### Add a guest
+
+1. Press **Add guest**.
+2. Fill in their **Name** (the only thing you must give), their **Role**, and a **LinkedIn or website** link.
+3. Pick their **Company**.
+4. Under **Speaks at**, add the events they spoke at. Their photos can only be tagged with them at these events.
+5. Add a **Headshot** if you have one. It's cropped to a square when you choose it.
+6. Press **Add guest**. They're signed into the guest book, and their line is marked.
+
+### Change or delete a guest
+
+Press the yellow pencil on their line. **Speaks at** shows their events: take one off with its ×, or add another.
+**Their photos** says how many photos they're tagged in; press it to see them on **Photos**. **Delete guest** asks
+first and says what they come off; on a computer the bin on their line does the same.
+
 ## Spreadsheets: export and import
 
 Handy for adding a whole term of events or a new exec team at once.
