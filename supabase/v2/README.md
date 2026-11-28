@@ -165,6 +165,7 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 10 | `09_site_data_versions.sql` | `v2.site_data_versions`: a version number per area (events, team, speakers, photos) that goes up on any change to its tables, so the site reads an area again only once it has changed | No |
 | 11 | `10_photo_library.sql` | Each photo's size in pixels and its focus point, so photos of any shape can be laid out before they load and cropped around what matters (run while `photos` is still empty) | No |
 | 12 | `11_photo_order.sql` | `photos.team_sort_order`, and functions that save a new order in one go for an event's gallery, the team credits and a speaker's photos | No |
+| 13 | `12_company_card_logo.sql` | `companies.card_logo_path`: each company's logo framed wide for the back of a speaker's card (`logo_path` stays the round one for their face); empty means the card uses `logo_path` | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
