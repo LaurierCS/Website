@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { listSpeakerLinks } from '../../src/lib/data/event-hosts';
 import { listEvents } from '../../src/lib/data/events';
 import { listGuests } from '../../src/lib/data/guests';
-import { listPhotos } from '../../src/lib/data/photos';
+import { listPhotos, reorderPhotos } from '../../src/lib/data/photos';
+import { UnavailableError } from '../../src/lib/server/errors';
 import type { Guest } from '../../src/types/guest';
 import type { Photo } from '../../src/types/photo';
 import { sampleEvent } from '../fixtures/events';
@@ -58,8 +59,8 @@ const PANEL = photo('33333333-3333-4333-8333-333333333333', 'The panel', { galle
 /** The photos a group shows, by name, in order. */
 function photosIn(group: string) {
   return within(screen.getByRole('region', { name: group }))
-    .getAllByRole('img')
-    .map((image) => image.getAttribute('alt'));
+    .getAllByRole('button', { name: /^Select (?!all)/ })
+    .map((button) => button.getAttribute('aria-label'));
 }
 
 beforeEach(() => {
@@ -75,7 +76,7 @@ describe('Photo views', () => {
     renderApp('/photos');
     await screen.findByRole('region', { name: 'Meet the Professionals' });
 
-    expect(photosIn('Meet the Professionals')).toEqual(['The booth', 'The retreat', 'The panel']);
+    expect(photosIn('Meet the Professionals')).toEqual(['Select The booth', 'Select The retreat', 'Select The panel']);
   });
 
   it('shows the team photos in the order the credits show them', async () => {
@@ -83,7 +84,7 @@ describe('Photo views', () => {
     await userEvent.click(await screen.findByRole('link', { name: 'Team credits' }));
 
     await screen.findByRole('region', { name: 'Beside the credits' });
-    expect(photosIn('Beside the credits')).toEqual(['The retreat', 'The booth']);
+    expect(photosIn('Beside the credits')).toEqual(['Select The retreat', 'Select The booth']);
     expect(screen.getByRole('link', { name: 'Team credits' })).toHaveAttribute('aria-current', 'page');
   });
 
@@ -91,7 +92,7 @@ describe('Photo views', () => {
     renderApp('/photos?view=speakers');
 
     await screen.findByRole('region', { name: 'Stephanie Yee' });
-    expect(photosIn('Stephanie Yee')).toEqual(['The panel', 'The retreat']);
+    expect(photosIn('Stephanie Yee')).toEqual(['Select The panel', 'Select The retreat']);
   });
 
   it("scrolls to a speaker's photos when a link goes straight to them", async () => {
@@ -107,5 +108,69 @@ describe('Photo views', () => {
     renderApp('/photos?view=team');
 
     expect(await screen.findByText('No team photos yet.')).toBeInTheDocument();
+  });
+});
+
+describe('Arranging', () => {
+  it('saves the new order of the team credits', async () => {
+    vi.mocked(reorderPhotos).mockResolvedValue();
+    renderApp('/photos?view=team');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Arrange Beside the credits' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move The retreat later' }));
+    // dnd-kit makes each photo being arranged a button, named with its new place.
+    expect(screen.getByRole('button', { name: 'The retreat, 2 of 2' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
+
+    expect(reorderPhotos).toHaveBeenCalledWith({ kind: 'team' }, [BOOTH.id, RETREAT.id]);
+    expect(await screen.findByRole('button', { name: 'Arrange Beside the credits' })).toBeInTheDocument();
+  });
+
+  it("saves a speaker's order through their own order", async () => {
+    vi.mocked(reorderPhotos).mockResolvedValue();
+    renderApp('/photos?view=speakers');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Arrange Stephanie Yee' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move The retreat earlier' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
+
+    expect(reorderPhotos).toHaveBeenCalledWith({ kind: 'guest', guestId: STEPHANIE.id }, [RETREAT.id, PANEL.id]);
+  });
+
+  it('puts everything back on Cancel, without saving', async () => {
+    renderApp('/photos');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Arrange Meet the Professionals' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move The booth later' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(reorderPhotos).not.toHaveBeenCalled();
+    expect(photosIn('Meet the Professionals')).toEqual(['Select The booth', 'Select The retreat', 'Select The panel']);
+  });
+
+  it('says why an order could not be saved, and stays arranging', async () => {
+    vi.mocked(reorderPhotos).mockRejectedValue(new UnavailableError("The new order couldn't be saved."));
+    renderApp('/photos?view=team');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Arrange Beside the credits' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save order' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("The new order couldn't be saved. The order is as it was.");
+    expect(screen.getByRole('button', { name: 'Save order' })).toBeInTheDocument();
+  });
+});
+
+describe('Shift-click', () => {
+  it('selects every photo from the last one pressed to the shift-pressed one', async () => {
+    const user = userEvent.setup();
+    renderApp('/photos');
+
+    await user.click(await screen.findByRole('button', { name: 'Select The booth' }));
+    await user.keyboard('{Shift>}');
+    await user.click(screen.getByRole('button', { name: 'Select The panel' }));
+    await user.keyboard('{/Shift}');
+
+    expect(screen.getByText('3 photos selected')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select The retreat' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
