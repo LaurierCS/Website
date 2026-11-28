@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  firstName,
   speakerCompanies,
   toEditionEvent,
   toSpeaker,
@@ -106,5 +107,12 @@ describe('speakerCompanies', () => {
     const rbc = host({ companies: { name: 'RBC', colour: '#005daa', logo_path: 'rbc.png' } });
     const speakers = [host(), rbc, host()].flatMap((row) => toSpeaker(row, EVENT, URLS) ?? []);
     expect(speakerCompanies(speakers)).toEqual(['Google', 'RBC']);
+  });
+});
+
+describe('firstName', () => {
+  it("is a speaker's first name, for short labels", () => {
+    const [speaker] = [host()].flatMap((row) => toSpeaker(row, EVENT, URLS) ?? []);
+    expect(speaker && firstName({ ...speaker, name: 'Nicole Freij Camacho' })).toBe('Nicole');
   });
 });
