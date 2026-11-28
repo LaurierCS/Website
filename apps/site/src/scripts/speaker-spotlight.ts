@@ -11,16 +11,16 @@
  *
  * A pick while the card is turning is ignored, so a turn is never cut off halfway. A pick while Doug is still
  * taking a shot is fine: that shot is dropped and the card turns to the next speaker. A swipe across the print on
- * a phone moves to the next or previous speaker. The row of faces scrolls when there are more than fit: drag it,
- * or use the button at its end. With reduced motion the speaker simply changes and Doug doesn't take photos.
+ * a phone moves to the next or previous speaker, and so does the Next button under Doug there, which says who
+ * is next. On a phone the faces are one line that may run past the screen: picking anyone slides it to keep the
+ * picked face in the middle, and it fades at whichever end has more faces past it. With reduced motion the speaker
+ * simply changes and Doug doesn't take photos.
  */
 import { gsap } from 'gsap';
 import { requiredData, requiredElement } from '../lib/dom';
 
 /** How far a finger has to travel sideways across the print to count as a swipe, in pixels. */
 const SWIPE_PX = 48;
-/** How far a drag on the row of faces moves before it counts as a drag rather than a click, in pixels. */
-const DRAG_PX = 6;
 /** The card turning over: to edge-on, on round to its back, holding there, and round to the new front. */
 const TURN_HALF_S = 0.13;
 const BACK_HOLD_S = 0.18;
@@ -64,6 +64,8 @@ class SpeakerSpotlight extends HTMLElement {
     const speakers = [...this.querySelectorAll<HTMLElement>('[data-speaker]')];
     if (speakers.length === 0) return;
     const faces = [...this.querySelectorAll<HTMLButtonElement>('[data-face]')];
+    const row = this.querySelector<HTMLElement>('[data-faces]');
+    const nextButton = this.querySelector<HTMLButtonElement>('[data-next]');
     const announce = requiredElement<HTMLElement>(this, '[data-announce]');
     let current = 0;
     let turning = false;
@@ -75,7 +77,8 @@ class SpeakerSpotlight extends HTMLElement {
       const arriving = speakers[next];
       current = next;
       faces.forEach((face, index) => face.setAttribute('aria-pressed', String(index === current)));
-      faces[current]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (row && faces[current]) this.centre(row, faces[current]);
+      if (nextButton) this.nameNext(nextButton, speakers[(current + 1) % speakers.length]);
       announce.textContent = `${requiredData(arriving, 'name')}, ${current + 1} of ${speakers.length}`;
 
       if (this.still.matches) {
@@ -123,7 +126,8 @@ class SpeakerSpotlight extends HTMLElement {
     };
 
     faces.forEach((face, index) => face.addEventListener('click', () => show(index)));
-    this.scrollableRow();
+    nextButton?.addEventListener('click', () => show((current + 1) % speakers.length));
+    if (row) this.fadeEnds(row);
     this.swipeable((step) => show((current + step + speakers.length) % speakers.length));
 
     // Doug's first photo, of the first speaker, as the section comes into view.
@@ -252,8 +256,8 @@ class SpeakerSpotlight extends HTMLElement {
   }
 
   /**
-   * The Doug that's showing: there's one beside the card, and one under the heading on a wide screen, and only one
-   * shows at a time.
+   * The Doug that's showing: there's one beside the card on a phone, one under the faces from a tablet up, and one
+   * under the heading on a wide screen, and only one shows at a time.
    */
   private photographer(): HTMLElement {
     const dougs = [...this.querySelectorAll<HTMLElement>('[data-photographer]')];
@@ -263,52 +267,31 @@ class SpeakerSpotlight extends HTMLElement {
   }
 
   /**
-   * The row of faces scrolls sideways when there are more than fit. A mouse can drag it like a finger; the button
-   * at its end shows there are more and moves the row along, back to the start once it's at the end.
+   * Slides the row of faces, when it runs past the screen, so `face` sits in the middle and the ones either side of
+   * it show. Only the row moves, never the page.
    */
-  private scrollableRow(): void {
-    const wrap = this.querySelector<HTMLElement>('[data-faces-wrap]');
-    if (!wrap) return;
-    const row = requiredElement<HTMLElement>(wrap, '[data-faces]');
-    const more = requiredElement<HTMLButtonElement>(wrap, '[data-faces-more]');
-    const measure = (): void => {
-      wrap.toggleAttribute('data-overflow', row.scrollWidth > row.clientWidth + 1);
-    };
-    new ResizeObserver(measure).observe(row);
-    more.addEventListener('click', () => {
-      const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
-      row.scrollTo({ left: atEnd ? 0 : row.scrollLeft + row.clientWidth * 0.8 });
-    });
+  private centre(row: HTMLElement, face: HTMLElement): void {
+    if (row.scrollWidth <= row.clientWidth) return;
+    const rowBox = row.getBoundingClientRect();
+    const faceBox = face.getBoundingClientRect();
+    row.scrollBy({ left: faceBox.left + faceBox.width / 2 - (rowBox.left + rowBox.width / 2) });
+  }
 
-    let lastX: number | null = null;
-    let moved = 0;
-    row.addEventListener('pointerdown', (event) => {
-      if (event.pointerType !== 'mouse') return;
-      lastX = event.clientX;
-      moved = 0;
-    });
-    row.addEventListener('pointermove', (event) => {
-      if (lastX === null) return;
-      moved += Math.abs(event.clientX - lastX);
-      row.scrollBy({ left: lastX - event.clientX, behavior: 'instant' });
-      lastX = event.clientX;
-    });
-    const letGo = (): void => {
-      lastX = null;
+  /** Marks which ends of the row of faces have more faces past them, for the fade (`.faces-fade`). */
+  private fadeEnds(row: HTMLElement): void {
+    const mark = (): void => {
+      row.toggleAttribute('data-more-start', row.scrollLeft > 1);
+      row.toggleAttribute('data-more-end', row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
     };
-    row.addEventListener('pointerup', letGo);
-    row.addEventListener('pointerleave', letGo);
-    // A drag that moved isn't a click on the face it started on.
-    row.addEventListener(
-      'click',
-      (event) => {
-        if (moved <= DRAG_PX) return;
-        event.preventDefault();
-        event.stopPropagation();
-        moved = 0;
-      },
-      { capture: true },
-    );
+    row.addEventListener('scroll', mark, { passive: true });
+    new ResizeObserver(mark).observe(row);
+  }
+
+  /** Puts who comes next on the Next button: their first name on it, their whole name for screen readers. */
+  private nameNext(button: HTMLButtonElement, speaker: HTMLElement | undefined): void {
+    if (!speaker) return;
+    requiredElement<HTMLElement>(button, '[data-next-name]').textContent = requiredData(speaker, 'firstName');
+    button.setAttribute('aria-label', `Next speaker: ${requiredData(speaker, 'name')}`);
   }
 
   /**

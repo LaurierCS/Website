@@ -68,14 +68,24 @@
   /* The Meet the Professionals spotlight: the event photo's print, and the speaker card over its corner. */
   --print-width: 38rem;
   --speaker-card-width: 14.5rem;
-  --speaker-card-width-phone: 13.75rem; /* the speaker card under the print on a phone */
+  /* The speaker card under the print on a phone: small enough that the print, the card, Doug and the faces fit on
+     one screen. */
+  --speaker-card-width-phone: 11.5rem;
+  /* On a narrow phone the card gives up width so Doug, beside it, still fits; Doug's column is what's left. */
+  --speaker-card-max-phone: calc(100% - var(--mtp-doug-width));
+  --speaker-card-phone: min(var(--speaker-card-width-phone), var(--speaker-card-max-phone));
   /* How thick a speaker card is, front to back, seen at its edges as it turns; each side sits half of it out. */
   --card-depth: 0.75rem;
   --card-depth-half: calc(var(--card-depth) / 2);
   /* Doug photographing the speakers: his width on a phone and on a wide screen. */
   --mtp-doug-width: 5.625rem;
   --mtp-doug-width-wide: 10.75rem;
-  /* The row of speakers' faces on a wider screen, under the print and just past the card's right edge. */
+  /*
+   * The row of speakers' faces beside the card, under the print, just past the card's right edge: on a tablet,
+   * where the card sits inside the print's corner, and from a laptop up, where it hangs out past the print's edge.
+   */
+  --faces-beside-card-tablet: 16.5rem;
+  --faces-fade: 3rem; /* how far in the row of faces fades at an end with more faces past it, on a phone */
   --faces-beside-card: 12rem;
   --card-pattern-tile: 9rem; /* one repeat of the icon pattern on the back of a speaker card */
   --viewer-width: 34rem; /* a poster opened big */

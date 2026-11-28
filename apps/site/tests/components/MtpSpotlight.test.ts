@@ -106,9 +106,15 @@ describe('MtpSpotlight', () => {
     expect(getByRole(page, 'link', { name: new RegExp(MTP.pitch.action.label) })).toBeDefined();
   });
 
-  it('has no faces to pick from with only one speaker', async () => {
+  it('offers the next speaker by first name, and names them in full for screen readers', async () => {
+    const page = await renderSpotlight(SPEAKERS);
+    expect(getByRole(page, 'button', { name: 'Next speaker: Ria Shah' }).textContent).toMatch(/Next:\s*Ria/);
+  });
+
+  it('has no faces to pick from and no next speaker with only one speaker', async () => {
     const page = await renderSpotlight(SPEAKERS.slice(0, 1));
     expect(queryByRole(page, 'list', { name: 'Pick a speaker' })).toBeNull();
+    expect(queryByRole(page, 'button', { name: /Next speaker/ })).toBeNull();
     expect(getByText(page, '1 speaker in Fall 2026')).toBeDefined();
   });
 

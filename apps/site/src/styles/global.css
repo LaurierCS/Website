@@ -205,6 +205,23 @@
   }
 
   /*
+   * The row of speakers' faces on a phone when there are more than fit: it fades out at whichever end has more
+   * faces past it (`data-more-start`, `data-more-end`, set as it scrolls), so nobody looks cut off and it's clear
+   * the row goes on.
+   */
+  .faces-fade {
+    --fade-start: 0rem;
+    --fade-end: 0rem;
+    mask-image: linear-gradient(to right, #0000, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), #0000);
+  }
+  .faces-fade[data-more-start] {
+    --fade-start: var(--faces-fade);
+  }
+  .faces-fade[data-more-end] {
+    --fade-end: var(--faces-fade);
+  }
+
+  /*
    * A doodle drifting against the scroll: it rises a little slower than the page as its section passes, so the
    * doodles feel like they sit further back. Tied to the scroll by the browser, with no script; browsers that
    * can't do that leave it still.
