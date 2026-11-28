@@ -94,10 +94,6 @@ Every photo lives in **Photos**: photos from events, of speakers, and of the tea
 newest first, with the ones that have no event yet at the bottom. Each photo shows whole, at its own shape. Use
 **Small**, **Medium** and **Large** to see more photos at once or bigger ones.
 
-The tabs at the top of **Photos** show the same photos three ways: **By event**, **Team credits** (the photos beside
-the credits on the site, in the order the site shows them) and **Speakers** (each speaker's photos; their first is
-the one on the Meet the Professionals spotlight).
-
 ### Upload photos
 
 1. On **Photos**, press **Upload photos**.
@@ -109,6 +105,44 @@ the one on the Meet the Professionals spotlight).
    smaller before it uploads.
 4. Each photo says **Saved** when it's done. If any say **Failed**, the reason is underneath; press **Try the
    failed ones again**.
+
+### Change a photo
+
+On **Photos**, point at the photo and press the yellow pencil. On a phone, press the photo to select it, then
+**Edit** in the bar at the bottom. You can:
+
+- **Click the photo** to set its focus point, the yellow ring: the part that matters. Places with a fixed shape, like
+  a speaker's card, crop around it. The photo itself is never cut.
+- Write a **Description**. It's the photo's name here, and what screen readers say on the site.
+- Change its **Event**, add or take off **Guests in it**, and turn **Team credits** on or off.
+
+Press **Save photo**. **Delete photo** asks first, then goes back to Photos.
+
+When you tag guests on a photo, only the speakers of its event are offered. If a photo has no event yet, set it
+first. If its event has no speakers, add them in **Guests**, under **Speaks at**.
+
+### Change many photos at once
+
+On **Photos**, press each photo you want; a yellow frame and a tick mark it. Hold **Shift** and press another to
+pick every photo in between too. **Select all** beside an event picks all of its photos. A bar at the bottom of the
+screen then changes all of them at once:
+
+- **Event**, **Guest**, **Describe** and **Credits** each open a panel with one field. Pick or type, then press its
+  button (**Set event**, **Tag guest**, **Save description**, or **Add to team credits** / **Take out of credits**).
+- **Delete** asks first.
+- With one photo selected, **Edit** opens it.
+
+Press the **×** to clear the selection.
+
+### Put photos in order
+
+The tabs at the top of **Photos** show the same photos three ways: **By event**, **Team credits** (the photos beside
+the credits on the site, in the order the site shows them) and **Speakers** (each speaker's photos; their first is
+the one on the Meet the Professionals spotlight).
+
+Press **Arrange** beside a group, then drag the photos into order. You can also use the arrows on each photo, or
+press **Space** on a photo, move it with the arrow keys and press **Space** again. The numbers show the new order.
+Press **Save order**, or **Cancel** to leave it as it was. New photos go at the end until you arrange them.
 
 ## Spreadsheets: export and import
 

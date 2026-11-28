@@ -1,15 +1,24 @@
 /**
  * The frame around every admin page: the logo, the "admin" sticker, the section links, the how-to guide and the
- * account menu.
+ * account menu. It also remembers how far down each page was scrolled; see `scrollKey`.
  * Below the `header` breakpoint the logo shrinks to the LCS icon and the section links drop to their own row, so
  * nothing overlaps on a phone or tablet.
  */
-import { Link, Outlet } from 'react-router';
+import { Link, Outlet, ScrollRestoration, type Location } from 'react-router';
 import { ICON_WHITE, LOGO_LONG_WHITE } from '../../assets/brand';
 import { PATHS } from '../../paths';
 import { AccountMenu } from './AccountMenu';
 import { GuideLink } from './GuideLink';
 import { SectionNav } from './SectionNav';
+
+/**
+ * Which scroll position a page gets back. Photos keeps one for its address, so returning from editing a photo, by
+ * Back or by its link, lands where you were in a long wall. Every other page uses the history entry, the browser's
+ * own way: Back restores it, and a page opened fresh starts at the top.
+ */
+function scrollKey(location: Location): string {
+  return location.pathname === PATHS.photos ? location.pathname : location.key;
+}
 
 export function AdminLayout() {
   return (
@@ -33,6 +42,7 @@ export function AdminLayout() {
         </div>
       </header>
       <Outlet />
+      <ScrollRestoration getKey={scrollKey} />
     </div>
   );
 }
