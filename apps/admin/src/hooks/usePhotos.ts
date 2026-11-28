@@ -1,21 +1,72 @@
-/** The photo library loaded and cached by TanStack Query, and uploading a batch to it. */
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+/** The photo library loaded and cached by TanStack Query, the changes that refresh it, and uploading a batch. */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { listPhotos, uploadPhoto } from '../lib/data/photos';
+import {
+  deletePhotos,
+  getPhoto,
+  listPhotos,
+  reorderPhotos,
+  savePhoto,
+  tagGuest,
+  updatePhotos,
+  uploadPhoto,
+} from '../lib/data/photos';
 import { messageFor } from '../lib/server/errors';
 import { preparePhoto } from '../lib/ui/prepare-photo';
-import type { BatchDefaults } from '../types/photo';
+import type { BatchDefaults, Photo, PhotoChanges, PhotoEdits, PhotoOrder } from '../types/photo';
 
-// Every library query starts with this key, so one invalidation refreshes all of them.
+// Every library query starts with this key, so one invalidation refreshes the library and any open photo.
 const PHOTOS_KEY = ['photos', 'library'] as const;
 
 export function usePhotos() {
   return useQuery({ queryKey: PHOTOS_KEY, queryFn: listPhotos });
 }
 
+/** One photo for its edit page; `data` is null when there is no such photo. */
+export function usePhoto(id: string) {
+  return useQuery({ queryKey: [...PHOTOS_KEY, id], queryFn: () => getPhoto(id) });
+}
+
 function useRefreshPhotos() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: PHOTOS_KEY });
+}
+
+/** Sets the same changes on many photos at once, from the bulk bar. */
+export function useChangePhotos() {
+  const refresh = useRefreshPhotos();
+  return useMutation({
+    mutationFn: ({ ids, changes }: { ids: readonly string[]; changes: PhotoChanges }) => updatePhotos(ids, changes),
+    onSuccess: refresh,
+  });
+}
+
+/** Tags one guest in many photos at once, from the bulk bar. */
+export function useTagGuest() {
+  const refresh = useRefreshPhotos();
+  return useMutation({
+    mutationFn: ({ ids, guestId }: { ids: readonly string[]; guestId: string }) => tagGuest(ids, guestId),
+    onSuccess: refresh,
+  });
+}
+
+export function useSavePhoto(photo: Photo) {
+  const refresh = useRefreshPhotos();
+  return useMutation({ mutationFn: (edits: PhotoEdits) => savePhoto(photo, edits), onSuccess: refresh });
+}
+
+/** Saves a new order for an event's gallery, the team credits or a speaker's photos. */
+export function useReorderPhotos() {
+  const refresh = useRefreshPhotos();
+  return useMutation({
+    mutationFn: ({ order, ids }: { order: PhotoOrder; ids: readonly string[] }) => reorderPhotos(order, ids),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeletePhotos() {
+  const refresh = useRefreshPhotos();
+  return useMutation({ mutationFn: (photos: readonly Photo[]) => deletePhotos(photos), onSuccess: refresh });
 }
 
 export type UploadStatus = 'waiting' | 'uploading' | 'done' | 'failed';
