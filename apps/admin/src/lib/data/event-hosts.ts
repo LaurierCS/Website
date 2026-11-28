@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
-import { type EventHost, type HostFields, EventHostSchema } from '../../types/event-host';
+import { type EventHost, type HostFields, EventHostSchema, type SpeakerLink } from '../../types/event-host';
 import { UnavailableError } from '../server/errors';
 import { getSupabase } from '../server/supabase';
 
@@ -124,6 +124,38 @@ export async function reorderHosts(hosts: readonly EventHost[]): Promise<void> {
       .eq('id', hosts[i]!.id);
     if (error) throw new UnavailableError("The hosts couldn't be reordered.", { cause: error });
   }
+}
+
+const SpeakerLinkRowSchema = z.object({ event_id: z.uuid(), guest_id: z.uuid() });
+
+/**
+ * Which guest speaks at which event, for every guest host. Empty when no event has a guest yet.
+ * @throws UnavailableError when Supabase cannot be reached or refuses the read.
+ */
+export async function listSpeakerLinks(): Promise<readonly SpeakerLink[]> {
+  const { data, error } = await v2().from('event_hosts').select('event_id, guest_id').not('guest_id', 'is', null);
+  if (error) throw new UnavailableError("Who speaks at which event couldn't be loaded.", { cause: error });
+  return data.flatMap((row) => {
+    const parsed = SpeakerLinkRowSchema.safeParse(row);
+    return parsed.success ? [{ eventId: parsed.data.event_id, guestId: parsed.data.guest_id }] : [];
+  });
+}
+
+/**
+ * Sets the events a guest speaks at to `wanted`: adds them to the ones they aren't at yet and takes them off the
+ * rest. It reads where they speak now first, so running it again after a failure picks up where it stopped.
+ * @throws UnavailableError when any of it could not be saved.
+ */
+export async function setGuestEvents(guestId: string, wanted: readonly string[]): Promise<void> {
+  const { data, error } = await v2().from('event_hosts').select('event_id').eq('guest_id', guestId);
+  if (error) throw new UnavailableError("Their events couldn't be saved.", { cause: error });
+  const current = data.map((row) => row.event_id);
+  // One at a time: adding a host reads the event's last place in the running order to put them after it.
+  for (const eventId of wanted.filter((id) => !current.includes(id))) await addGuestHost(eventId, guestId);
+  const leaving = current.filter((id) => !wanted.includes(id));
+  if (leaving.length === 0) return;
+  const removed = await v2().from('event_hosts').delete().eq('guest_id', guestId).in('event_id', leaving);
+  if (removed.error) throw new UnavailableError("Their events couldn't all be saved.", { cause: removed.error });
 }
 
 function toEventHost(row: HostRow): EventHost | null {
