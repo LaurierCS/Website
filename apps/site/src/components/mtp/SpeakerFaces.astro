@@ -1,10 +1,13 @@
 ---
 /**
  * The row of speakers' faces under the spotlight, to pick who to show. The one showing has their face on the big
- * card, so their spot in the row shows where they work instead: their company's logo inside a dashed ring in
- * their company's colour, about a third bigger than the others so it's clear who's showing. With more speakers
- * than fit, the row scrolls (a finger or a mouse can drag it) and a button at its end moves it along, to show
- * there are more (`scripts/speaker-spotlight.ts`).
+ * card, so their spot in the row shows where they work instead: their company's logo filling it, inside a dashed
+ * ring in their company's colour, bigger than the others so it's clear who's showing (a little less on a phone, where
+ * they sit closer). On a phone they're one line from one edge of the screen to the other, spread evenly: six
+ * fit, and with more the line swipes sideways, fading at the end with more faces past it, and slides along to
+ * keep the picked face in the middle (`scripts/speaker-spotlight.ts`). From a tablet up they're four to a row,
+ * each in a quarter of its width, with any left over centred below. Either way the picked one has room to grow
+ * without touching or being clipped.
  */
 import { Image } from 'astro:assets';
 import type { Speaker } from '../../lib/speakers';
@@ -14,62 +17,51 @@ type Props = { speakers: readonly Speaker[] };
 const { speakers } = Astro.props;
 ---
 
-<div data-faces-wrap class="group/faces flex items-center gap-2">
-  <ul
-    data-faces
-    aria-label="Pick a speaker"
-    class="flex snap-x gap-5 overflow-x-auto scroll-smooth p-5 [scrollbar-width:none]"
-  >
-    {
-      speakers.map((speaker, index) => (
-        /*
-          The two faces next to the one showing step away from it, one to the left and one to the right, so it
-          stands apart while it stays where it is. Moved rather than spaced out, so the row doesn't reflow.
-        */
-        <li class="shrink-0 snap-start transition-transform duration-(--dur-fast) ease-(--ease-spring) motion-reduce:transition-none has-[+li_[aria-pressed=true]]:-translate-x-2 [li:has([aria-pressed=true])+&]:translate-x-2">
-          <button
-            type="button"
-            data-face={index}
-            aria-label={`Show ${speaker.name}, ${speaker.company}`}
-            aria-pressed={index === 0 ? 'true' : 'false'}
-            style={{ '--company': speaker.colour }}
-            class="group/face relative grid size-13 place-items-center rounded-full bg-window ring-3 ring-line-quiet transition-[translate,scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 aria-pressed:scale-135 aria-pressed:bg-white aria-pressed:ring-0 motion-reduce:transition-none nav:size-16"
-          >
-            <Image
-              src={speaker.photo}
-              alt=""
-              width={64}
-              height={64}
-              fit="cover"
-              position="top"
-              densities={[1, 2]}
-              class="size-full rounded-full object-cover object-top transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-0"
-            />
-            {/* A plain image: logos come in every shape, and a set size would crop or stretch them. */}
-            <img
-              src={speaker.logo}
-              alt=""
-              loading="lazy"
-              class="absolute inset-0 m-auto h-1/2 w-3/4 object-contain opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
-            />
-            {/* The dashed ring around the one showing, in their company's colour. */}
-            <span
-              class="pointer-events-none absolute -inset-1.5 rounded-full border-3 border-dashed border-(--company) opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
-              aria-hidden="true"
-            />
-          </button>
-        </li>
-      ))
-    }
-  </ul>
-  <button
-    type="button"
-    data-faces-more
-    aria-label="More speakers"
-    class="hidden size-11 shrink-0 place-items-center rounded-full bg-yellow text-ink shadow-key shadow-yellow-ink transition-[translate,box-shadow] duration-(--dur-fast) ease-(--ease-spring) group-data-overflow/faces:grid hover:-translate-y-0.5 hover:shadow-key-lifted active:translate-y-1 active:shadow-none motion-reduce:transition-none"
-  >
-    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  </button>
-</div>
+<ul
+  data-faces
+  aria-label="Pick a speaker"
+  class="faces-fade -mx-4 flex justify-between gap-2 overflow-x-auto scroll-smooth px-4 py-3 [scrollbar-width:none] sm:mx-0 sm:w-full sm:max-w-md sm:flex-wrap sm:justify-center sm:gap-x-0 sm:gap-y-7 sm:overflow-visible sm:px-0 sm:py-4"
+>
+  {
+    speakers.map((speaker, index) => (
+      /*
+        On a phone, the one showing takes a little room either side and the rest of the line spreads out around it,
+        so the gaps stay even and its bigger ring touches nobody. From a tablet up, its two neighbours step away
+        instead, one left and one right, so the rows don't reflow.
+      */
+      <li class="shrink-0 has-aria-pressed:mx-3 sm:flex sm:basis-1/4 sm:justify-center sm:transition-transform sm:duration-(--dur-fast) sm:ease-(--ease-spring) sm:has-aria-pressed:mx-0 sm:has-[+li_[aria-pressed=true]]:-translate-x-2 sm:[li:has([aria-pressed=true])+&]:translate-x-2 motion-reduce:transition-none">
+        <button
+          type="button"
+          data-face={index}
+          aria-label={`Show ${speaker.name}, ${speaker.company}`}
+          aria-pressed={index === 0 ? 'true' : 'false'}
+          style={{ '--company': speaker.colour }}
+          class="group/face relative grid size-11.5 place-items-center rounded-full bg-window ring-3 ring-line-quiet transition-[translate,scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 aria-pressed:scale-120 sm:aria-pressed:scale-135 aria-pressed:bg-white aria-pressed:ring-0 motion-reduce:transition-none sm:size-13 nav:size-16"
+        >
+          <Image
+            src={speaker.photo}
+            alt=""
+            width={64}
+            height={64}
+            fit="cover"
+            position="top"
+            densities={[1, 2]}
+            class="size-full rounded-full object-cover object-top transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-0"
+          />
+          {/* Framed round in the admin to fill the face, so it's shown whole and clipped to the circle. */}
+          <img
+            src={speaker.logo}
+            alt=""
+            loading="lazy"
+            class="absolute inset-0 size-full rounded-full object-contain opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
+          />
+          {/* The dashed ring around the one showing, in their company's colour. */}
+          <span
+            class="pointer-events-none absolute -inset-1.5 rounded-full border-3 border-dashed border-(--company) opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
+            aria-hidden="true"
+          />
+        </button>
+      </li>
+    ))
+  }
+</ul>

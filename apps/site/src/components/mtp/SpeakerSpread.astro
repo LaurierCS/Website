@@ -1,7 +1,7 @@
 ---
 /**
  * A speaker in the Meet the Professionals spotlight: their photo from the event as an instant print, and their
- * speaker card laid over it (under the print on a phone, over its lower corner on a wider screen). The card is a
+ * speaker card laid over it (under the print on a phone, over its lower corner from a tablet up). The card is a
  * thick card edged in their company's colour, with two sides like a trading card: their photo, name, role and
  * links on the front, and on the back the LCS set's back with a ribbon in their company's colour. Switching
  * speakers turns it over, and the front's photo is taken through Doug's viewfinder: the camera screen shows over
@@ -68,12 +68,13 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
   </figure>
 
   {/*
-    Seen in perspective, so its thickness shows when it turns. It turns straight on, and is held at an angle only
-    while Doug takes the photo (`data-card-pose`).
+    Seen in perspective, so its thickness shows when it turns. On a narrow phone it gives up width so Doug, beside
+    it, still fits. It turns straight on, and is held at an angle only while Doug takes the photo
+    (`data-card-pose`).
   */}
   <div
     data-card
-    class="relative -mt-8 w-(--speaker-card-width-phone) perspective-distant nav:-mt-48 nav:-ms-16 nav:w-(--speaker-card-width)"
+    class="relative -mt-20 w-(--speaker-card-width-phone) max-w-(--speaker-card-max-phone) perspective-distant sm:-mt-32 sm:ms-4 sm:w-(--speaker-card-width) nav:-mt-48 nav:-ms-16"
   >
     <div data-card-pose class="transform-3d">
       <div data-card-turn style={{ '--company': speaker.colour }} class="relative grid transform-3d">

@@ -4,12 +4,14 @@
  * from the event as an instant print with their card on it. The row of faces under it picks the speaker (the one
  * showing has their company's logo there instead); picking turns the card over to the next speaker, Doug focuses
  * on them through the viewfinder on the card and takes the shot, dropping a little print into the pile at his feet
- * (`scripts/speaker-spotlight.ts`). Doug stands beside the card, or on a wide screen in the space under the
- * heading, between it, the card and the ask below. Under it, the ask for the next one's speakers. Without
- * JavaScript the first speaker shows. With no edition to show yet, it's the heading and the ask.
+ * (`scripts/speaker-spotlight.ts`). On a phone Doug stands beside the card with a Next button under him; from a
+ * tablet up he stands under the row of faces, and on a wide screen in the space under the heading, between it,
+ * the card and the ask below. Under it, the ask for the next one's speakers. Without JavaScript the first
+ * speaker shows. With no edition to show yet, it's the heading and the ask.
  */
 import type { MTP } from '../../content/mtp';
 import { speakerCompanies, type MtpEdition } from '../../lib/speakers';
+import NextSpeaker from './NextSpeaker.astro';
 import PhotoDoug from './PhotoDoug.astro';
 import SpeakerFaces from './SpeakerFaces.astro';
 import SpeakerPitch from './SpeakerPitch.astro';
@@ -76,10 +78,11 @@ const chips =
         speakers.length > 0 && (
           /*
             Two rows shared by every speaker and the faces: the print, then the card hanging below it. The stage
-            and each speaker pass the rows down (`subgrid`), so on a wider screen the faces can sit in the second
-            row, right under the print and beside the card, whatever height the card is.
+            and each speaker pass the rows down (`subgrid`), so from a tablet up the faces can sit in the second
+            row, right under the print and beside the card, whatever height the card is. The one column may shrink
+            below its content, so a long row of faces scrolls instead of pushing everything off the screen.
           */
-          <div class="grid nav:w-(--print-width) nav:justify-self-center xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:justify-self-end">
+          <div class="grid grid-cols-[minmax(0,1fr)] sm:w-full sm:max-w-(--print-width) sm:justify-self-center nav:w-(--print-width) xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:justify-self-end">
             <div
               role="region"
               aria-roledescription="carousel"
@@ -97,14 +100,24 @@ const chips =
                   shown={index === 0}
                 />
               ))}
-              {/* Beside the card: to its right on a phone, below the print's right end in between. */}
-              <PhotoDoug class="absolute right-2 bottom-28 nav:right-4 nav:bottom-2 xl:hidden" />
-            </div>
-            {speakers.length > 1 && (
-              <div class="col-start-1 row-start-3 mt-6 nav:row-start-2 nav:ms-(--faces-beside-card) nav:mt-4 nav:self-start">
-                <SpeakerFaces speakers={speakers} />
+              {/*
+                On a phone, to the right of the card: Doug, and under him the way to the next speaker, so the
+                print, the card, Doug's shot and the switch are all on one screen. Both are centred in the space
+                between the card and the edge, so a longer name on the button never moves Doug.
+              */}
+              <div class="absolute right-0 bottom-12 left-(--speaker-card-phone) flex flex-col items-center gap-5 sm:hidden">
+                <PhotoDoug class="relative" />
+                {speakers[1] && <NextSpeaker next={speakers[1]} />}
               </div>
-            )}
+            </div>
+            {/*
+              Under the card on a phone, tucked up close; from a tablet up, beside the card, with Doug standing in
+              the middle below the faces, close enough to take the shot and clear of the picked face as it grows.
+            */}
+            <div class="col-start-1 row-start-3 -mt-0.5 min-w-0 sm:row-start-2 sm:ms-(--faces-beside-card-tablet) sm:mt-4 sm:grid sm:self-start sm:justify-items-center nav:ms-(--faces-beside-card)">
+              {speakers.length > 1 && <SpeakerFaces speakers={speakers} />}
+              <PhotoDoug class="relative mt-8 hidden sm:block xl:hidden" />
+            </div>
           </div>
         )
       }
