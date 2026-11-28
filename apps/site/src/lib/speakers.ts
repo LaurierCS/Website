@@ -112,6 +112,11 @@ export function toSpeaker(host: unknown, event: EditionEvent, urls: SpeakerUrls)
   };
 }
 
+/** What a short label calls a speaker, like "Next: Mubin": their first name. */
+export function firstName(speaker: Speaker): string {
+  return speaker.name.split(' ')[0] ?? speaker.name;
+}
+
 /** The companies the speakers came from, each once, in the order they first appear. */
 export function speakerCompanies(speakers: readonly Speaker[]): readonly string[] {
   return [...new Set(speakers.map((speaker) => speaker.company))];
