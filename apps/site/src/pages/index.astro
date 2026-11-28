@@ -7,7 +7,7 @@ import Resources from '../components/resources/Resources.astro';
 import TeamCredits from '../components/team/TeamCredits.astro';
 import { EVENTS } from '../content/events';
 import { EVERYTHING_ELSE, KIND_NAMES } from '../content/everything-else';
-import { MTP, SPEAKERS } from '../content/mtp';
+import { MTP } from '../content/mtp';
 import { RESOURCES } from '../content/resources';
 import { TEAM } from '../content/team';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -16,16 +16,18 @@ import { upcomingEvents } from '../lib/events';
 import { postersByKind } from '../lib/posters';
 import { listEventPosters } from '../lib/queries/events';
 import { listTeamPhotos } from '../lib/queries/photos';
+import { latestMtpEdition } from '../lib/queries/speakers';
 import { listPublicTeam } from '../lib/queries/team';
 import { crews } from '../lib/team';
 
 // Worked out when the page is built. Once the events table feeds the page it is rendered per visit instead.
 const today = clubToday();
 const upcoming = upcomingEvents(EVENTS, today);
-// The event posters, the public team and the team photos, read when the page is built. If Supabase can't be
-// reached the build stops, rather than going live with empty sections.
-const [posterRows, teamCrews, teamPhotos] = await Promise.all([
+// The event posters, the latest Meet the Professionals, the public team and the team photos, read when the page
+// is built. If Supabase can't be reached the build stops, rather than going live with empty sections.
+const [posterRows, mtpEdition, teamCrews, teamPhotos] = await Promise.all([
   listEventPosters().then(postersByKind),
+  latestMtpEdition(),
   listPublicTeam().then(crews),
   listTeamPhotos(),
 ]);
@@ -37,7 +39,7 @@ const [posterRows, teamCrews, teamPhotos] = await Promise.all([
 >
   <Hero nextEvent={upcoming[0]} />
   <ComingUp events={EVENTS} upcoming={upcoming} today={today} />
-  <MtpSpotlight copy={MTP} speakers={SPEAKERS} />
+  <MtpSpotlight copy={MTP} edition={mtpEdition} />
   {/* Until an event has a kind and a poster in the admin, there is nothing to show here. */}
   {posterRows.length > 0 && <EverythingElse copy={EVERYTHING_ELSE} names={KIND_NAMES} rows={posterRows} />}
   <Resources content={RESOURCES} />
