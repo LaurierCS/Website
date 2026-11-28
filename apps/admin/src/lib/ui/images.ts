@@ -11,7 +11,8 @@ const EXTENSIONS: ReadonlyMap<string, string> = new Map([
   ['image/gif', 'gif'],
 ]);
 
-const TYPE_NAMES = 'JPG, PNG, WebP or GIF';
+/** The accepted types in words, for messages. */
+export const IMAGE_TYPE_NAMES = 'JPG, PNG, WebP or GIF';
 const MAX_MB = 5;
 const MAX_BYTES = MAX_MB * 1024 * 1024;
 
@@ -19,7 +20,7 @@ const MAX_BYTES = MAX_MB * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = [...EXTENSIONS.keys()].join(',');
 
 /** The rules in words, for a hint under a picture field. */
-export const IMAGE_RULES = `${TYPE_NAMES}, up to ${MAX_MB} MB.`;
+export const IMAGE_RULES = `${IMAGE_TYPE_NAMES}, up to ${MAX_MB} MB.`;
 
 export type CheckedImage = Readonly<{ file: File; extension: string }>;
 
@@ -29,7 +30,7 @@ export type ImageCheck = { kind: 'accepted'; image: CheckedImage } | { kind: 're
 export function checkImage(file: File): ImageCheck {
   const extension = EXTENSIONS.get(file.type);
   if (!extension) {
-    return { kind: 'rejected', reason: `That file isn't a picture we can use. Choose a ${TYPE_NAMES}.` };
+    return { kind: 'rejected', reason: `That file isn't a picture we can use. Choose a ${IMAGE_TYPE_NAMES}.` };
   }
   if (file.size > MAX_BYTES) {
     return { kind: 'rejected', reason: `That picture is ${fileSize(file)}. Pictures can be up to ${MAX_MB} MB.` };
