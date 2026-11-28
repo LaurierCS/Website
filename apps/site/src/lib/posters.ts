@@ -1,7 +1,6 @@
 /**
- * The event posters on the home page's "Everything else we do": every event in the events table with a cover
- * photo, which for most events is its poster. Rows from the table are checked here, once, then grouped into one
- * row per kind of night.
+ * The event posters on the home page's "Everything else we do": every event in the events table with a poster.
+ * Rows from the table are checked here, once, then grouped into one row per kind of night.
  */
 import { z } from 'zod';
 
@@ -35,19 +34,19 @@ export type PosterRow = Readonly<{ kind: EventKind; posters: readonly EventPoste
 const PosterRowSchema = z.object({
   title: z.string().trim().min(1),
   category: z.enum(EVENT_CATEGORIES),
-  // The event's cover photo; the query asks only for covers, so there is one.
-  event_photos: z.array(z.object({ path: z.string().trim().min(1) })).min(1),
+  // Where the poster is in the events bucket, not its address.
+  poster_path: z.string().trim().min(1),
 });
 
 /**
- * An events table row, with its cover photo, as an `EventPoster`, or null when it can't be one (no title, a
- * category we don't know, no cover). `pictureUrl` turns the cover's path in the events bucket into its address.
+ * An events table row as an `EventPoster`, or null when it can't be one (no title, a category we don't know, no
+ * poster). `pictureUrl` turns the poster's path in the events bucket into its address.
  */
 export function toEventPoster(row: unknown, pictureUrl: (path: string) => string): EventPoster | null {
   const parsed = PosterRowSchema.safeParse(row);
   if (!parsed.success) return null;
-  const { title, category, event_photos } = parsed.data;
-  return { kind: ROW_FOR_CATEGORY[category], event: title, poster: pictureUrl(event_photos[0].path) };
+  const { title, category, poster_path } = parsed.data;
+  return { kind: ROW_FOR_CATEGORY[category], event: title, poster: pictureUrl(poster_path) };
 }
 
 /** The posters grouped by kind, kinds in their set order; a kind with no posters yet is left out. */
