@@ -8,12 +8,12 @@ const POSTER = inBucket('ai-bingo/photos/poster.png');
 const row = (fields: Record<string, unknown> = {}) => ({
   title: 'AI Bingo',
   category: 'social',
-  event_photos: [{ path: 'ai-bingo/photos/poster.png' }],
+  poster_path: 'ai-bingo/photos/poster.png',
   ...fields,
 });
 
 describe('toEventPoster', () => {
-  it('reads an events table row and its cover photo into the event and its poster', () => {
+  it('reads an events table row into the event and its poster', () => {
     expect(toEventPoster(row(), inBucket)).toEqual({ kind: 'social', event: 'AI Bingo', poster: POSTER });
   });
 
@@ -28,8 +28,8 @@ describe('toEventPoster', () => {
     ['no title', { title: '  ' }],
     ['no category', { category: null }],
     ['a category we do not know', { category: 'party' }],
-    ['no cover photo', { event_photos: [] }],
-    ['a cover photo without a path', { event_photos: [{ path: '' }] }],
+    ['no poster', { poster_path: null }],
+    ['an empty poster path', { poster_path: '  ' }],
   ])('is null for a row with %s', (_case, fields) => {
     expect(toEventPoster(row(fields), inBucket)).toBeNull();
   });
