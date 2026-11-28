@@ -88,6 +88,28 @@ To remove someone for good, press **Delete** on their badge, then **Delete** aga
 
 On **Team**, press **Edit** on their badge, change what you need and press **Save changes**.
 
+## Photos
+
+Every photo lives in **Photos**: photos from events, of speakers, and of the team. They're grouped by event,
+newest first, with the ones that have no event yet at the bottom. Each photo shows whole, at its own shape. Use
+**Small**, **Medium** and **Large** to see more photos at once or bigger ones.
+
+The tabs at the top of **Photos** show the same photos three ways: **By event**, **Team credits** (the photos beside
+the credits on the site, in the order the site shows them) and **Speakers** (each speaker's photos; their first is
+the one on the Meet the Professionals spotlight).
+
+### Upload photos
+
+1. On **Photos**, press **Upload photos**.
+2. Choose what every photo in this batch gets. You can change any single photo later:
+   - **Event:** the event they were taken at, or **No event yet**.
+   - **Guest in every photo:** a speaker who is in all of them, or **Nobody**.
+   - **Team credits:** turn it on for photos of the team, to show them beside the credits on the site.
+3. Press **Choose photos** and pick as many as you like. Photos straight from a phone are fine: each one is made
+   smaller before it uploads.
+4. Each photo says **Saved** when it's done. If any say **Failed**, the reason is underneath; press **Try the
+   failed ones again**.
+
 ## Spreadsheets: export and import
 
 Handy for adding a whole term of events or a new exec team at once.

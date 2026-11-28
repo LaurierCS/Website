@@ -11,3 +11,6 @@ HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogEleme
 HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute('open');
 };
+
+// jsdom can't scroll an element into view. Photos does when a link goes straight to one group of photos.
+Element.prototype.scrollIntoView = () => {};
