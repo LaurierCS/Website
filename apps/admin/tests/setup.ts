@@ -12,5 +12,8 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute('open');
 };
 
-// jsdom can't scroll an element into view. Photos does when a link goes straight to one group of photos.
+// jsdom can't scroll. The admin's scroll restoration calls this on every page change; tests that check it spy on it.
+window.scrollTo = () => {};
+
+// Nor scroll an element into view. Photos does when a link goes straight to one group of photos.
 Element.prototype.scrollIntoView = () => {};
