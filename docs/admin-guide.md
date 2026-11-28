@@ -158,7 +158,8 @@ many events and photos they're in. Search by name, role or company.
 
 1. Press **Add guest**.
 2. Fill in their **Name** (the only thing you must give), their **Role**, and a **LinkedIn or website** link.
-3. Pick their **Company**.
+3. Pick their **Company**. If it isn't in the list, add it on **Companies** first (**Manage companies** under the
+   list takes you there), then come back and pick it.
 4. Under **Speaks at**, add the events they spoke at. Their photos can only be tagged with them at these events.
 5. Add a **Headshot** if you have one. It's cropped to a square when you choose it.
 6. Press **Add guest**. They're signed into the guest book, and their line is marked.
@@ -168,6 +169,21 @@ many events and photos they're in. Search by name, role or company.
 Press the yellow pencil on their line. **Speaks at** shows their events: take one off with its ×, or add another.
 **Their photos** says how many photos they're tagged in; press it to see them on **Photos**. **Delete guest** asks
 first and says what they come off; on a computer the bin on their line does the same.
+
+### Companies and their logos
+
+**Companies** (top of Guests) lists every company with its logo and how many guests work there. **Add company**
+or **Edit** opens the company's name, brand colour and logo.
+
+- Each company has two logos, one for each place it shows on the site: **Logo in a speaker's face** (framed round,
+  filling the circle) and **Logo on the back of their card** (wide). Until the card has its own, it uses the face
+  logo.
+- **Choose a logo** opens it in a frame the shape of that place. Drag it to move it; zoom in to cut away empty space
+  round it, or out to give it room. Below, you see it there, in the company's colour. Press **Use this framing**,
+  then save.
+- **Frame again** reopens the logo you chose or the saved one (for the card, the face logo if it has none yet), so
+  you can frame it for that place without finding the file.
+- A PNG with a see-through background looks best. SVG files aren't accepted.
 
 ## Spreadsheets: export and import
 
