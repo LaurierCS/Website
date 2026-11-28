@@ -162,6 +162,7 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 7 | `06_categories_and_roles.sql` | Only for a database set up before 2026-11-25: new category list, shorter roles | No |
 | 8 | `07_companies_photos_posters.sql` | Adds `companies`, `guests.company_id`, `photos`, `photo_guests` and `events.poster_path` (filled from the covers), and the `event-photos` and `company-logos` buckets | No |
 | 9 | `08_fall_2026_speakers.sql` | The Fall 2026 Meet the Professionals speakers and their companies, as the event's hosts (upload their headshots and logos first) | No |
+| 10 | `09_site_data_versions.sql` | `v2.site_data_versions`: a version number per area (events, team, speakers, photos) that goes up on any change to its tables, so the site reads an area again only once it has changed | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
@@ -178,7 +179,6 @@ rollback leaving `public` as it was.
 
 ## Later
 
-- `site_data_versions` areas for the v2 tables, so the site's cache refreshes when v2 changes.
 - Moving the admin to v2, then retiring `public.events`, `public.team` and `events-images`.
 - Once the admin and the site read posters from `events.poster_path` and photos from `v2.photos`: dropping
   `v2.event_photos`, and making `03_populate.sql` write `poster_path` instead of cover rows.
