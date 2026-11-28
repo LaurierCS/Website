@@ -14,13 +14,13 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@astrojs/vercel": "^11.0.22",
     "@fontsource-variable/dosis": "^5.3.0",
     "@fontsource-variable/montserrat": "^5.3.0",
     "@supabase/supabase-js": "^2.119.1",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "gsap": "^3.15.1",
-    "papaparse": "^5.7.1",
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
@@ -29,7 +29,6 @@
     "@astrojs/check": "^0.9.12",
     "@testing-library/dom": "^10.4.2",
     "@types/jsdom": "^30.0.0",
-    "@types/papaparse": "^5.5.2",
     "jsdom": "^31.0.1",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"

@@ -1,0 +1,47 @@
+/**
+ * Everything the home page reads from Supabase, kept between visits (`lib/site-versions.ts`): each piece is read
+ * again only once the data it comes from has changed, so an edit in the admin shows on the next visit without
+ * every visit reading every table.
+ */
+import { UnavailableError } from '../errors';
+import { postersByKind } from '../posters';
+import { keptUntilChanged, toSiteVersions, type SiteVersions } from '../site-versions';
+import { getSupabase } from '../supabase';
+import { crews } from '../team';
+import { listEventPosters } from './events';
+import { listTeamPhotos } from './photos';
+import { latestMtpEdition } from './speakers';
+import { listPublicTeam } from './team';
+
+// Each piece, and the areas of data it comes from. Meet the Professionals takes its date, room and poster from the
+// event, its speakers from the guests, and their photos from the photos.
+const posterRows = keptUntilChanged(['events'], () => listEventPosters().then(postersByKind));
+const mtpEdition = keptUntilChanged(['events', 'speakers', 'photos'], latestMtpEdition);
+const teamCrews = keptUntilChanged(['team'], () => listPublicTeam().then(crews));
+const teamPhotos = keptUntilChanged(['photos'], listTeamPhotos);
+
+/**
+ * Each area's version number right now: the one small read every visit makes.
+ * @throws UnavailableError when Supabase cannot be reached or refuses the read.
+ */
+async function readVersions(): Promise<SiteVersions> {
+  const { data, error } = await getSupabase().schema('v2').from('site_data_versions').select('area, version');
+  if (error) throw new UnavailableError('The site data versions could not be loaded.', { cause: error });
+  return toSiteVersions(data);
+}
+
+/**
+ * The event posters by kind, the latest Meet the Professionals, the public team by department and the team photos,
+ * each read from Supabase only if it changed since it was last read.
+ * @throws UnavailableError when Supabase cannot be reached or refuses a read.
+ */
+export async function readHomeData() {
+  const versions = await readVersions();
+  const [posters, mtp, team, photos] = await Promise.all([
+    posterRows(versions),
+    mtpEdition(versions),
+    teamCrews(versions),
+    teamPhotos(versions),
+  ]);
+  return { posterRows: posters, mtpEdition: mtp, teamCrews: team, teamPhotos: photos };
+}
