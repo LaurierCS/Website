@@ -35,3 +35,28 @@ export async function cropToSquare(image: CheckedImage, area: CropArea): Promise
   const name = `${image.file.name.replace(/\.[^.]+$/, '')}.jpg`;
   return { file: new File([blob], name, { type: 'image/jpeg' }), extension: 'jpg' };
 }
+
+/**
+ * The framed part of a logo as a PNG of `size`. PNG keeps a logo's see-through background, and any of the frame
+ * past the logo's edges (when it was zoomed out) stays see-through too.
+ * @throws Error when the browser can't read the logo or draw it.
+ */
+export async function cropLogo(
+  image: CheckedImage,
+  area: CropArea,
+  size: Readonly<{ width: number; height: number }>,
+): Promise<CheckedImage> {
+  const logo = await createImageBitmap(image.file);
+  const canvas = document.createElement('canvas');
+  canvas.width = size.width;
+  canvas.height = size.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('This browser cannot draw the logo.');
+  context.drawImage(logo, area.x, area.y, area.width, area.height, 0, 0, size.width, size.height);
+  logo.close();
+
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error('The framed logo could not be made.');
+  const name = `${image.file.name.replace(/\.[^.]+$/, '')}.png`;
+  return { file: new File([blob], name, { type: 'image/png' }), extension: 'png' };
+}
