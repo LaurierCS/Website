@@ -11,4 +11,6 @@ export const PATHS = {
   importTeam: '/team/import',
   /** Fill in with React Router's `generatePath(PATHS.editMember, { id })`. */
   editMember: '/team/:id',
+  photos: '/photos',
+  uploadPhotos: '/photos/upload',
 } as const;
