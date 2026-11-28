@@ -9,7 +9,9 @@ import { getSupabase } from './supabase';
 export const BUCKETS = {
   events: 'event-media',
   team: 'team-images',
+  guests: 'guest-photos',
   photos: 'event-photos',
+  logos: 'company-logos',
 } as const;
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
 
