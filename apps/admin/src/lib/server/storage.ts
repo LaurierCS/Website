@@ -6,7 +6,11 @@ import { UnavailableError } from './errors';
 import type { CheckedImage } from '../ui/images';
 import { getSupabase } from './supabase';
 
-export const BUCKETS = { events: 'event-media', team: 'team-images' } as const;
+export const BUCKETS = {
+  events: 'event-media',
+  team: 'team-images',
+  photos: 'event-photos',
+} as const;
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
 
 /** The public URL for a file saved at `path` in `bucket`. */
