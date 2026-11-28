@@ -1,9 +1,9 @@
 /**
  * Runs the team credits. Wherever there's room and motion is allowed, the credits roll up slowly and without
  * stopping, like a film's end credits; whichever group is passing the middle is lit, and its prints and its
- * still from an event drop in beside the credits, fading away as the next group reaches the middle (and the
+ * stills from events drop in beside the credits, fading away as the next group reaches the middle (and the
  * credits send `GROUP_LIT`, for the birds on the couch to react to). Once the last group has passed, they rewind
- * quickly to the first and roll again.
+ * quickly to the first and roll again; the groups flashing past on the way back don't count as shown.
  *
  * With the pointer on the credits, the wheel (or a finger, dragging) moves them up and down, gently, so nobody
  * flies past; at either end the wheel scrolls the page again. Pointing at the names (not the roles beside them)
@@ -82,7 +82,7 @@ class TeamCredits extends HTMLElement {
     const away = (): boolean => document.hidden || unfocused;
     const within = (y: number): number => Math.min(ends.first, Math.max(ends.last, y));
 
-    /** Lights group `index`: its lines on the credits, and its prints and still beside them. */
+    /** Lights group `index`: its lines on the credits, and its prints and stills beside them. */
     const light = (index: number): void => {
       current = index;
       for (const side of sides) {
@@ -93,7 +93,8 @@ class TeamCredits extends HTMLElement {
       groupLines.forEach((ofGroup, at) => {
         for (const line of ofGroup) line.toggleAttribute('data-lit', at === index);
       });
-      this.dispatchEvent(new CustomEvent(GROUP_LIT));
+      // Not for the groups flashing past while the credits rewind: that's not a group being shown.
+      if (!rewind) this.dispatchEvent(new CustomEvent(GROUP_LIT));
     };
 
     /** Lights whichever group is passing the middle of the credits. */
@@ -115,6 +116,8 @@ class TeamCredits extends HTMLElement {
         ease: 'power2.inOut',
         onComplete: () => {
           rewind = null;
+          // Back at the first group: shown again, once.
+          this.dispatchEvent(new CustomEvent(GROUP_LIT));
         },
       });
     };
