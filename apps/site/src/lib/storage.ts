@@ -4,8 +4,17 @@
  */
 import { getSupabase } from './supabase';
 
-/** The buckets the site shows pictures from: event photos (and posters), and team photos. */
-export const BUCKETS = { events: 'event-media', team: 'team-images' } as const;
+/**
+ * The buckets the site shows pictures from: event posters, team headshots, guest headshots, company logos, and
+ * photos from the camera.
+ */
+export const BUCKETS = {
+  events: 'event-media',
+  team: 'team-images',
+  guests: 'guest-photos',
+  logos: 'company-logos',
+  photos: 'event-photos',
+} as const;
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
 
 /** The public address of the file at `path` in `bucket`. Works it out locally; nothing is fetched. */
