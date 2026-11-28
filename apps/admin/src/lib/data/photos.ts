@@ -2,8 +2,17 @@
  * The photo library in Supabase v2: every photo in one place, whatever it's used for. Rows are checked and turned
  * into `Photo`s here, once, so pages get typed data. Files live in the `event-photos` bucket.
  */
+import { z } from 'zod';
 import type { Database } from '../../types/database.types';
-import { type BatchDefaults, type Photo, PhotoSchema } from '../../types/photo';
+import {
+  type BatchDefaults,
+  guestIdsOf,
+  type Photo,
+  type PhotoChanges,
+  type PhotoEdits,
+  type PhotoOrder,
+  PhotoSchema,
+} from '../../types/photo';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -74,6 +83,111 @@ export async function uploadPhoto(photo: PreparedPhoto, defaults: BatchDefaults)
     throw new UnavailableError("The photo couldn't be tagged with the guest, so it wasn't saved.", {
       cause: tagged.error,
     });
+  }
+}
+
+/**
+ * One photo by id, or null when there is no such photo (including an id that isn't a valid id at all).
+ * @throws UnavailableError when Supabase cannot be reached, or the saved photo has data the admin can't read.
+ */
+export async function getPhoto(id: string): Promise<Photo | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const { data, error } = await v2().from('photos').select(COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw new UnavailableError('This photo could not be loaded.', { cause: error });
+  if (!data) return null;
+  const photo = toPhoto(data);
+  if (!photo) throw new UnavailableError("This photo has saved data the admin can't read. It needs fixing in Supabase.");
+  return photo;
+}
+
+/**
+ * Sets the same changes on every photo in `ids`, in one statement, so either all of them change or none do.
+ * @throws UnavailableError when it was refused, or some of the photos are gone.
+ */
+export async function updatePhotos(ids: readonly string[], changes: PhotoChanges): Promise<void> {
+  const { data, error } = await v2()
+    .from('photos')
+    .update({ alt: changes.description, event_id: changes.eventId, is_team_photo: changes.isTeamPhoto })
+    .in('id', ids)
+    .select('id');
+  if (error || data.length !== ids.length) throw new UnavailableError("The photos couldn't be changed.", { cause: error });
+}
+
+/**
+ * Tags a guest in every photo in `ids`. Photos they're already tagged in stay as they are.
+ * @throws UnavailableError when the tags were refused.
+ */
+export async function tagGuest(ids: readonly string[], guestId: string): Promise<void> {
+  const { error } = await v2()
+    .from('photo_guests')
+    .upsert(
+      ids.map((photoId) => ({ photo_id: photoId, guest_id: guestId })),
+      { onConflict: 'photo_id,guest_id', ignoreDuplicates: true },
+    );
+  if (error) throw new UnavailableError("The guest couldn't be tagged.", { cause: error });
+}
+
+/**
+ * Saves everything changed on one photo: its description, event, team setting and focus point, then the guests
+ * added and taken off.
+ * @throws UnavailableError when any part couldn't be saved. What saved before the failure stays saved.
+ */
+export async function savePhoto(photo: Photo, edits: PhotoEdits): Promise<void> {
+  const { data, error } = await v2()
+    .from('photos')
+    .update({
+      alt: edits.description,
+      event_id: edits.eventId,
+      is_team_photo: edits.isTeamPhoto,
+      focus_x: edits.focus.x,
+      focus_y: edits.focus.y,
+    })
+    .eq('id', photo.id)
+    .select('id');
+  if (error || data.length === 0) throw new UnavailableError("The photo couldn't be saved.", { cause: error });
+
+  const tagged = guestIdsOf(photo);
+  const added = edits.guestIds.filter((id) => !tagged.includes(id));
+  const removed = tagged.filter((id) => !edits.guestIds.includes(id));
+  for (const guestId of added) await tagGuest([photo.id], guestId);
+  if (removed.length > 0) {
+    const untagged = await v2().from('photo_guests').delete().eq('photo_id', photo.id).in('guest_id', removed);
+    if (untagged.error) {
+      throw new UnavailableError("The photo was saved, but the guests taken off it weren't.", { cause: untagged.error });
+    }
+  }
+}
+
+/**
+ * Deletes the photos, then their files. Their guest tags go with them.
+ * @throws UnavailableError when the delete was refused, or some of the photos were already gone.
+ */
+export async function deletePhotos(photos: readonly Photo[]): Promise<void> {
+  const ids = photos.map((photo) => photo.id);
+  const { data, error } = await v2().from('photos').delete().in('id', ids).select('id');
+  if (error || data.length !== ids.length) throw new UnavailableError("The photos couldn't be deleted.", { cause: error });
+  for (const photo of photos) await removeImage(BUCKETS.photos, photo.path);
+}
+
+/**
+ * Saves `ids` as the new `order`: an event's gallery, the team credits or a guest's photos, first to last. It's one
+ * statement, so either the whole order saves or none of it does.
+ * @throws UnavailableError when it was refused, or a photo isn't in that order any more.
+ */
+export async function reorderPhotos(order: PhotoOrder, ids: readonly string[]): Promise<void> {
+  const { error } = await saveOrder(order, [...ids]);
+  if (error) throw new UnavailableError("The new order couldn't be saved.", { cause: error });
+}
+
+// Each order has its own database function, which checks every photo belongs to it.
+function saveOrder(order: PhotoOrder, photoIds: string[]) {
+  switch (order.kind) {
+    case 'event':
+      return v2().rpc('reorder_event_photos', { for_event: order.eventId, photo_ids: photoIds });
+    case 'team':
+      return v2().rpc('reorder_team_photos', { photo_ids: photoIds });
+    case 'guest':
+      return v2().rpc('reorder_guest_photos', { for_guest: order.guestId, photo_ids: photoIds });
   }
 }
 
