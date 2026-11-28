@@ -8,6 +8,7 @@ import {
   monthName,
   monthTitle,
   posterTime,
+  termOf,
   weekdayName,
 } from '../../src/lib/dates';
 
@@ -27,6 +28,19 @@ describe('monthGrid', () => {
 
   it('starts with blanks when the 1st is not a Sunday (December 2026 starts on a Tuesday)', () => {
     expect(monthGrid({ year: 2026, month: 12 })[0]?.slice(0, 3)).toEqual([null, null, '2026-12-01']);
+  });
+});
+
+describe('termOf', () => {
+  it.each([
+    ['2026-01-05', 'Winter 2026'],
+    ['2026-04-30', 'Winter 2026'],
+    ['2026-05-01', 'Spring 2026'],
+    ['2026-08-31', 'Spring 2026'],
+    ['2026-09-01', 'Fall 2026'],
+    ['2026-11-19', 'Fall 2026'],
+  ])('puts %s in %s', (date, term) => {
+    expect(termOf(date)).toBe(term);
   });
 });
 

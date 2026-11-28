@@ -34,6 +34,13 @@ export function monthOf(date: IsoDate): YearMonth {
   return { year, month };
 }
 
+/** "Fall 2026" for 2026-11-19: the term a date is in (Winter Jan–Apr, Spring May–Aug, Fall Sep–Dec). */
+export function termOf(date: IsoDate): string {
+  const { year, month } = monthOf(date);
+  const term = month <= 4 ? 'Winter' : month <= 8 ? 'Spring' : 'Fall';
+  return `${term} ${year}`;
+}
+
 /** The month after (or with a negative `by`, before) a month. */
 export function addMonths({ year, month }: YearMonth, by: number): YearMonth {
   const index = year * 12 + (month - 1) + by;
