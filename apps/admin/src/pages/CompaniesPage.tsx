@@ -89,7 +89,7 @@ function CompanyList({ onAdd, onEdit }: CompanyListProps) {
             tone="calm"
             mascot="krill"
             title="No companies yet."
-            body="Add one here, or from a guest's page when you pick where they work."
+            body="Add the first one here, then pick it on a guest's page."
             action={<AddCompanyButton onClick={onAdd} />}
           />
         );
