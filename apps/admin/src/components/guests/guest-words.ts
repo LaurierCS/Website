@@ -4,7 +4,6 @@
  */
 import { shortEventDayWithYear } from '../../lib/time/dates';
 
-
 function count(amount: number, one: string, many: string): string {
   return `${amount} ${amount === 1 ? one : many}`;
 }
