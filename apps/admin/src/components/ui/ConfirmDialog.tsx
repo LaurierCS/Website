@@ -38,6 +38,8 @@ type ConfirmDialogProps = {
   kind: ConfirmKind;
   /** Names the thing, e.g. "Delete CP312 Midterm Review?". */
   question: string;
+  /** What else goes with it, e.g. "They come off 1 event and 2 photos.", shown before "This can't be undone." */
+  detail?: string;
   confirmLabel: string;
   /** Shown on the confirm button while the action runs, e.g. "Deleting…". */
   pendingLabel: string;
@@ -48,7 +50,7 @@ type ConfirmDialogProps = {
   onCancel: () => void;
 };
 
-export function ConfirmDialog({ kind, question, confirmLabel, pendingLabel, pending, error, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ kind, question, detail, confirmLabel, pendingLabel, pending, error, onConfirm, onCancel }: ConfirmDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const bodyId = useId();
@@ -93,7 +95,7 @@ export function ConfirmDialog({ kind, question, confirmLabel, pendingLabel, pend
           {question}
         </h2>
         <p id={bodyId} className="text-text-2">
-          {body}
+          {detail ? `${detail} ${body}` : body}
         </p>
         {error && (
           <p role="alert" className="font-medium text-danger-soft">
