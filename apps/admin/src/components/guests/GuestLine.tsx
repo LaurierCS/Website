@@ -2,8 +2,8 @@
  * One guest signed into the guest book: their headshot pasted on the line, name and role, their company, when they
  * last spoke (in orange when they're on no event yet) with how many events and photos they're in, their link, and
  * Edit and Delete. Below laptop width the line keeps only Edit, with the company and when they spoke under the
- * name, and deleting is done from the guest's own page. The guest just saved
- * gets a highlighter stroke across their line.
+ * name, and deleting is done from the guest's own page. The guest just saved gets a highlighter stroke across
+ * their line.
  */
 import { ExternalLink, PenLine, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
