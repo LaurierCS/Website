@@ -146,6 +146,33 @@ export type Database = {
   }
   v2: {
     Tables: {
+      companies: {
+        Row: {
+          card_logo_path: string | null
+          colour: string
+          created_at: string
+          id: string
+          logo_path: string | null
+          name: string
+        }
+        Insert: {
+          card_logo_path?: string | null
+          colour: string
+          created_at?: string
+          id?: string
+          logo_path?: string | null
+          name: string
+        }
+        Update: {
+          card_logo_path?: string | null
+          colour?: string
+          created_at?: string
+          id?: string
+          logo_path?: string | null
+          name?: string
+        }
+        Relationships: []
+      }
       event_documents: {
         Row: {
           created_at: string
@@ -342,6 +369,7 @@ export type Database = {
       }
       guests: {
         Row: {
+          company_id: string | null
           created_at: string
           id: string
           link_url: string | null
@@ -350,6 +378,7 @@ export type Database = {
           title: string | null
         }
         Insert: {
+          company_id?: string | null
           created_at?: string
           id?: string
           link_url?: string | null
@@ -358,6 +387,7 @@ export type Database = {
           title?: string | null
         }
         Update: {
+          company_id?: string | null
           created_at?: string
           id?: string
           link_url?: string | null
@@ -365,7 +395,101 @@ export type Database = {
           picture_path?: string | null
           title?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "guests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photo_guests: {
+        Row: {
+          guest_id: string
+          photo_id: string
+          sort_order: number
+        }
+        Insert: {
+          guest_id: string
+          photo_id: string
+          sort_order?: number
+        }
+        Update: {
+          guest_id?: string
+          photo_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_guests_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_guests_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      photos: {
+        Row: {
+          alt: string | null
+          created_at: string
+          event_id: string | null
+          focus_x: number
+          focus_y: number
+          height: number
+          id: string
+          is_team_photo: boolean
+          path: string
+          sort_order: number
+          team_sort_order: number
+          width: number
+        }
+        Insert: {
+          alt?: string | null
+          created_at?: string
+          event_id?: string | null
+          focus_x?: number
+          focus_y?: number
+          height: number
+          id?: string
+          is_team_photo?: boolean
+          path: string
+          sort_order?: number
+          team_sort_order?: number
+          width: number
+        }
+        Update: {
+          alt?: string | null
+          created_at?: string
+          event_id?: string | null
+          focus_x?: number
+          focus_y?: number
+          height?: number
+          id?: string
+          is_team_photo?: boolean
+          path?: string
+          sort_order?: number
+          team_sort_order?: number
+          width?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       team: {
         Row: {
@@ -408,7 +532,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      reorder_event_photos: {
+        Args: { for_event: string; photo_ids: string[] }
+        Returns: undefined
+      }
+      reorder_guest_photos: {
+        Args: { for_guest: string; photo_ids: string[] }
+        Returns: undefined
+      }
+      reorder_team_photos: {
+        Args: { photo_ids: string[] }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
