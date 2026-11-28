@@ -22,6 +22,13 @@ export function shortEventDay(isoDate: string): string {
   return SHORT_DAY.format(new Date(`${isoDate}T00:00:00Z`));
 }
 
+const DAY_WITH_YEAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+/** An event's `YYYY-MM-DD` day with its year, short, e.g. "Nov 19, 2026". Formatted in UTC, like `formatEventDay`. */
+export function shortEventDayWithYear(isoDate: string): string {
+  return DAY_WITH_YEAR.format(new Date(`${isoDate}T00:00:00Z`));
+}
+
 const STUB_WEEKDAY = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' });
 const STUB_DAY = new Intl.DateTimeFormat('en-US', { day: 'numeric', timeZone: 'UTC' });
 const STUB_MONTH = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
