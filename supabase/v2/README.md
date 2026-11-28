@@ -163,6 +163,7 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 8 | `07_companies_photos_posters.sql` | Adds `companies`, `guests.company_id`, `photos`, `photo_guests` and `events.poster_path` (filled from the covers), and the `event-photos` and `company-logos` buckets | No |
 | 9 | `08_fall_2026_speakers.sql` | The Fall 2026 Meet the Professionals speakers and their companies, as the event's hosts (upload their headshots and logos first) | No |
 | 10 | `09_site_data_versions.sql` | `v2.site_data_versions`: a version number per area (events, team, speakers, photos) that goes up on any change to its tables, so the site reads an area again only once it has changed | No |
+| 11 | `10_photo_library.sql` | Each photo's size in pixels and its focus point, so photos of any shape can be laid out before they load and cropped around what matters (run while `photos` is still empty) | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
