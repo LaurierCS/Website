@@ -1,9 +1,9 @@
 /**
  * The Guests section: every guest speaker in one guest book, newest first, with their company and how many events
- * and photos they're in. It searches by name, role or company, links to adding a guest, and after a save says who
- * was saved and marks their line.
+ * and photos they're in. It searches by name, role or company, links to adding a guest and to the companies (and
+ * their logos), and after a save says who was saved and marks their line.
  */
-import { Plus, RotateCw } from 'lucide-react';
+import { Building2, Plus, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { DOODLES } from '../assets/brand';
@@ -33,7 +33,12 @@ export function GuestsPage() {
           </h1>
           <img src={DOODLES.asterisk} alt="" className="hidden h-10 w-auto sm:block" />
         </div>
-        <AddGuestLink />
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink to={PATHS.companies} variant="quiet" size="small" icon={<Building2 aria-hidden="true" className="size-4" />}>
+            Companies
+          </ButtonLink>
+          <AddGuestLink />
+        </div>
       </div>
       {saved && (
         <div className="mt-6">

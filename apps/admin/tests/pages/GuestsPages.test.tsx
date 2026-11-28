@@ -184,6 +184,12 @@ describe('NewGuestPage', () => {
 
     expect(createGuest).toHaveBeenCalledWith(expect.objectContaining({ name: 'Mahsa Panahi' }), { kind: 'keep' }, [MTP.id]);
   });
+
+  it('links to Companies for a company that is not in the list yet', async () => {
+    renderApp('/guests/new');
+
+    expect(await screen.findByRole('link', { name: 'Manage companies' })).toHaveAttribute('href', '/guests/companies');
+  });
 });
 
 describe('EditGuestPage', () => {
