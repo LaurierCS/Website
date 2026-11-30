@@ -101,15 +101,24 @@ export async function setGuestEvents(guestId: string, wanted: readonly string[])
 }
 
 async function upsertHosts(eventId: string, people: readonly HostFields[], kind: HostFields['kind'], failure: string): Promise<void> {
-  const rows = people.flatMap((person, sortOrder): HostInsert[] => {
-    if (person.kind !== kind) return [];
-    return [{ event_id: eventId, team_id: kind === 'team' ? person.teamId : null, guest_id: kind === 'guest' ? person.guestId : null, sort_order: sortOrder }];
-  });
+  const rows = kind === 'team' ? teamRows(eventId, people) : guestRows(eventId, people);
   if (rows.length === 0) return;
 
   const conflict = kind === 'team' ? 'event_id,team_id' : 'event_id,guest_id';
   const { error } = await v2().from('event_hosts').upsert(rows, { onConflict: conflict });
   if (error) throw new UnavailableError(failure, { cause: error });
+}
+
+function teamRows(eventId: string, people: readonly HostFields[]): HostInsert[] {
+  return people.flatMap((person, sortOrder): HostInsert[] =>
+    person.kind === 'team' ? [{ event_id: eventId, team_id: person.teamId, guest_id: null, sort_order: sortOrder }] : [],
+  );
+}
+
+function guestRows(eventId: string, people: readonly HostFields[]): HostInsert[] {
+  return people.flatMap((person, sortOrder): HostInsert[] =>
+    person.kind === 'guest' ? [{ event_id: eventId, team_id: null, guest_id: person.guestId, sort_order: sortOrder }] : [],
+  );
 }
 
 async function addGuestHost(eventId: string, guestId: string): Promise<void> {
