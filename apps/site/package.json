@@ -22,7 +22,7 @@
     "astro": "^7.4.13",
     "gsap": "^3.15.1",
     "lucide": "1.75.0",
-    "markdown-it": "14.1.0",
+    "markdown-it": "14.3.3",
     "sharp": "^0.35.5",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7"
