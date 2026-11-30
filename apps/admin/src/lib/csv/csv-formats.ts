@@ -5,11 +5,11 @@
  * is one more format here.
  */
 import type { z } from 'zod';
-import type { Event, EventFields } from '../../types/event';
+import { type Event, type EventFields, placeLabel } from '../../types/event';
 import { DEPARTMENTS, type MemberFields, type TeamMember } from '../../types/team';
 import { toCsv } from './csv';
 import { formatEventWhen, toPickerTime } from '../time/dates';
-import { EventFormSchema, toEventFields } from '../form/event-form';
+import { EventFormSchema, eventFieldsOf, toEventFields } from '../form/event-form';
 import { MemberFormSchema, toMemberFields } from '../form/member-form';
 
 /** One row read back: the fields to save, or what is wrong with it, in words an exec can act on. */
@@ -47,7 +47,7 @@ export const EVENTS_CSV = csvFormat({
     title: event.title,
     date: event.date,
     time: formatEventWhen(event.startTime, event.endTime) ?? '',
-    location: event.location ?? '',
+    location: placeLabel(event) ?? '',
     description: event.description ?? '',
   }),
   fromRow: (cell, saved): RowResult<EventFields> => {
@@ -57,10 +57,16 @@ export const EVENTS_CSV = csvFormat({
     const keptTime = saved !== null && cell('time') === (savedTime ?? '');
     const time = cell('time').trim();
     const pickerTime = keptTime || time === '' ? '' : toPickerTime(time);
+    // A file has one free-text location column, so a row's place is read as that text, in person.
     const parsed = EventFormSchema.safeParse({
       title: cell('title'),
       date: cell('date').trim(),
       time: pickerTime ?? '',
+      length: '',
+      format: 'in_person',
+      buildingCode: '',
+      room: '',
+      meetingUrl: '',
       location: cell('location'),
       description: cell('description'),
     });
@@ -69,8 +75,24 @@ export const EVENTS_CSV = csvFormat({
       ...(pickerTime === null ? [TIME_PROBLEM] : []),
     ];
     if (!parsed.success || problems.length > 0) return { ok: false, problems };
-    const fields = toEventFields(parsed.data);
-    return { ok: true, fields: keptTime ? { ...fields, startTime: saved!.startTime, endTime: saved!.endTime } : fields };
+    const typed = toEventFields(parsed.data);
+    if (saved === null) return { ok: true, fields: typed };
+    // A changed event keeps everything the file has no column for (category, building, room, highlights,
+    // colours…) and takes the file's title, date, time and description. Its location cell only counts while the
+    // event is in person with no building yet; otherwise the cell just shows the building and room.
+    const usesLocationText = saved.format === 'in_person' && saved.buildingCode === null;
+    return {
+      ok: true,
+      fields: {
+        ...eventFieldsOf(saved),
+        title: typed.title,
+        date: typed.date,
+        startTime: keptTime ? saved.startTime : typed.startTime,
+        endTime: keptTime ? saved.endTime : typed.endTime,
+        location: usesLocationText ? typed.location : saved.location,
+        description: typed.description,
+      },
+    };
   },
 });
 

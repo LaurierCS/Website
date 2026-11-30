@@ -89,6 +89,35 @@ describe('reading an event row back', () => {
     });
     expect(EVENTS_CSV.fromRow(cellsOf({ ...row, time: 'TBD' }), null)).toEqual({ ok: false, problems: ['Write the time like 7:30PM, or leave it empty.'] });
   });
+
+  it('keeps everything a changed event has that the file has no column for', () => {
+    const saved = sampleEvent({
+      ...HACK_NIGHT,
+      category: 'review',
+      slug: 'hack-night-2026',
+      buildingCode: 'BA',
+      room: '201',
+      highlights: ['food', 'drinks'],
+      primaryColour: '#ff9770',
+      secondaryColour: '#b794ff',
+      streamUrl: 'https://youtube.com/live/abc',
+    });
+
+    expect(EVENTS_CSV.fromRow(cellsOf({ ...EVENTS_CSV.toRow(saved), title: 'Hack Night 2' }), saved)).toMatchObject({
+      ok: true,
+      fields: {
+        title: 'Hack Night 2',
+        category: 'review',
+        slug: 'hack-night-2026',
+        buildingCode: 'BA',
+        room: '201',
+        highlights: ['food', 'drinks'],
+        primaryColour: '#ff9770',
+        secondaryColour: '#b794ff',
+        streamUrl: 'https://youtube.com/live/abc',
+      },
+    });
+  });
 });
 
 describe('reading a team row back', () => {

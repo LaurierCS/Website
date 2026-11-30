@@ -1,12 +1,14 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { UnavailableError } from '../../src/lib/server/errors';
+import { listBuildings } from '../../src/lib/data/buildings';
 import { createEvent, getEvent, listEvents, updateEvent } from '../../src/lib/data/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
 import { renderApp } from '../renderApp';
 
 vi.mock('../../src/lib/auth/auth');
 vi.mock('../../src/lib/data/events');
+vi.mock('../../src/lib/data/buildings');
 
 import { sampleEvent } from '../fixtures/events';
 
@@ -28,13 +30,23 @@ const POSTER_PREVIEW = 'data:image/png;base64,eA==';
 beforeEach(() => {
   mockAccess(SAM_ADMIN);
   vi.mocked(listEvents).mockResolvedValue([]);
+  vi.mocked(listBuildings).mockResolvedValue([
+    { code: 'BA', name: 'Bricker Academic Building' },
+    { code: 'N', name: 'Science Building' },
+  ]);
 });
+
+/** The building picker, once the buildings have loaded into it. */
+async function buildingPicker() {
+  await screen.findByRole('option', { name: 'Bricker Academic Building (BA)' });
+  return screen.getByLabelText('Building');
+}
 
 describe('NewEventPage', () => {
   it("won't save without a title and a date, and says why under each", async () => {
     renderApp('/events/new');
 
-    await userEvent.type(await screen.findByLabelText('Location'), 'BA110');
+    await userEvent.selectOptions(await buildingPicker(), 'BA');
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
 
     expect(await screen.findByLabelText('Title')).toHaveAccessibleDescription('Give the event a title.');
@@ -49,7 +61,8 @@ describe('NewEventPage', () => {
     await userEvent.type(await screen.findByLabelText('Title'), 'Hack Night');
     await userEvent.type(screen.getByLabelText('Date'), '2026-12-01');
     await userEvent.type(screen.getByLabelText('Time'), '19:30');
-    await userEvent.type(screen.getByLabelText('Location'), 'BA110');
+    await userEvent.selectOptions(await buildingPicker(), 'BA');
+    await userEvent.type(screen.getByLabelText('Room'), '110');
     await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
 
     expect(createEvent).toHaveBeenCalledWith(
@@ -57,7 +70,11 @@ describe('NewEventPage', () => {
         title: 'Hack Night',
         date: '2026-12-01',
         startTime: '19:30:00',
-        location: 'BA110',
+        format: 'in_person',
+        buildingCode: 'BA',
+        room: '110',
+        location: null,
+        meetingUrl: null,
         description: null,
         category: 'social',
       }),
@@ -68,6 +85,34 @@ describe('NewEventPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText('Saved "Hack Night".')).not.toBeInTheDocument();
+  });
+
+  it('saves an end time from the length picked, and shows it on the ticket', async () => {
+    vi.mocked(createEvent).mockResolvedValue();
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Hack Night');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-01');
+    await userEvent.type(screen.getByLabelText('Time'), '19:30');
+    await userEvent.selectOptions(screen.getByLabelText('Length'), '1 h 30 min');
+
+    expect(screen.getByText('7:30PM - 9:00PM')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(createEvent).toHaveBeenCalledWith(expect.objectContaining({ startTime: '19:30:00', endTime: '21:00:00' }), { kind: 'keep' });
+  });
+
+  it("won't save a length that runs past midnight", async () => {
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Hack Night');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-01');
+    await userEvent.type(screen.getByLabelText('Time'), '22:30');
+    await userEvent.selectOptions(screen.getByLabelText('Length'), '2 hours');
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(await screen.findByLabelText('Length')).toHaveAccessibleDescription('That runs past midnight. Pick a shorter length.');
+    expect(createEvent).not.toHaveBeenCalled();
   });
 
   it('previews a chosen picture and saves it with the new event', async () => {
@@ -143,7 +188,53 @@ describe('NewEventPage', () => {
 
     expect(await screen.findByLabelText('Title')).toBeRequired();
     expect(screen.getByLabelText('Date')).toBeRequired();
-    expect(screen.getByLabelText('Location')).not.toBeRequired();
+    expect(await buildingPicker()).not.toBeRequired();
+  });
+
+  it('greys out the building and room for an online event and asks for its meeting link', async () => {
+    vi.mocked(createEvent).mockResolvedValue();
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Careers in CS Panel');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-04');
+    await userEvent.selectOptions(await buildingPicker(), 'BA');
+    await userEvent.click(screen.getByRole('switch', { name: 'Online event' }));
+
+    expect(screen.getByLabelText('Building')).toBeDisabled();
+    expect(screen.getByLabelText('Room')).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Meeting link'), 'https://zoom.us/j/123');
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ format: 'online', buildingCode: null, room: null, meetingUrl: 'https://zoom.us/j/123' }),
+      { kind: 'keep' },
+    );
+  });
+
+  it('refuses a meeting link that is not a whole https link', async () => {
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Panel');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-04');
+    await userEvent.click(screen.getByRole('switch', { name: 'Online event' }));
+    await userEvent.type(screen.getByLabelText('Meeting link'), 'zoom.us/j/123');
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(await screen.findByLabelText('Meeting link')).toHaveAccessibleDescription(/Paste the whole link, starting with https:\/\//);
+    expect(createEvent).not.toHaveBeenCalled();
+  });
+
+  it('asks for the building when a room is typed without one', async () => {
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Hack Night');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-01');
+    await buildingPicker();
+    await userEvent.type(screen.getByLabelText('Room'), '110');
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(await screen.findByLabelText('Building')).toHaveAccessibleDescription('Pick the building the room is in.');
+    expect(createEvent).not.toHaveBeenCalled();
   });
 
   it('moves focus to the save failure, so it is not missed', async () => {
@@ -201,13 +292,38 @@ describe('EditEventPage', () => {
     expect(await screen.findByLabelText('Title')).toHaveValue('CP312 Midterm Review');
     expect(screen.getByLabelText('Time')).toHaveValue('19:30');
 
-    const location = screen.getByLabelText('Location');
-    await userEvent.clear(location);
-    await userEvent.type(location, 'BA201');
+    await userEvent.clear(screen.getByLabelText('Title'));
+    await userEvent.type(screen.getByLabelText('Title'), 'CP312 Final Review');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-    expect(updateEvent).toHaveBeenCalledWith(CP312_REVIEW, { location: 'BA201' }, { kind: 'keep' });
-    expect(await screen.findByText('Saved "CP312 Midterm Review".')).toBeInTheDocument();
+    expect(updateEvent).toHaveBeenCalledWith(CP312_REVIEW, { title: 'CP312 Final Review' }, { kind: 'keep' });
+    expect(await screen.findByText('Saved "CP312 Final Review".')).toBeInTheDocument();
+  });
+
+  it('shows the old location of an event with no building, and replaces it with the building and room', async () => {
+    vi.mocked(getEvent).mockResolvedValue(CP312_REVIEW);
+    vi.mocked(updateEvent).mockResolvedValue();
+    renderApp(`/events/${CP312_REVIEW.id}`);
+
+    const picker = await buildingPicker();
+    expect(picker).toHaveAccessibleDescription('Saved as "N2085". Pick its building to replace it.');
+    await userEvent.selectOptions(picker, 'N');
+    await userEvent.type(screen.getByLabelText('Room'), '2085');
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+
+    expect(updateEvent).toHaveBeenCalledWith(
+      CP312_REVIEW,
+      { format: 'in_person', buildingCode: 'N', room: '2085', meetingUrl: null, location: null },
+      { kind: 'keep' },
+    );
+  });
+
+  it('fills in a saved building and room once the buildings load', async () => {
+    vi.mocked(getEvent).mockResolvedValue({ ...CP312_REVIEW, buildingCode: 'BA', room: '201', location: null });
+    renderApp(`/events/${CP312_REVIEW.id}`);
+
+    expect(await buildingPicker()).toHaveValue('BA');
+    expect(screen.getByLabelText('Room')).toHaveValue('201');
   });
 
   it('shows the current picture and replaces it with a new one', async () => {

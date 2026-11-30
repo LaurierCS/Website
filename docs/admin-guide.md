@@ -37,7 +37,10 @@ Notion) and sign in again; nothing you saved is lost.
 1. On **Events**, press **New event**.
 2. Fill in the sheet. Only **Title** and **Date** are needed:
    - **Time:** leave it empty if it isn't set yet.
-   - **Location:** leave it empty and the site says "Location TBA".
+   - **Where:** pick the **Building** and type the **Room** (like `201`). Leave the building on "Not picked
+     yet" and the site says "Location TBA". For a Zoom, Google Meet or Discord event, turn on **Online**: the
+     building and room grey out, and you paste the **Meeting link** (or leave it empty until you have it).
+     An older event shows the place it was saved with under the building until you pick one.
    - **Description:** what people should know, like what to bring.
    - **Cover picture:** press **Choose a picture** (or drag one in). JPG, PNG, WebP or GIF, up to 5 MB.
 3. The ticket on the right shows how the event will look as you type.

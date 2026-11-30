@@ -1,22 +1,51 @@
-import { type Event, withStatuses } from '../../src/types/event';
+import { type Event, EventSlugSchema, HexColourSchema, isStreamed, placeLabel, withStatuses } from '../../src/types/event';
+import { sampleEvent } from '../fixtures/events';
 
 function event(title: string, date: string): Event {
-  return {
-    id: crypto.randomUUID(),
-    title,
-    description: null,
-    date,
-    category: 'social',
-    startTime: null,
-    endTime: null,
-    location: null,
-    willStream: false,
-    streamUrl: null,
-    coverPath: null,
-    coverPhotoId: null,
-    pictureUrl: null,
-  };
+  return sampleEvent({ id: crypto.randomUUID(), title, date });
 }
+
+describe('an event link name', () => {
+  it.each(['spooktacular-2026', 'cp312-final-review-2026', 'mtp'])('accepts %j', (slug) => {
+    expect(EventSlugSchema.safeParse(slug).success).toBe(true);
+  });
+
+  it.each(['Spooktacular', 'two--dashes', '-leading', 'trailing-', 'has space', 'émile', ''])('refuses %j', (slug) => {
+    expect(EventSlugSchema.safeParse(slug).success).toBe(false);
+  });
+});
+
+describe('an event colour', () => {
+  it('accepts #rrggbb and stores it in lowercase', () => {
+    expect(HexColourSchema.parse('#FF9770')).toBe('#ff9770');
+  });
+
+  it.each(['ff9770', '#f97', '#ff97701', 'orange'])('refuses %j', (colour) => {
+    expect(HexColourSchema.safeParse(colour).success).toBe(false);
+  });
+});
+
+describe('placeLabel', () => {
+  const inPerson = { format: 'in_person' as const, buildingCode: null, room: null, location: null };
+
+  it.each([
+    ['a building and a room number', { ...inPerson, buildingCode: 'BA', room: '201' }, 'BA201'],
+    ['a building and a room in words', { ...inPerson, buildingCode: 'LH', room: '3rd floor staircase' }, 'LH · 3rd floor staircase'],
+    ['a building with no room', { ...inPerson, buildingCode: 'AC' }, 'AC'],
+    ['only the old location', { ...inPerson, location: 'Arts 1E1' }, 'Arts 1E1'],
+    ['an online event', { ...inPerson, format: 'online' as const, location: 'Discord' }, 'Online'],
+    ['nothing yet', inPerson, null],
+  ])('shows %s', (_, event, label) => {
+    expect(placeLabel(event)).toBe(label);
+  });
+});
+
+describe('isStreamed', () => {
+  it('is true only when the event has a stream link', () => {
+    expect(isStreamed({ streamUrl: 'https://youtube.com/live/abc' })).toBe(true);
+    expect(isStreamed({ streamUrl: null })).toBe(false);
+  });
+});
 
 /** Titles with their statuses, for readable expectations. */
 function statuses(events: readonly Event[], today: string) {

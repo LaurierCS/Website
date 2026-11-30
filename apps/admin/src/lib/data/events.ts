@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type Event, type EventFields, EventSchema } from '../../types/event';
 import type { ImportRows } from '../csv/csv-import';
-import { UnavailableError } from '../server/errors';
+import { ConflictError, UnavailableError } from '../server/errors';
 import type { PictureChange } from '../ui/images';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -16,10 +16,22 @@ type EventInsert = Database['v2']['Tables']['events']['Insert'];
 type EventUpdate = Database['v2']['Tables']['events']['Update'];
 type PhotoRow = Pick<Database['v2']['Tables']['event_photos']['Row'], 'id' | 'path' | 'is_cover'>;
 
+// One literal, not joined pieces: supabase-js reads the row's type from this exact text.
 const COLUMNS =
-  'id, title, description, date, start_time, end_time, location, category, will_stream, stream_url, event_photos(id, path, is_cover)';
+  'id, title, description, date, start_time, end_time, category, slug, format, building_code, room, location, meeting_url, stream_url, highlights, dress_code, primary_colour, secondary_colour, event_photos(id, path, is_cover)';
+
+// Postgres' code for a broken unique rule. On events the only unique column we write is the slug.
+const UNIQUE_VIOLATION = '23505';
+const SLUG_TAKEN = 'That link name is already used by another event. Pick a different one.';
 
 const v2 = () => getSupabase().schema('v2');
+
+/** The save failure for a refused insert or update: the slug clash when that's what it was. */
+function saveFailure(message: string, error: { code?: string } | null): Error {
+  return error?.code === UNIQUE_VIOLATION
+    ? new ConflictError(SLUG_TAKEN, 'slug', { cause: error })
+    : new UnavailableError(message, { cause: error });
+}
 
 /**
  * Every event, newest first. Empty when there are none. A row that doesn't fit `Event` (say, a hand-edited
@@ -48,11 +60,12 @@ export async function getEvent(id: string): Promise<Event | null> {
 
 /**
  * Adds an event, uploading its cover photo after the row exists so the file can live under `<event_id>/photos/`.
+ * @throws ConflictError when another event already uses the link name.
  * @throws UnavailableError when the picture or the event could not be saved.
  */
 export async function createEvent(fields: EventFields, picture: PictureChange): Promise<void> {
   const { data, error } = await v2().from('events').insert(toInsert(fields)).select('id');
-  if (error || data.length === 0) throw new UnavailableError(`"${fields.title}" couldn't be saved.`, { cause: error });
+  if (error || data.length === 0) throw saveFailure(`"${fields.title}" couldn't be saved.`, error);
   const eventId = data[0]?.id;
   if (!eventId) throw new UnavailableError(`"${fields.title}" couldn't be saved.`);
   try {
@@ -65,12 +78,13 @@ export async function createEvent(fields: EventFields, picture: PictureChange): 
 
 /**
  * Saves only the fields given and applies the picture change. Cover photos upload before the old file is removed.
+ * @throws ConflictError when another event already uses the link name.
  * @throws UnavailableError when it could not be saved (Supabase down, the event is gone, or the update was refused).
  */
 export async function updateEvent(event: Event, changes: Partial<EventFields>, picture: PictureChange): Promise<void> {
   if (Object.keys(changes).length > 0) {
     const { data, error } = await v2().from('events').update(toUpdate(changes)).eq('id', event.id).select('id');
-    if (error || data.length === 0) throw new UnavailableError("Your changes couldn't be saved.", { cause: error });
+    if (error || data.length === 0) throw saveFailure("Your changes couldn't be saved.", error);
   }
   await applyCoverPhoto(event.id, picture, event);
 }
@@ -136,32 +150,66 @@ function toInsert(fields: EventFields): EventInsert {
     title: fields.title,
     date: fields.date,
     description: fields.description,
-    location: fields.location,
     category: fields.category,
+    slug: fields.slug,
     start_time: fields.startTime,
     end_time: fields.endTime,
-    will_stream: fields.willStream,
+    format: fields.format,
+    building_code: fields.buildingCode,
+    room: fields.room,
+    location: fields.location,
+    meeting_url: fields.meetingUrl,
     stream_url: fields.streamUrl,
+    highlights: [...fields.highlights],
+    dress_code: fields.dressCode,
+    primary_colour: fields.primaryColour,
+    secondary_colour: fields.secondaryColour,
   };
 }
 
+// Fields left out of `fields` stay undefined here, so supabase-js leaves those columns as they are.
 function toUpdate(fields: Partial<EventFields>): EventUpdate {
   return {
     title: fields.title,
     date: fields.date,
     description: fields.description,
-    location: fields.location,
     category: fields.category,
+    slug: fields.slug,
     start_time: fields.startTime,
     end_time: fields.endTime,
-    will_stream: fields.willStream,
+    format: fields.format,
+    building_code: fields.buildingCode,
+    room: fields.room,
+    location: fields.location,
+    meeting_url: fields.meetingUrl,
     stream_url: fields.streamUrl,
+    highlights: fields.highlights && [...fields.highlights],
+    dress_code: fields.dressCode,
+    primary_colour: fields.primaryColour,
+    secondary_colour: fields.secondaryColour,
   };
 }
 
 type EventRowWithPhotos = Pick<
   EventRow,
-  'id' | 'title' | 'description' | 'date' | 'start_time' | 'end_time' | 'location' | 'category' | 'will_stream' | 'stream_url'
+  | 'id'
+  | 'title'
+  | 'description'
+  | 'date'
+  | 'start_time'
+  | 'end_time'
+  | 'category'
+  | 'slug'
+  | 'format'
+  | 'building_code'
+  | 'room'
+  | 'location'
+  | 'meeting_url'
+  | 'stream_url'
+  | 'highlights'
+  | 'dress_code'
+  | 'primary_colour'
+  | 'secondary_colour'
 > & { event_photos: readonly PhotoRow[] | null };
 
 function toEvent(row: EventRowWithPhotos): Event | null {
@@ -173,11 +221,19 @@ function toEvent(row: EventRowWithPhotos): Event | null {
     description: row.description,
     date: row.date,
     category: row.category,
+    slug: row.slug,
     startTime: row.start_time,
     endTime: row.end_time,
+    format: row.format,
+    buildingCode: row.building_code,
+    room: row.room,
     location: row.location,
-    willStream: row.will_stream,
+    meetingUrl: row.meeting_url,
     streamUrl: row.stream_url === '' ? null : row.stream_url,
+    highlights: row.highlights,
+    dressCode: row.dress_code,
+    primaryColour: row.primary_colour,
+    secondaryColour: row.secondary_colour,
     coverPath,
     coverPhotoId: cover?.id ?? null,
     pictureUrl: coverPath ? publicUrl(BUCKETS.events, coverPath) : null,
