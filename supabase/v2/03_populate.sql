@@ -2,7 +2,7 @@
 --
 -- Only reads from public.events and public.team; nothing in `public` changes. Keeps every id, so links and
 -- bookmarks still match. Safe to run again (for example right before the new site goes live): rows that already
--- exist are updated from `public`, and fields that only exist in v2 (category after the first copy, will_stream, stream_url, hosts,
+-- exist are updated from `public`, and fields that only exist in v2 (category after the first copy, stream_url, hosts,
 -- documents, related events, extra photos) are left as they are.
 --
 -- Run 04_copy_event_photos.mjs after this to copy the picture files themselves.
