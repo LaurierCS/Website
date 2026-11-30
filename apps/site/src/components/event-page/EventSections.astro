@@ -1,0 +1,118 @@
+---
+/**
+ * The lists under an event's description, each shown only when it has something in it: how to join online (or how
+ * to scan in at an in-person event), what they'll cover, the speakers, the resources and last time.
+ */
+import { DOCUMENT_KIND_NAMES, EVENT_PAGE, PLATFORM_NAMES } from '../../content/event-page';
+import { fullDate } from '../../lib/dates';
+import type { EventPage } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
+
+type Props = { event: EventPage };
+
+const { event } = Astro.props;
+const heading = 'font-display text-2xl font-extrabold';
+const card = 'rounded-(--radius-ticket) border-2 border-line bg-raised p-5';
+---
+
+{
+  event.place.kind === 'online' ? (
+    <section aria-labelledby="join-online" class:list={[card, 'grid gap-2']}>
+      <h2 id="join-online" class={heading}>{EVENT_PAGE.joinOnline}</h2>
+      {event.place.meetingUrl ? (
+        <a href={event.place.meetingUrl} {...linkTarget(event.place.meetingUrl)} class="w-fit font-display font-bold text-yellow underline underline-offset-4">
+          Join on {PLATFORM_NAMES[event.place.platform ?? 'other']}
+        </a>
+      ) : (
+        <p class="text-text-2">{EVENT_PAGE.joinLinkSoon}</p>
+      )}
+    </section>
+  ) : (
+    // Always LCS blue, whatever the event's own colours: it's the same for every event.
+    <section aria-labelledby="scan-in" class="grid gap-2 rounded-(--radius-ticket) bg-blue p-5 text-white">
+      <h2 id="scan-in" class={heading}>{EVENT_PAGE.scanIn.title}</h2>
+      <p>{EVENT_PAGE.scanIn.body}</p>
+    </section>
+  )
+}
+
+{
+  event.topics.length > 0 && (
+    <section aria-labelledby="topics" class="grid gap-3">
+      <h2 id="topics" class={heading}>{EVENT_PAGE.topics}</h2>
+      <ul class="grid gap-2">
+        {event.topics.map((topic) => (
+          <li class:list={[card, 'py-3']}>{topic.text}</li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+{
+  event.speakers.length > 0 && (
+    <section aria-labelledby="speakers" class="grid gap-3">
+      <h2 id="speakers" class={heading}>{EVENT_PAGE.speakers}</h2>
+      {event.speakersFrom.length > 0 && (
+        <p class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="font-display text-xs font-bold tracking-label text-muted uppercase">{EVENT_PAGE.speakersFrom}</span>
+          {event.speakersFrom.map((company) => (
+            <span class="flex items-center gap-1.5 rounded-full bg-raised px-3 py-1 font-display font-bold">
+              <span class="size-2.5 rounded-full" style={{ backgroundColor: company.colour }} />
+              {company.name}
+            </span>
+          ))}
+        </p>
+      )}
+      <ul class="grid gap-3 sm:grid-cols-2">
+        {event.speakers.map((speaker) => (
+          <li class:list={[card, 'flex items-center gap-4']}>
+            {speaker.photoUrl && <img src={speaker.photoUrl} alt="" class="size-16 shrink-0 rounded-full object-cover" />}
+            <div class="grid min-w-0 gap-0.5">
+              <p class="font-display text-lg font-extrabold">
+                {speaker.link ? (
+                  <a href={speaker.link} {...linkTarget(speaker.link)} class="underline-offset-4 hover:underline">
+                    {speaker.name}
+                  </a>
+                ) : (
+                  speaker.name
+                )}
+              </p>
+              {speaker.role && <p class="text-sm text-text-2">{speaker.role}</p>}
+              {speaker.company && <p class="text-sm font-bold">{speaker.company.name}</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+{
+  event.resources.length > 0 && (
+    <section aria-labelledby="resources" class="grid gap-3">
+      <h2 id="resources" class={heading}>{EVENT_PAGE.resources}</h2>
+      <ul class="grid gap-2">
+        {event.resources.map((resource) => (
+          <li>
+            <a href={resource.url} {...linkTarget(resource.url)} class:list={[card, 'flex items-center justify-between gap-3 py-3 hover:border-muted']}>
+              <span class="font-bold">{resource.title}</span>
+              <span class="font-display text-xs font-bold tracking-label text-muted uppercase">{DOCUMENT_KIND_NAMES[resource.kind]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+{
+  event.lastTime && (
+    <section aria-labelledby="last-time" class="grid gap-2">
+      <h2 id="last-time" class={heading}>{EVENT_PAGE.lastTime}</h2>
+      <a href={`/events/${event.lastTime.slug}`} class="w-fit font-display font-bold text-yellow underline underline-offset-4">
+        {event.lastTime.title} · {fullDate(event.lastTime.date)}
+      </a>
+    </section>
+  )
+}

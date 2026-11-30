@@ -1,0 +1,35 @@
+---
+// Rendered on every visit, so an edit in the admin shows straight away.
+export const prerender = false;
+
+import EventDetails from '../../components/event-page/EventDetails.astro';
+import EventPageState from '../../components/event-page/EventPageState.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { clubToday, fullDate } from '../../lib/dates';
+import { UnavailableError } from '../../lib/errors';
+import type { EventPage } from '../../lib/event-page';
+import { getEventPage } from '../../lib/queries/event-page';
+
+// The route is `/events/[slug]`, so the slug is always there.
+const slug = Astro.params.slug ?? '';
+
+// A failed read shows its own state with a 503, so it's never mistaken for an event that doesn't exist.
+let event: EventPage | null = null;
+let failed = false;
+try {
+  event = await getEventPage(slug);
+} catch (error) {
+  if (!(error instanceof UnavailableError)) throw error;
+  console.error(error);
+  failed = true;
+}
+if (failed) Astro.response.status = 503;
+else if (!event) Astro.response.status = 404;
+---
+
+<BaseLayout
+  title={event ? `${event.title} · LCS` : 'Event · LCS'}
+  description={event ? `${event.title}, ${fullDate(event.date)}. A Laurier Computing Society event.` : 'A Laurier Computing Society event.'}
+>
+  {event ? <EventDetails event={event} today={clubToday()} /> : <EventPageState state={failed ? 'failed' : 'not-found'} />}
+</BaseLayout>
