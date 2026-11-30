@@ -19,7 +19,7 @@ import { getSupabase } from '../server/supabase';
 import type { PreparedPhoto } from '../ui/prepare-photo';
 
 // One template string, not pieces joined with +, so supabase-js can read the columns and type the rows from it.
-const COLUMNS = `id, path, alt, event_id, is_team_photo, width, height, focus_x, focus_y, sort_order, team_sort_order,
+const COLUMNS = `id, path, alt, event_id, is_team_photo, on_event_page, width, height, focus_x, focus_y, sort_order, team_sort_order,
   created_at, photo_guests(guest_id, sort_order)`;
 
 type PhotoRow = Pick<
@@ -29,6 +29,7 @@ type PhotoRow = Pick<
   | 'alt'
   | 'event_id'
   | 'is_team_photo'
+  | 'on_event_page'
   | 'width'
   | 'height'
   | 'focus_x'
@@ -52,8 +53,9 @@ export async function listPhotos(): Promise<readonly Photo[]> {
 }
 
 /**
- * Uploads one photo and saves it with the batch's event, team setting and guest. If the row or the guest tag can't
- * be saved, everything for this photo is undone, so a failed photo leaves nothing behind and can be tried again.
+ * Uploads one photo and saves it with the batch's event, team and event-page settings and guest. If the row or the
+ * guest tag can't be saved, everything for this photo is undone, so a failed photo leaves nothing behind and can be
+ * tried again.
  * @throws UnavailableError when the file or the row could not be saved.
  */
 export async function uploadPhoto(photo: PreparedPhoto, defaults: BatchDefaults): Promise<void> {
@@ -66,6 +68,7 @@ export async function uploadPhoto(photo: PreparedPhoto, defaults: BatchDefaults)
       height: photo.height,
       event_id: defaults.eventId,
       is_team_photo: defaults.isTeamPhoto,
+      on_event_page: defaults.onEventPage,
     })
     .select('id')
     .single();
@@ -107,7 +110,12 @@ export async function getPhoto(id: string): Promise<Photo | null> {
 export async function updatePhotos(ids: readonly string[], changes: PhotoChanges): Promise<void> {
   const { data, error } = await v2()
     .from('photos')
-    .update({ alt: changes.description, event_id: changes.eventId, is_team_photo: changes.isTeamPhoto })
+    .update({
+      alt: changes.description,
+      event_id: changes.eventId,
+      is_team_photo: changes.isTeamPhoto,
+      on_event_page: changes.onEventPage,
+    })
     .in('id', ids)
     .select('id');
   if (error || data.length !== ids.length) throw new UnavailableError("The photos couldn't be changed.", { cause: error });
@@ -128,8 +136,8 @@ export async function tagGuest(ids: readonly string[], guestId: string): Promise
 }
 
 /**
- * Saves everything changed on one photo: its description, event, team setting and focus point, then the guests
- * added and taken off.
+ * Saves everything changed on one photo: its description, event, team and event-page settings and focus point,
+ * then the guests added and taken off.
  * @throws UnavailableError when any part couldn't be saved. What saved before the failure stays saved.
  */
 export async function savePhoto(photo: Photo, edits: PhotoEdits): Promise<void> {
@@ -139,6 +147,7 @@ export async function savePhoto(photo: Photo, edits: PhotoEdits): Promise<void> 
       alt: edits.description,
       event_id: edits.eventId,
       is_team_photo: edits.isTeamPhoto,
+      on_event_page: edits.onEventPage,
       focus_x: edits.focus.x,
       focus_y: edits.focus.y,
     })
@@ -199,6 +208,7 @@ function toPhoto(row: PhotoRow): Photo | null {
     description: row.alt,
     eventId: row.event_id,
     isTeamPhoto: row.is_team_photo,
+    onEventPage: row.on_event_page,
     width: row.width,
     height: row.height,
     focus: { x: row.focus_x, y: row.focus_y },

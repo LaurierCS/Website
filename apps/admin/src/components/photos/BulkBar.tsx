@@ -1,11 +1,12 @@
 /**
  * What to do with the selected photos, all at once: a short row of actions floating over the wall, small enough
- * to leave the photos in view on a phone. Event, Guest, Describe and Credits each open a sheet with their one
- * field; Delete asks first; with one photo selected, Edit opens it. The bar says what changed.
+ * to leave the photos in view on a phone. Event, Guest, Describe, Credits and On page each open a sheet with their
+ * one field; Delete asks first; with one photo selected, Edit opens it. The bar says what changed.
  */
 import {
   CalendarDays,
   Clapperboard,
+  Globe,
   PenLine,
   Text,
   Trash2,
@@ -30,9 +31,10 @@ const SHEET_ACTIONS: ReadonlyArray<{ action: BulkAction; label: string; icon: Lu
   { action: 'guest', label: 'Guest', icon: UserPlus },
   { action: 'describe', label: 'Describe', icon: Text },
   { action: 'credits', label: 'Credits', icon: Clapperboard },
+  { action: 'page', label: 'On page', icon: Globe },
 ];
 
-// Each action is an icon over its name, so five fit across a phone and each is still a 44px target.
+// Each action is an icon over its name, so six fit across a phone and each is still a 44px target.
 const ACTION =
   'flex min-h-14 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-field px-1 font-display text-xs font-bold transition-[background-color,color,scale] duration-(--dur-fast) active:scale-97 motion-reduce:transition-none sm:min-w-20';
 

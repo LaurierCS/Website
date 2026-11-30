@@ -40,6 +40,7 @@ function photo(id: string, eventId: string | null, overrides: Partial<Photo> = {
     description: null,
     eventId,
     isTeamPhoto: false,
+    onEventPage: false,
     width: 1600,
     height: 1200,
     focus: { x: 0.5, y: 0.5 },
@@ -135,7 +136,7 @@ describe('UploadPhotosPage', () => {
 
     expect(await screen.findByText('2 of 2 saved')).toBeInTheDocument();
     expect(uploadPhoto).toHaveBeenCalledTimes(2);
-    expect(uploadPhoto).toHaveBeenCalledWith(PREPARED, { eventId: MTP.id, guestId: STEPHANIE.id, isTeamPhoto: true });
+    expect(uploadPhoto).toHaveBeenCalledWith(PREPARED, { eventId: MTP.id, guestId: STEPHANIE.id, isTeamPhoto: true, onEventPage: false });
     expect(screen.getByRole('link', { name: 'See them in Photos' })).toBeInTheDocument();
   });
 

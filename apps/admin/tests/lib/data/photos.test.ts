@@ -20,6 +20,7 @@ const GOOD_ROW = {
   alt: 'The panel, from the back',
   event_id: EVENT_ID,
   is_team_photo: true,
+  on_event_page: false,
   width: 2400,
   height: 1109,
   focus_x: 0.4,
@@ -37,6 +38,7 @@ const PHOTO: Photo = {
   description: 'The panel, from the back',
   eventId: EVENT_ID,
   isTeamPhoto: true,
+  onEventPage: false,
   width: 2400,
   height: 1109,
   focus: { x: 0.4, y: 0.3 },
@@ -98,7 +100,7 @@ describe('uploadPhoto', () => {
     const photos = photosTable({ data: { id: NEW_ID }, error: null });
     installV2Supabase({ photos });
 
-    await uploadPhoto(PREPARED, { eventId: EVENT_ID, isTeamPhoto: true, guestId: null });
+    await uploadPhoto(PREPARED, { eventId: EVENT_ID, isTeamPhoto: true, onEventPage: false, guestId: null });
 
     expect(uploadImage).toHaveBeenCalledWith(BUCKETS.photos, PREPARED.image);
     expect(photos.insert).toHaveBeenCalledWith({
@@ -107,6 +109,7 @@ describe('uploadPhoto', () => {
       height: 1600,
       event_id: EVENT_ID,
       is_team_photo: true,
+      on_event_page: false,
     });
   });
 
@@ -114,7 +117,7 @@ describe('uploadPhoto', () => {
     const tags = { insert: vi.fn().mockResolvedValue({ error: null }) };
     installV2Supabase({ photos: photosTable({ data: { id: NEW_ID }, error: null }), photo_guests: tags });
 
-    await uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, guestId: GUEST_ID });
+    await uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, onEventPage: false, guestId: GUEST_ID });
 
     expect(tags.insert).toHaveBeenCalledWith({ photo_id: NEW_ID, guest_id: GUEST_ID });
   });
@@ -122,7 +125,7 @@ describe('uploadPhoto', () => {
   it('deletes the uploaded file when the row is refused', async () => {
     installV2Supabase({ photos: photosTable({ data: null, error: { message: 'denied' } }) });
 
-    await expect(uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, guestId: null })).rejects.toThrow(
+    await expect(uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, onEventPage: false, guestId: null })).rejects.toThrow(
       "The photo couldn't be saved.",
     );
     expect(removeImage).toHaveBeenCalledWith(BUCKETS.photos, NEW_PATH);
@@ -133,7 +136,7 @@ describe('uploadPhoto', () => {
     const tags = { insert: vi.fn().mockResolvedValue({ error: { message: 'denied' } }) };
     installV2Supabase({ photos, photo_guests: tags });
 
-    await expect(uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, guestId: GUEST_ID })).rejects.toThrow(
+    await expect(uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, onEventPage: false, guestId: GUEST_ID })).rejects.toThrow(
       "The photo couldn't be tagged with the guest, so it wasn't saved.",
     );
     expect(photos.deleteEq).toHaveBeenCalledWith('id', NEW_ID);
@@ -145,7 +148,7 @@ describe('uploadPhoto', () => {
     photos.deleteEq.mockResolvedValue({ error: { message: 'down' } });
     installV2Supabase({ photos, photo_guests: { insert: vi.fn().mockResolvedValue({ error: { message: 'denied' } }) } });
 
-    await expect(uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, guestId: GUEST_ID })).rejects.toThrow();
+    await expect(uploadPhoto(PREPARED, { eventId: null, isTeamPhoto: false, onEventPage: false, guestId: GUEST_ID })).rejects.toThrow();
     expect(removeImage).not.toHaveBeenCalled();
   });
 });

@@ -14,6 +14,8 @@ export const PhotoSchema = z.object({
   description: z.string().nullable(),
   eventId: z.uuid().nullable(),
   isTeamPhoto: z.boolean(),
+  /** Chosen for its event's page on the site. Off until an exec picks it, so not every upload is shown there. */
+  onEventPage: z.boolean(),
   /** The saved file's size in pixels, so a page can lay the photo out at its shape before it loads. */
   width: z.number().int().positive(),
   height: z.number().int().positive(),
@@ -69,11 +71,11 @@ export function inOrder(photos: readonly Photo[], order: PhotoOrder): readonly P
 }
 
 /** What the bulk bar sets on every selected photo. Fields left out stay as they are on each photo. */
-export type PhotoChanges = Readonly<Partial<Pick<Photo, 'description' | 'eventId' | 'isTeamPhoto'>>>;
+export type PhotoChanges = Readonly<Partial<Pick<Photo, 'description' | 'eventId' | 'isTeamPhoto' | 'onEventPage'>>>;
 
 /** Everything an exec can change on one photo, saved together. */
 export type PhotoEdits = Readonly<
-  Pick<Photo, 'description' | 'eventId' | 'isTeamPhoto' | 'focus'> & { guestIds: readonly string[] }
+  Pick<Photo, 'description' | 'eventId' | 'isTeamPhoto' | 'onEventPage' | 'focus'> & { guestIds: readonly string[] }
 >;
 
 /** How the admin names a photo to people and screen readers: its description, until it has one. */
@@ -96,9 +98,9 @@ function clampToUnit(value: number): number {
 }
 
 /** What an upload sets on every photo in the batch. Each photo can be changed on its own afterwards. */
-export type BatchDefaults = Readonly<{ eventId: string | null; isTeamPhoto: boolean; guestId: string | null }>;
+export type BatchDefaults = Readonly<{ eventId: string | null; isTeamPhoto: boolean; onEventPage: boolean; guestId: string | null }>;
 
-export const NO_DEFAULTS: BatchDefaults = { eventId: null, isTeamPhoto: false, guestId: null };
+export const NO_DEFAULTS: BatchDefaults = { eventId: null, isTeamPhoto: false, onEventPage: false, guestId: null };
 
 export type PhotoGroup = Readonly<{ eventId: string | null; photos: readonly Photo[] }>;
 

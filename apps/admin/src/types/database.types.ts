@@ -572,6 +572,7 @@ export type Database = {
           height: number
           id: string
           is_team_photo: boolean
+          on_event_page: boolean
           path: string
           sort_order: number
           team_sort_order: number
@@ -586,6 +587,7 @@ export type Database = {
           height: number
           id?: string
           is_team_photo?: boolean
+          on_event_page?: boolean
           path: string
           sort_order?: number
           team_sort_order?: number
@@ -600,6 +602,7 @@ export type Database = {
           height?: number
           id?: string
           is_team_photo?: boolean
+          on_event_page?: boolean
           path?: string
           sort_order?: number
           team_sort_order?: number

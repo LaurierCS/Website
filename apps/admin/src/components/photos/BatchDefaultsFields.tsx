@@ -80,6 +80,16 @@ export function BatchDefaultsFields({ defaults, events, speakers, onChange }: Ba
           onChange={(isTeamPhoto) => onChange({ ...defaults, isTeamPhoto })}
         />
       </div>
+      <div>
+        <p className="mb-2 font-display text-base font-bold text-white">Event's page</p>
+        <Switch
+          checked={defaults.onEventPage}
+          saving={false}
+          label="Show these photos on their event's page"
+          stateText={defaults.onEventPage ? 'On the page' : 'Not shown'}
+          onChange={(onEventPage) => onChange({ ...defaults, onEventPage })}
+        />
+      </div>
     </fieldset>
   );
 }

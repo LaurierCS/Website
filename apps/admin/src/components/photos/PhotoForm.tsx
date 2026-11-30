@@ -39,6 +39,7 @@ export function PhotoForm({ photo, events, guests, speakersAt, saving, error, sa
     description: photo.description,
     eventId: photo.eventId,
     isTeamPhoto: photo.isTeamPhoto,
+    onEventPage: photo.onEventPage,
     focus: photo.focus,
     guestIds: guestIdsOf(photo),
   });
@@ -143,6 +144,16 @@ export function PhotoForm({ photo, events, guests, speakersAt, saving, error, sa
             label="Show this photo beside the team credits"
             stateText={edits.isTeamPhoto ? 'In the credits' : 'Not in them'}
             onChange={(isTeamPhoto) => change({ isTeamPhoto })}
+          />
+        </div>
+        <div>
+          <p className="mb-2 font-display text-base font-bold text-white">Event's page</p>
+          <Switch
+            checked={edits.onEventPage}
+            saving={false}
+            label="Show this photo on its event's page"
+            stateText={edits.onEventPage ? 'On the page' : 'Not shown'}
+            onChange={(onEventPage) => change({ onEventPage })}
           />
         </div>
         <div className="flex flex-wrap items-center gap-3">

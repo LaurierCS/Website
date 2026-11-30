@@ -67,6 +67,7 @@ export function PhotoTile({ photo, selected, selecting, guests, rowHeight, onTog
         className="pointer-events-none absolute top-1.5 right-1.5 flex items-center gap-1.5 sm:top-2.5 sm:right-2.5"
       >
         {photo.isTeamPhoto && <Tag tone="info">Team</Tag>}
+        {photo.onEventPage && <Tag tone="highlight">On page</Tag>}
         {faces.map((guest, index) => (
           <Face key={guestIds[index]} guest={guest} />
         ))}
