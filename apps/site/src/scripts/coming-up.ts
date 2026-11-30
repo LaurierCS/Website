@@ -44,10 +44,10 @@ class ComingUp extends HTMLElement {
     this.reprintOnRequest();
   }
 
-  /** Shows one month at a time; each month's arrows move to the month before or after. */
+  /** Shows one month at a time, starting on the one the page opens on; each month's arrows move to the next one. */
   private stepMonths(): void {
     const months = [...this.querySelectorAll<HTMLElement>('[data-month]')];
-    let current = 0;
+    let current = months.findIndex((month) => !month.classList.contains('hidden'));
     for (const button of this.querySelectorAll<HTMLButtonElement>('[data-month-step]')) {
       const step = Number(button.dataset.monthStep);
       // The arrows are disabled at the first and last month, so a step always lands on a month.
@@ -64,7 +64,11 @@ class ComingUp extends HTMLElement {
     this.toggleAttribute('data-live', true);
   }
 
-  /** Pointing at (or focusing) a ticket lifts its day on the calendar, and the other way round. */
+  /**
+   * Pointing at (or focusing) a ticket lifts its day on the calendar, and the other way round. Clicking a day jumps
+   * to its ticket only when the ticket is off screen (on a phone, below the calendar); when it's already in view
+   * (beside the calendar on a computer) the page stays put and the ticket is simply lifted.
+   */
   private linkTicketsAndDays(): void {
     const linked = [...this.querySelectorAll<HTMLElement>('[data-event], [data-event-day]')];
     const idOf = (element: HTMLElement): string | undefined => element.dataset.event ?? element.dataset.eventDay;
@@ -76,6 +80,13 @@ class ComingUp extends HTMLElement {
       element.addEventListener('pointerleave', () => setLinked(idOf(element), false));
       element.addEventListener('focusin', () => setLinked(idOf(element), true));
       element.addEventListener('focusout', () => setLinked(idOf(element), false));
+    }
+    for (const day of this.querySelectorAll<HTMLAnchorElement>('a[data-event-day]')) {
+      day.addEventListener('click', (event) => {
+        const ticket = this.querySelector<HTMLElement>(`[data-event="${requiredData(day, 'eventDay')}"]`);
+        const box = ticket?.getBoundingClientRect();
+        if (box && box.top >= 0 && box.bottom <= window.innerHeight) event.preventDefault();
+      });
     }
   }
 

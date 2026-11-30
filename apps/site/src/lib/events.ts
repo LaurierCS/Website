@@ -24,12 +24,24 @@ export function eventArchive(
 }
 
 /**
- * The months the calendar can step through: from this month to the month of the last upcoming event, so the
- * arrows never lead to a stretch of empty months. Just this month when nothing is coming up.
+ * The months the calendar can step through, and the one it opens on (`start`, this month). Back from this month,
+ * only the months that had events, so the arrows skip the empty stretches (like the summer); forward, every month
+ * up to the last upcoming event's. Just this month when there are no events either side.
  */
-export function calendarMonths(today: IsoDate, upcoming: readonly ClubEvent[]): readonly YearMonth[] {
+export function calendarMonths(
+  today: IsoDate,
+  events: readonly ClubEvent[],
+): Readonly<{ months: readonly YearMonth[]; start: number }> {
   const first = monthOf(today);
-  const last = upcoming.length > 0 ? monthOf(upcoming[upcoming.length - 1].date) : first;
-  const count = (last.year - first.year) * 12 + (last.month - first.month) + 1;
-  return Array.from({ length: count }, (_, index) => addMonths(first, index));
+  const key = ({ year, month }: YearMonth) => year * 12 + month;
+  const earlier = new Map<number, YearMonth>();
+  let last = first;
+  for (const { date } of events) {
+    const month = monthOf(date);
+    if (key(month) < key(first)) earlier.set(key(month), month);
+    if (key(month) > key(last)) last = month;
+  }
+  const before = [...earlier.entries()].toSorted(([a], [b]) => a - b).map(([, month]) => month);
+  const ahead = Array.from({ length: key(last) - key(first) + 1 }, (_, index) => addMonths(first, index));
+  return { months: [...before, ...ahead], start: before.length };
 }
