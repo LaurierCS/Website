@@ -436,7 +436,6 @@ export type Database = {
           start_time: string | null
           stream_url: string | null
           title: string
-          will_stream: boolean
         }
         Insert: {
           building_code?: string | null
@@ -459,7 +458,6 @@ export type Database = {
           start_time?: string | null
           stream_url?: string | null
           title: string
-          will_stream?: boolean
         }
         Update: {
           building_code?: string | null
@@ -482,7 +480,6 @@ export type Database = {
           start_time?: string | null
           stream_url?: string | null
           title?: string
-          will_stream?: boolean
         }
         Relationships: [
           {
