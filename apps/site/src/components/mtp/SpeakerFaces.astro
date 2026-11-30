@@ -36,7 +36,7 @@ const { speakers } = Astro.props;
           aria-label={`Show ${speaker.name}, ${speaker.company}`}
           aria-pressed={index === 0 ? 'true' : 'false'}
           style={{ '--company': speaker.colour }}
-          class="group/face relative grid size-11.5 place-items-center rounded-full bg-window ring-3 ring-line-quiet transition-[translate,scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 aria-pressed:scale-120 sm:aria-pressed:scale-135 aria-pressed:bg-white aria-pressed:ring-0 motion-reduce:transition-none sm:size-13 nav:size-16"
+          class="group/face relative grid size-11.5 place-items-center rounded-full bg-window ring-3 ring-line-quiet transition-[translate,scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 aria-pressed:scale-120 sm:aria-pressed:scale-125 nav:aria-pressed:scale-120 aria-pressed:bg-white aria-pressed:ring-0 motion-reduce:transition-none sm:size-13 nav:size-16"
         >
           <Image
             src={speaker.photo}
