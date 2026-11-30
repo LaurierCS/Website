@@ -32,6 +32,10 @@ Notion) and sign in again; nothing you saved is lost.
 
 ## Events
 
+### Speakers and hosts
+
+On an existing event, use **Speakers and hosts** to add guests or team members, put them in order, and save the whole list. Guests can also be linked to events from their guest page's **Speaks at** field. Only guest speakers appear on the public event page for now; team hosts are saved but marked as not shown there.
+
 ### Post an event
 
 1. On **Events**, press **New event**.
