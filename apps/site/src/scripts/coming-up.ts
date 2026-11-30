@@ -138,7 +138,10 @@ class ComingUp extends HTMLElement {
           },
           '<',
         )
-        .set(owl, { rotation: 0 })
+        // Swap the walk's offset, measured at today's width, for a spot pinned to the booth's right end, so she
+        // stays on the booth if the screen is resized afterwards.
+        .set(owl, { rotation: 0, x: 0 })
+        .call(() => owl.toggleAttribute('data-at-stamp', true), [], '<')
         .addLabel('stamp', '+=0.15')
         // She leans in as the stamp lands, then rocks back upright.
         .to(owl, { rotation: OWL_LEAN_DEG, duration: 0.2, ease: 'power2.in' }, 'stamp')

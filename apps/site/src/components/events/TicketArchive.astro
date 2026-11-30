@@ -1,0 +1,102 @@
+---
+/**
+ * "All events" in the calendar's bottom corner, beside its key: the booth's drawer of every ticket it has printed,
+ * opened as a popup. The tickets are the same ones the booth prints (`TicketFace`): the ones still to come on top,
+ * soonest first, then the ones that have happened, newest first, on grey used stubs. Each opens its event's page.
+ * It is a modal <dialog>, so the browser handles Escape and keeps focus inside; `scripts/ticket-archive.ts` opens
+ * and closes it.
+ */
+import type { ClubEvent } from '../../lib/club-events';
+import type { IsoDate } from '../../lib/dates';
+import { eventArchive } from '../../lib/events';
+import { TICKET_ACCENTS } from './event-accents';
+import TicketFace from './TicketFace.astro';
+
+type Props = { events: readonly ClubEvent[]; today: IsoDate };
+
+const { events, today } = Astro.props;
+const { upcoming, past } = eventArchive(events, today);
+const groups = [
+  { title: 'Coming up', events: upcoming, status: 'upcoming' },
+  { title: 'Been and gone', events: past, status: 'past' },
+] as const;
+const pill =
+  'inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-display text-base font-bold transition-[scale,background-color,border-color] duration-(--dur-fast) ease-(--ease-spring) active:scale-95';
+---
+
+<ticket-archive class="ms-auto shrink-0">
+  <button
+    type="button"
+    data-archive-open
+    aria-haspopup="dialog"
+    aria-controls="ticket-archive"
+    aria-label={`All events, ${events.length} past and upcoming`}
+    class="group/archive block rounded-lg drop-shadow-(--drop-ticket) transition-[translate,rotate,scale] duration-(--dur-base) ease-(--ease-spring) hover:-translate-y-1 hover:-rotate-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow active:scale-97 motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:hover:rotate-0"
+  >
+    {/* A small ticket: the count on a yellow stub, a perforated seam with its notches, then what it opens. */}
+    <span class="mini-ticket-notches flex items-stretch overflow-hidden rounded-lg bg-chip">
+      <span class="grid w-(--mini-stub) place-items-center bg-yellow py-1.5 font-display text-base leading-none font-extrabold text-ink">
+        {events.length}
+      </span>
+      <span class="border-l-2 border-dashed border-raised" aria-hidden="true"></span>
+      {/* On a phone the key leaves room for the stub and arrow only; the button's label says the rest. */}
+      <span class="flex items-center gap-2 px-2.5 py-1.5 nav:pl-3">
+        <span class="hidden font-display text-sm font-extrabold text-white group-hover/archive:text-yellow nav:inline">All events</span>
+        <svg
+          class="size-4 text-yellow transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover/archive:translate-x-0.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M13 6l6 6-6 6" />
+        </svg>
+      </span>
+    </span>
+  </button>
+
+  <dialog
+    id="ticket-archive"
+    aria-labelledby="ticket-archive-title"
+    class="m-auto max-h-[85dvh] w-[min(100%-2rem,36rem)] max-w-none rounded-(--radius-ticket) border-2 border-line-quiet bg-raised p-0 text-white shadow-(--shadow-float) backdrop:bg-(--backdrop) transition-[opacity,translate] duration-(--dur-base) ease-brand starting:translate-y-3 starting:opacity-0 motion-reduce:starting:translate-y-0"
+  >
+    <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-2 border-line-quiet bg-raised px-5 py-4">
+      <div>
+        <p class="font-display text-xs font-extrabold tracking-label text-yellow uppercase">LCS ticket booth · the drawer</p>
+        <h2 id="ticket-archive-title" class="font-display text-2xl font-extrabold">Every ticket we've printed</h2>
+      </div>
+      <button type="button" data-archive-close class:list={[pill, 'bg-yellow text-ink']}>
+        Close
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-6 p-5">
+      {
+        groups
+          .filter((group) => group.events.length > 0)
+          .map((group) => (
+            <section aria-label={group.title} class="flex flex-col gap-3">
+              <h3 class="font-display text-sm font-bold tracking-label text-muted uppercase">{group.title}</h3>
+              <ul class="@container flex flex-col gap-3">
+                {group.events.map((event, index) => (
+                  <li class="relative drop-shadow-(--drop-ticket) transition-[translate] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 motion-reduce:hover:translate-y-0">
+                    <TicketFace event={event} accent={TICKET_ACCENTS[index % TICKET_ACCENTS.length]} status={group.status} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+      }
+    </div>
+  </dialog>
+</ticket-archive>
+
+<script>
+  import '../../scripts/ticket-archive';
+</script>

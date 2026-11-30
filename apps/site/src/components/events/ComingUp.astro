@@ -5,11 +5,11 @@
  * it comes into view the event days light up with their mascots' stickers, the booth prints the tickets onto the
  * floor, and the next one gets stamped "Next up". Pointing at a ticket lifts its day, and pointing at a day lifts
  * its ticket (`scripts/coming-up.ts`). With nothing coming up, the booth makes way for a note on where to hear
- * about the next one.
+ * about the next one. In the calendar's bottom corner, "All events" opens every ticket, past ones included.
  */
 import { Image } from 'astro:assets';
 import { BOOTH_OWL, MASCOT_FACES } from '../../assets/brand';
-import type { ClubEvent } from '../../content/events';
+import type { ClubEvent } from '../../lib/club-events';
 import type { IsoDate } from '../../lib/dates';
 import { calendarMonths } from '../../lib/events';
 import { linkTarget } from '../../lib/links';
@@ -18,6 +18,7 @@ import { dayMarks } from './day-marks';
 import { SHOWN_TICKETS, TICKET_ACCENTS } from './event-accents';
 import EventTicket from './EventTicket.astro';
 import MonthCalendar from './MonthCalendar.astro';
+import TicketArchive from './TicketArchive.astro';
 import { DOODLE_SPOTS } from '../ui/doodle-spots';
 import Doodles from '../ui/Doodles.astro';
 
@@ -51,7 +52,9 @@ const instagram = socialLink('instagram');
     <div
       class="grid items-start gap-6 nav:grid-cols-[minmax(var(--calendar-min-width),var(--calendar-width))_minmax(0,1fr)] nav:gap-12"
     >
-      <MonthCalendar months={calendarMonths(today, upcoming)} today={today} marks={dayMarks(events, tickets, today)} />
+      <MonthCalendar months={calendarMonths(today, upcoming)} today={today} marks={dayMarks(events, tickets, today)}>
+        {events.length > 0 && <TicketArchive slot="corner" events={events} today={today} />}
+      </MonthCalendar>
 
       {
         tickets.length > 0 ? (
@@ -61,11 +64,13 @@ const instagram = socialLink('instagram');
                 At the booth's left end, facing the slot, drawn before the booth's front so the front hides
                 everything below her shoulders. She taps away at the booth while it prints, as if she's the one
                 printing, then walks over to its right end and leans in as the "Next up" stamp lands, as if she
-                stamped it (`scripts/coming-up.ts`). Point at the booth and she bobs up to look at you.
+                stamped it (`scripts/coming-up.ts`). Once there she stays pinned to its right end
+                (`data-at-stamp`), so she moves with the booth when the screen is resized. Point at the booth and
+                she bobs up to look at you.
               */}
               <div
                 data-booth-owl
-                class="absolute bottom-6 left-8 w-18 group-data-printing:animate-tap motion-reduce:animate-none nav:left-12 nav:w-22"
+                class="absolute bottom-6 left-8 w-18 group-data-printing:animate-tap motion-reduce:animate-none data-at-stamp:right-8 data-at-stamp:left-auto nav:left-12 nav:w-22 nav:data-at-stamp:right-12 nav:data-at-stamp:left-auto"
               >
                 <Image
                   src={BOOTH_OWL}

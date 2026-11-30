@@ -1,0 +1,110 @@
+---
+/**
+ * An event's ticket stub, the same two shapes as the admin's, and like the admin it never hides a part of the
+ * ticket to make it fit:
+ * - side by side, when the ticket has room for all of it (`@ticket` and up): a date stub, a perforated seam, the
+ *   photo, the event and a barcode;
+ * - top-down otherwise (a phone, a narrow column, the archive): a coloured date band with the tag, then the photo
+ *   and the event.
+ * The tag says where the event stands: "Upcoming" in the stub's colour, or "Past" on a used, grey stub. The next
+ * event has no tag (its "Next up" stamp goes on top, `EventTicket`). Clicking anywhere on it opens the event's
+ * page. It sizes itself to the nearest `@container`, and its link covers the nearest positioned parent.
+ */
+import type { ClubEvent } from '../../lib/club-events';
+import { dayOfMonth, monthName, posterTime, weekdayName } from '../../lib/dates';
+import { ACCENT_FILL, type TicketAccent } from './event-accents';
+
+type Props = {
+  event: ClubEvent;
+  accent: TicketAccent;
+  /** Where the event stands: the next one, one still to come, or one that has happened. */
+  status: 'next' | 'upcoming' | 'past';
+};
+
+const { event, accent, status } = Astro.props;
+
+const day = dayOfMonth(event.date);
+const monthYear = `${monthName(event.date)} ${event.date.slice(0, 4)}`;
+// A past ticket has been used, so its stub loses its colour.
+const fill = status === 'past' ? 'bg-muted' : ACCENT_FILL[accent];
+const tagText = status === 'upcoming' ? 'Upcoming' : status === 'past' ? 'Past' : null;
+const tag = [
+  'shrink-0 rounded-md px-2 py-0.5 font-display text-xs font-extrabold tracking-label text-ink uppercase @ticket:px-2.5 @ticket:py-1',
+  fill,
+];
+
+// Uneven bar widths, so the barcode reads as a barcode rather than stripes.
+const BARS = [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 2, 1, 1, 2, 3];
+---
+
+{/* `ticket-notches` cuts the two notches out where the seam meets the edges (see global.css). */}
+<article class="ticket-notches flex flex-col overflow-hidden rounded-(--radius-ticket) bg-chip @ticket:min-h-31 @ticket:flex-row">
+  {/*
+    The date: a band across the top when top-down (the "Next up" stamp lands on its right end), a stub down the
+    left side when side by side.
+  */}
+  <div
+    class:list={[
+      'flex h-(--ticket-band) shrink-0 items-center gap-3 px-4 font-display text-ink @ticket:h-auto @ticket:w-(--ticket-stub) @ticket:flex-col @ticket:justify-center @ticket:gap-0 @ticket:px-0',
+      fill,
+    ]}
+  >
+    <span class="text-3xl leading-none font-extrabold @ticket:text-5xl">{day}</span>
+    <span class="flex flex-col text-xs font-bold uppercase @ticket:contents">
+      <span class="@ticket:order-first">{weekdayName(event.date)}</span>
+      <span>{monthYear}</span>
+    </span>
+    {tagText && <span class:list={[tag, 'ms-auto @ticket:hidden']}>{tagText}</span>}
+  </div>
+
+  {/* The perforated seam. */}
+  <span class="border-t-2 border-dashed border-page @ticket:border-t-0 @ticket:border-l-2" aria-hidden="true"></span>
+
+  <div class="flex min-w-0 flex-1 items-center gap-4 px-4 py-3.5 @ticket:gap-5 @ticket:px-6">
+    <span
+      class="flex size-18 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-line bg-window text-text-2 @ticket:size-21"
+    >
+      {
+        event.photoUrl ? (
+          <img src={event.photoUrl} alt="" class="size-full object-cover" loading="lazy" />
+        ) : (
+          <>
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
+            </svg>
+            <span class="font-display text-xs font-bold uppercase">No photo</span>
+          </>
+        )
+      }
+    </span>
+
+    <div class="flex min-w-0 flex-1 flex-col gap-1.5 @ticket:gap-2">
+      <div class="flex min-w-0 items-center gap-3">
+        {/* The whole ticket opens the event's page: the link's hit area stretches over it. */}
+        <h3 class="w-full font-display text-lg leading-tight font-bold text-balance @ticket:text-2xl"><a href={`/events/${event.slug}`} class="after:absolute after:inset-0 after:rounded-(--radius-ticket) hover:text-yellow focus-visible:outline-none focus-visible:after:shadow-(--focus-ring)">{event.title}</a></h3>
+        {tagText && <span class:list={[tag, 'hidden @ticket:inline-block']}>{tagText}</span>}
+        {status === 'next' && <span class="sr-only">Next up</span>}
+      </div>
+      <p class="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-text-2 @ticket:text-sm">
+        <span class="flex items-center gap-1.5">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+          </svg>
+          {event.time ? posterTime(event.time) : 'Time TBA'}
+        </span>
+        <span class="flex items-center gap-1.5">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z" /><circle cx="12" cy="9" r="2.5" />
+          </svg>
+          {event.location ?? 'Location TBA'}
+        </span>
+      </p>
+    </div>
+  </div>
+
+  <span class="hidden w-13 shrink-0 flex-col items-center justify-center gap-0.5 border-l border-line @ticket:flex" aria-hidden="true">
+    {BARS.map((height) => <span class="w-5.5 bg-muted" style={{ height: `${height}px` }} />)}
+  </span>
+</article>

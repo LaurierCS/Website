@@ -180,6 +180,18 @@
     mask-composite: intersect;
   }
 
+  /*
+   * A small ticket-shaped button (like "All events"): the same notches, smaller, at the top and bottom of its
+   * stub's seam.
+   */
+  .mini-ticket-notches {
+    --notch: #0000 var(--mini-notch), #000 calc(var(--mini-notch) + 0.5px);
+    mask-image:
+      radial-gradient(circle at var(--mini-stub) 0, var(--notch)),
+      radial-gradient(circle at var(--mini-stub) 100%, var(--notch));
+    mask-composite: intersect;
+  }
+
   /* The same width as the `@ticket:` variant (--container-ticket); a container query can't read a variable. */
   @container (width >= 34rem) {
     .ticket-notches {
