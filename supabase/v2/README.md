@@ -1,7 +1,7 @@
 # Supabase v2: the database for the redesigned site
 
-This folder plans the new database the Astro redesign (`apps/site`, issue #200) reads from. **Nothing here has
-been run against LCS-Site yet.** Review it first; every script is run by hand, in order, after that.
+This folder documents the database the Astro redesign (`apps/site`, issue #200) reads from. The scripts were
+applied to LCS-Site in order; the live database is the source of truth for its current schema.
 
 v2 lives in its own Postgres schema, `v2`, inside the same Supabase project. The current tables in `public`
 (`events`, `team`, `admins`) and the current buckets (`events-images`, `team-images`) are never changed, so the
@@ -30,11 +30,18 @@ recap page stays separate and isn't in the database for now. YouTube videos come
 
 ```mermaid
 erDiagram
-  events ||--o{ event_photos : "has photos"
   events ||--o{ event_documents : "has documents"
   events ||--o{ event_hosts : "hosted by"
+  events ||--o{ event_topics : "has topics"
+  events ||--o{ event_partners : "has partners"
+  events ||--o{ photos : "has gallery photos"
+  buildings ||--o{ events : "hosts"
   team |o--o{ event_hosts : "hosts as a member"
   guests |o--o{ event_hosts : "hosts as a guest"
+  companies ||--o{ guests : "employs"
+  companies ||--o{ event_partners : "partners"
+  guests ||--o{ photo_guests : "appears in"
+  photos ||--o{ photo_guests : "shows"
   events ||--o{ event_related : "lists as similar"
   events ||--o{ event_related : "is listed by"
 
@@ -47,17 +54,33 @@ erDiagram
     time end_time
     text location
     text category "review | social | career | workshop | hackathon | meet_the_pros"
-    boolean will_stream
     text stream_url
+    text poster_path
+    text format
+    text building_code FK
+    text room
+    text slug
     timestamptz created_at
   }
-  event_photos {
+  buildings {
+    text code PK
+    text name
+  }
+  photos {
     uuid id PK
     uuid event_id FK
-    text path "event-media: event_id/photos/file"
-    text alt
-    boolean is_cover "one per event"
+    text path "event-photos: file"
+    boolean on_event_page
     int sort_order
+  }
+  photo_guests {
+    uuid photo_id FK
+    uuid guest_id FK
+  }
+  companies {
+    uuid id PK
+    text name
+    text logo_path
   }
   event_documents {
     uuid id PK
@@ -71,6 +94,18 @@ erDiagram
     uuid event_id FK
     uuid team_id FK "set this or guest_id"
     uuid guest_id FK "set this or team_id"
+    int sort_order
+  }
+  event_topics {
+    uuid id PK
+    uuid event_id FK
+    text text
+    text icon
+    int sort_order
+  }
+  event_partners {
+    uuid event_id FK
+    uuid company_id FK
     int sort_order
   }
   guests {
@@ -171,7 +206,7 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 14 | `13_event_details.sql` | What an event's page shows: `buildings` (code and name), and on events a unique link name (`slug`, filled in from the title and year when missing), building and room (copied from `location`), in person or online with a meeting link, highlights (food, snacks, drinks, speaker series), dress code and two colours; `event_topics` ("What they'll cover", with Lucide icon names), `event_partners` ("In collaboration with") and documents that are a file or a link, with a kind | No |
 | 15 | `14_drop_will_stream.sql` | Drops `events.will_stream`: an event is streamed when it has a `stream_url`. Stops if an event is marked streamed with no link | No |
 | 16 | `15_photos_on_event_page.sql` | `photos.on_event_page`: the photos an exec picks for their event's page (off until picked), with an index for reading them in order | No |
-| 17 | `16_drop_event_photos.sql` | Checks every old cover matches `events.poster_path`, stops if non-cover rows remain, then drops the obsolete table | No |
+| 17 | `16_drop_event_photos.sql` | Checked every old cover against `events.poster_path`, confirmed no non-cover rows remained, then dropped the obsolete table on 2026-11-30 | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
