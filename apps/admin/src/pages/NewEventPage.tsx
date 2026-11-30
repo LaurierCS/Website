@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router';
 import { EventForm } from '../components/events/EventForm';
 import { FormPageHeading } from '../components/ui/FormPageHeading';
 import { useCreateEvent } from '../hooks/useEvents';
-import { messageFor } from '../lib/server/errors';
+import { saveErrorFor } from '../lib/server/errors';
 import { EMPTY_EVENT_FORM, toEventFields } from '../lib/form/event-form';
 import { savedNotice } from '../lib/ui/saved-notice';
 import { PATHS } from '../paths';
@@ -28,7 +28,7 @@ export function NewEventPage() {
           unreadableTime={null}
           pictureUrl={null}
           saving={create.isPending}
-          error={create.isError ? messageFor(create.error) : null}
+          error={create.isError ? saveErrorFor(create.error) : null}
           onSave={(values, _changed, picture) => {
             const fields = toEventFields(values);
             create.mutate({ fields, picture }, { onSuccess: () => setSavedTitle(fields.title) });

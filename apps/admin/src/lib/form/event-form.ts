@@ -1,16 +1,19 @@
 /**
  * The event form's values and how they turn into what is saved. The rules (a title, a real date) come from
- * `EventSchema`, so the form and the rest of the admin can't disagree about them. Fields the form doesn't show
- * take their defaults for a new event: social, no link name (the database picks one from the title and year),
- * no highlights, the category's colours. Editing an event saves only the fields that changed.
+ * `EventSchema`, so the form and the rest of the admin can't disagree about them. Fields left empty mean "none"
+ * or "the default": no link name lets the database pick one from the title and year, no colours use the
+ * LCS yellow and pink. Editing an event saves only the fields that changed.
  */
 import { z } from 'zod';
 import {
   EVENT_CATEGORIES,
   EVENT_FORMATS,
+  EVENT_HIGHLIGHTS,
   type Event,
   type EventFields,
   EventSchema,
+  EventSlugSchema,
+  HexColourSchema,
   type EventStatus,
   placeLabel,
   type TicketFace,
@@ -33,6 +36,9 @@ export const EventFormSchema = z
   .object({
     title: EventSchema.shape.title,
     date: EventSchema.shape.date,
+    category: z.enum(EVENT_CATEGORIES),
+    /** The link name, or empty to keep the saved one (or, for a new event, let the database pick one). */
+    slug: z.union([z.literal(''), EventSlugSchema]),
     /** `HH:MM` from the time picker, or empty for no start time. */
     time: z.string(),
     /** How long it runs, in minutes as text (e.g. `"90"`), or empty for no end time. */
@@ -46,6 +52,13 @@ export const EventFormSchema = z
     /** The old free-text place, kept for events that don't have a building yet and for CSV files. */
     location: z.string(),
     description: z.string(),
+    /** The live stream or recording, or empty for none. */
+    streamUrl: z.string(),
+    highlights: z.array(z.enum(EVENT_HIGHLIGHTS)),
+    dressCode: z.string().trim().max(60, 'Keep the dress code under 60 characters.'),
+    /** `#rrggbb`, or empty for the LCS default. */
+    primaryColour: z.union([z.literal(''), HexColourSchema]),
+    secondaryColour: z.union([z.literal(''), HexColourSchema]),
   })
   .superRefine((values, context) => {
     if (values.length !== '' && values.time === '') {
@@ -53,9 +66,13 @@ export const EventFormSchema = z
     } else if (values.length !== '' && endTimeFor(values.time, Number(values.length)) === null) {
       context.addIssue({ code: 'custom', path: ['length'], message: 'That runs past midnight. Pick a shorter length.' });
     }
-    const meetingUrl = values.meetingUrl.trim();
-    if (values.format === 'online' && meetingUrl !== '' && !/^https:\/\/\S+$/.test(meetingUrl)) {
-      context.addIssue({ code: 'custom', path: ['meetingUrl'], message: 'Paste the whole link, starting with https://.' });
+    // The meeting link only counts for an online event; the stream link always does.
+    for (const field of ['meetingUrl', 'streamUrl'] as const) {
+      const link = values[field].trim();
+      const counts = field === 'streamUrl' || values.format === 'online';
+      if (counts && link !== '' && !/^https:\/\/\S+$/.test(link)) {
+        context.addIssue({ code: 'custom', path: [field], message: 'Paste the whole link, starting with https://.' });
+      }
     }
     if (values.format === 'in_person' && values.room.trim() !== '' && values.buildingCode === '') {
       context.addIssue({ code: 'custom', path: ['buildingCode'], message: 'Pick the building the room is in.' });
@@ -63,8 +80,12 @@ export const EventFormSchema = z
   });
 export type EventFormValues = z.input<typeof EventFormSchema>;
 
-/** Which fields the exec changed, as React Hook Form reports them. */
-export type ChangedFields = Partial<Readonly<Record<keyof EventFormValues, boolean | undefined>>>;
+/** Which fields the exec changed, as React Hook Form reports them (a list, like highlights, reports each item). */
+export type ChangedFields = Partial<Readonly<Record<keyof EventFormValues, boolean | readonly (boolean | undefined)[] | undefined>>>;
+
+function isChanged(change: ChangedFields[keyof EventFormValues]): boolean {
+  return Array.isArray(change) ? change.some(Boolean) : change === true;
+}
 
 /** The form fields that together say where the event is. */
 const PLACE_FIELDS = ['format', 'buildingCode', 'room', 'meetingUrl', 'location'] as const;
@@ -73,6 +94,8 @@ const PLACE_FIELDS = ['format', 'buildingCode', 'room', 'meetingUrl', 'location'
 export const EMPTY_EVENT_FORM: EventFormValues = {
   title: '',
   date: '',
+  category: 'social',
+  slug: '',
   time: '',
   length: '',
   format: 'in_person',
@@ -81,6 +104,11 @@ export const EMPTY_EVENT_FORM: EventFormValues = {
   meetingUrl: '',
   location: '',
   description: '',
+  streamUrl: '',
+  highlights: [],
+  dressCode: '',
+  primaryColour: '',
+  secondaryColour: '',
 };
 
 /** The form filled in from a saved event. A time the picker can't show is left empty here. */
@@ -89,7 +117,9 @@ export function formValuesFor(event: Event): EventFormValues {
   return {
     title: event.title,
     date: event.date,
-    time: event.startTime ? (dbTimeToPicker(event.startTime) ?? '') : '',
+    category: event.category,
+    slug: event.slug,
+    time: event.startTime ?(dbTimeToPicker(event.startTime) ?? '') : '',
     length: minutes === null ? '' : String(minutes),
     format: event.format,
     buildingCode: event.buildingCode ?? '',
@@ -97,7 +127,21 @@ export function formValuesFor(event: Event): EventFormValues {
     meetingUrl: event.meetingUrl ?? '',
     location: event.location ?? '',
     description: event.description ?? '',
+    streamUrl: event.streamUrl ?? '',
+    highlights: [...event.highlights],
+    dressCode: event.dressCode ?? '',
+    primaryColour: event.primaryColour ?? '',
+    secondaryColour: event.secondaryColour ?? '',
   };
+}
+
+/**
+ * The link name the database gives an event saved without one: the title and year in lowercase letters, numbers
+ * and dashes ("LCS Spooktacular" in 2026 is "lcs-spooktacular-2026"). It adds -2, -3… when that one is taken.
+ */
+export function suggestedSlug(title: string, date: string): string {
+  const words = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'event';
+  return EventSchema.shape.date.safeParse(date).success ? `${words}-${date.slice(0, 4)}` : words;
 }
 
 /**
@@ -120,17 +164,19 @@ export function unreadableTime(event: Event): string | null {
 }
 
 /**
- * The form's values as they are saved: empty text as no value; category defaults until the form grows one. An
- * online event has no building or room, an in-person one no meeting link, and once a building is picked (or the
- * event goes online) the old free-text location is cleared so it can't go stale.
+ * The form's values as they are saved: empty text as no value, and an empty link name left out. An online event
+ * has no building or room, an in-person one no meeting link, and once a building is picked (or the event goes
+ * online) the old free-text location is cleared so it can't go stale.
  */
-export function toEventFields(values: EventFormValues, category: Event['category'] = 'social'): EventFields {
+export function toEventFields(values: EventFormValues): EventFields {
   const online = values.format === 'online';
   const buildingCode = online ? null : values.buildingCode || null;
+  const slug = values.slug.trim();
   return {
     title: values.title.trim(),
     date: values.date,
-    category,
+    category: values.category,
+    ...(slug !== '' && { slug }),
     startTime: values.time ? pickerTimeToDbTime(values.time) : null,
     endTime: values.time && values.length ? endTimeFor(values.time, Number(values.length)) : null,
     format: values.format,
@@ -139,11 +185,11 @@ export function toEventFields(values: EventFormValues, category: Event['category
     location: online || buildingCode !== null ? null : values.location.trim() || null,
     meetingUrl: online ? values.meetingUrl.trim() || null : null,
     description: values.description.trim() || null,
-    streamUrl: null,
-    highlights: [],
-    dressCode: null,
-    primaryColour: null,
-    secondaryColour: null,
+    streamUrl: values.streamUrl.trim() || null,
+    highlights: [...values.highlights],
+    dressCode: values.dressCode.trim() || null,
+    primaryColour: values.primaryColour.trim().toLowerCase() || null,
+    secondaryColour: values.secondaryColour.trim().toLowerCase() || null,
   };
 }
 
@@ -198,21 +244,29 @@ export function ticketPreview(
  * Only the fields the exec changed, so saving an edit leaves everything else exactly as it was. The place is
  * saved as a whole when any part of it changed, so the building, room, link and old location always agree.
  */
-export function changedEventFields(values: EventFormValues, changed: ChangedFields, category: Event['category']): Partial<EventFields> {
-  const fields = toEventFields(values, category);
-  const placeChanged = PLACE_FIELDS.some((field) => changed[field]);
+export function changedEventFields(values: EventFormValues, changed: ChangedFields): Partial<EventFields> {
+  const fields = toEventFields(values);
+  const was = (field: keyof EventFormValues) => isChanged(changed[field]);
   return {
-    ...(changed.title && { title: fields.title }),
-    ...(changed.date && { date: fields.date }),
-    ...((changed.time || changed.length) && { startTime: fields.startTime, endTime: fields.endTime }),
-    ...(placeChanged && {
+    ...(was('title') && { title: fields.title }),
+    ...(was('date') && { date: fields.date }),
+    ...(was('category') && { category: fields.category }),
+    // An emptied link name keeps the saved one.
+    ...(was('slug') && fields.slug !== undefined && { slug: fields.slug }),
+    ...((was('time') || was('length')) && { startTime: fields.startTime, endTime: fields.endTime }),
+    ...(PLACE_FIELDS.some(was) && {
       format: fields.format,
       buildingCode: fields.buildingCode,
       room: fields.room,
       meetingUrl: fields.meetingUrl,
       location: fields.location,
     }),
-    ...(changed.description && { description: fields.description }),
+    ...(was('description') && { description: fields.description }),
+    ...(was('streamUrl') && { streamUrl: fields.streamUrl }),
+    ...(was('highlights') && { highlights: fields.highlights }),
+    ...(was('dressCode') && { dressCode: fields.dressCode }),
+    ...(was('primaryColour') && { primaryColour: fields.primaryColour }),
+    ...(was('secondaryColour') && { secondaryColour: fields.secondaryColour }),
   };
 }
 

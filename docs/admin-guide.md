@@ -36,12 +36,21 @@ Notion) and sign in again; nothing you saved is lost.
 
 1. On **Events**, press **New event**.
 2. Fill in the sheet. Only **Title** and **Date** are needed:
-   - **Time:** leave it empty if it isn't set yet.
+   - **Kind of event:** review session, social, career, workshop, hackathon or Meet the Pros.
+   - **Time** and **Length:** leave the time empty if it isn't set yet. The length sets when it ends.
    - **Where:** pick the **Building** and type the **Room** (like `201`). Leave the building on "Not picked
      yet" and the site says "Location TBA". For a Zoom, Google Meet or Discord event, turn on **Online**: the
      building and room grey out, and you paste the **Meeting link** (or leave it empty until you have it).
      An older event shows the place it was saved with under the building until you pick one.
-   - **Description:** what people should know, like what to bring.
+   - **Description:** what people should know, like what to bring. The buttons above it make text **bold**,
+     _italic_, a link or a bullet list; **Preview** shows it the way the site will.
+   - **What to expect:** tick food, snacks, drinks or speaker series, and add a **Dress code** if there is one.
+   - **Link name:** the end of the event's address, like `lauriercs.org/events/spooktacular-2026`. Leave it
+     empty and it's made from the title and year. Two events can't share one. Changing it later breaks links
+     people already shared.
+   - **Live stream or recording:** the YouTube link, if it's streamed.
+   - **Colours:** the event's main and second colour, like `#ff9770` (paste them from the poster). Leave them
+     empty to use the LCS yellow and pink. The small preview shows how they look together.
    - **Cover picture:** press **Choose a picture** (or drag one in). JPG, PNG, WebP or GIF, up to 5 MB.
 3. The ticket on the right shows how the event will look as you type.
 4. Press **Create event**. The ticket is stamped **Issued** and you're back on Events, which says
@@ -54,6 +63,11 @@ Notion) and sign in again; nothing you saved is lost.
 1. On **Events**, find the event (the search box looks through titles) and press **Edit**.
 2. Change what you need and press **Save changes**. Only what you changed is saved.
    - To swap the picture, press **Choose a different picture**. To take it off, press **Remove picture**.
+   - Under the form, **On the event's page** has four parts, each with its own save button:
+     **What they'll cover** (topics, each with an icon you can search for), **In collaboration with** (clubs and
+     companies running it with us, picked from Companies), **Resources** (slides, recordings, practice exams:
+     a link or a PDF/PowerPoint file, added and deleted straight away) and **Last time** (the earlier event it
+     follows on from).
 3. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
    site straight away and can't be undone.
 

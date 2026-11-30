@@ -9,7 +9,7 @@ import { type Event, type EventFields, placeLabel } from '../../types/event';
 import { DEPARTMENTS, type MemberFields, type TeamMember } from '../../types/team';
 import { toCsv } from './csv';
 import { formatEventWhen, toPickerTime } from '../time/dates';
-import { EventFormSchema, eventFieldsOf, toEventFields } from '../form/event-form';
+import { EMPTY_EVENT_FORM, EventFormSchema, eventFieldsOf, toEventFields } from '../form/event-form';
 import { MemberFormSchema, toMemberFields } from '../form/member-form';
 
 /** One row read back: the fields to save, or what is wrong with it, in words an exec can act on. */
@@ -57,16 +57,13 @@ export const EVENTS_CSV = csvFormat({
     const keptTime = saved !== null && cell('time') === (savedTime ?? '');
     const time = cell('time').trim();
     const pickerTime = keptTime || time === '' ? '' : toPickerTime(time);
-    // A file has one free-text location column, so a row's place is read as that text, in person.
+    // A file has one free-text location column, so a row's place is read as that text, in person. Everything the
+    // file has no column for starts as a new event's.
     const parsed = EventFormSchema.safeParse({
+      ...EMPTY_EVENT_FORM,
       title: cell('title'),
       date: cell('date').trim(),
       time: pickerTime ?? '',
-      length: '',
-      format: 'in_person',
-      buildingCode: '',
-      room: '',
-      meetingUrl: '',
       location: cell('location'),
       description: cell('description'),
     });

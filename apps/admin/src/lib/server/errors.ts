@@ -26,3 +26,10 @@ export class ConflictError extends Error {
 export function messageFor(error: unknown): string {
   return error instanceof UnavailableError || error instanceof ConflictError ? error.message : 'Something went wrong.';
 }
+
+/** Why a save failed, as a form shows it: under the field it clashed on, or above the form when it's no field's. */
+export type SaveError = Readonly<{ message: string; field: ConflictField | null }>;
+
+export function saveErrorFor(error: unknown): SaveError {
+  return { message: messageFor(error), field: error instanceof ConflictError ? error.field : null };
+}
