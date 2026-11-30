@@ -33,3 +33,15 @@ export function placeLabel(place: PlaceRow): string | null {
   // A room number joins its building the way students write it ("BA201", "P110A/B"); words get a dot.
   return /^\d\S*$/.test(place.room) ? `${place.building_code}${place.room}` : `${place.building_code} · ${place.room}`;
 }
+
+const campus = (building: string) => encodeURIComponent(`${building}, Wilfrid Laurier University, Waterloo`);
+
+/** A Google Maps search for a campus building, at Laurier's Waterloo campus. */
+export function mapsSearch(building: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${campus(building)}`;
+}
+
+/** A small Google Map of a campus building with its pin, for an `<iframe>`. Needs no API key. */
+export function mapsEmbed(building: string): string {
+  return `https://www.google.com/maps?q=${campus(building)}&z=16&output=embed`;
+}

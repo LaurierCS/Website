@@ -1,0 +1,57 @@
+---
+// Rendered on every visit, so a photo picked in the admin shows straight away.
+export const prerender = false;
+
+import EventPageState from '../../../components/event-page/EventPageState.astro';
+import PhotoGrid from '../../../components/event-page/PhotoGrid.astro';
+import Icon from '../../../components/ui/Icon.astro';
+import { EVENT_PAGE } from '../../../content/event-page';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { fullDate } from '../../../lib/dates';
+import { UnavailableError } from '../../../lib/errors';
+import type { EventGallery } from '../../../lib/event-photos';
+import { getEventGallery } from '../../../lib/queries/event-photos';
+
+// The route is `/events/[slug]/photos`, so the slug is always there.
+const slug = Astro.params.slug ?? '';
+
+// A failed read shows its own state with a 503, so it's never mistaken for an event that doesn't exist.
+let gallery: EventGallery | null = null;
+let failed = false;
+try {
+  gallery = await getEventGallery(slug);
+} catch (error) {
+  if (!(error instanceof UnavailableError)) throw error;
+  console.error(error);
+  failed = true;
+}
+if (failed) Astro.response.status = 503;
+else if (!gallery) Astro.response.status = 404;
+---
+
+<BaseLayout
+  title={gallery ? `Photos from ${gallery.title} · LCS` : 'Photos · LCS'}
+  description={gallery ? `Photos from ${gallery.title}, ${fullDate(gallery.date)}. A Laurier Computing Society event.` : 'Photos from a Laurier Computing Society event.'}
+>
+  {
+    gallery ? (
+      <div class="mx-auto flex max-w-(--max) flex-col gap-6 px-4 pt-6 pb-16 nav:px-16 nav:pt-8 nav:pb-24">
+        <a href={`/events/${gallery.slug}`} class="group inline-flex min-h-11 w-fit items-center gap-2 font-display text-lg font-bold text-text-2 hover:text-white">
+          <Icon name="arrow-left" class="size-5 transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:-translate-x-1 motion-reduce:transition-none" />
+          {EVENT_PAGE.photosPage.back(gallery.title)}
+        </a>
+        <header class="grid gap-1">
+          <p class="font-display text-sm font-bold tracking-label text-yellow uppercase">{fullDate(gallery.date)}</p>
+          <h1 class="text-4xl font-extrabold text-balance nav:text-6xl">{EVENT_PAGE.photosPage.title(gallery.title)}</h1>
+        </header>
+        {gallery.photos.length > 0 ? (
+          <PhotoGrid photos={gallery.photos} layout="wall" />
+        ) : (
+          <p class="rounded-(--radius-ticket) border-2 border-dashed border-line p-6 text-text-2">{EVENT_PAGE.photosPage.empty}</p>
+        )}
+      </div>
+    ) : (
+      <EventPageState state={failed ? 'failed' : 'not-found'} />
+    )
+  }
+</BaseLayout>

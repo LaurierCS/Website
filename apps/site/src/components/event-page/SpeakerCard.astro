@@ -1,0 +1,78 @@
+---
+/**
+ * One speaker (card H, "logo on the line"), sized as in Figma: the phone sizes in a narrow card, the computer ones
+ * once the card is wide enough for them (`@speaker`, its own width, not the screen's). A strip across the top in
+ * their company's colour (45% of it, the rest black, so white reads on it), their headshot ringed in the company
+ * colour at the left, and the company's wide logo (the one framed for cards) on a white plate just right of it,
+ * both sitting across the strip's bottom edge. Below, their name with a round LinkedIn button at the end of the
+ * line, and their role. With no headshot their initials stand in; with no logo the plate carries the company's
+ * name.
+ */
+import { EVENT_PAGE } from '../../content/event-page';
+import type { PageSpeaker } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
+import { SOCIAL_ICONS } from '../ui/social-icons';
+
+type Props = { speaker: PageSpeaker };
+
+const { speaker } = Astro.props;
+const initials = speaker.name
+  .split(/\s+/)
+  .slice(0, 2)
+  .map((word) => word.charAt(0))
+  .join('');
+const LinkedIn = SOCIAL_ICONS.linkedin;
+---
+
+<article
+  class="@container flex h-full flex-col overflow-hidden rounded-2xl border-2 border-line-quiet bg-raised"
+  style={{ '--company': speaker.company?.colour ?? 'var(--bg-chip)' }}
+>
+  <div class="relative h-15.5 shrink-0 @speaker:h-18.75">
+    <span
+      class="absolute inset-x-0 top-0 h-8.5 @speaker:h-10"
+      style={{ background: 'color-mix(in srgb, var(--company) 45%, black)' }}
+      aria-hidden="true"
+    ></span>
+    <span
+      class="absolute top-2.25 left-3 grid size-12.5 place-items-center overflow-hidden rounded-full border-3 border-(--company) bg-chip font-display text-lg font-extrabold @speaker:top-2 @speaker:left-4 @speaker:size-16 @speaker:text-xl"
+    >
+      {speaker.photoUrl ? <img src={speaker.photoUrl} alt="" class="size-full object-cover" loading="lazy" /> : initials}
+    </span>
+    {
+      speaker.company && (
+        <span class="absolute top-5.25 left-21 grid place-items-center rounded-lg border-3 border-raised bg-white px-2 py-1 @speaker:left-26 @speaker:px-3 @speaker:py-1.5">
+          {speaker.company.wideLogoUrl ? (
+            <img
+              src={speaker.company.wideLogoUrl}
+              alt={speaker.company.name}
+              class="h-4.5 w-13.5 object-contain @speaker:h-6.5 @speaker:w-19.5"
+              loading="lazy"
+            />
+          ) : (
+            <span class="max-w-19.5 truncate font-display text-xs font-extrabold text-ink @speaker:text-sm">{speaker.company.name}</span>
+          )}
+        </span>
+      )
+    }
+  </div>
+
+  <div class="flex flex-1 flex-col gap-0.5 px-3 pt-2 pb-3 @speaker:px-4 @speaker:pt-2.5 @speaker:pb-3.5">
+    <div class="flex min-h-6.5 items-center gap-2 @speaker:min-h-7.5">
+      <h3 class="flex-1 font-display text-base leading-tight font-extrabold @speaker:text-lg">{speaker.name}</h3>
+      {
+        speaker.link && (
+          <a
+            href={speaker.link}
+            {...linkTarget(speaker.link)}
+            aria-label={EVENT_PAGE.linkedIn(speaker.name)}
+            class="grid size-6.5 shrink-0 place-items-center rounded-full border-[1.5px] border-line text-sky transition-[scale,background-color,border-color,color] duration-(--dur-fast) ease-(--ease-spring) hover:border-linkedin hover:bg-linkedin hover:text-white active:scale-95 @speaker:size-7.5"
+          >
+            <LinkedIn class="size-3.5" aria-hidden="true" />
+          </a>
+        )
+      }
+    </div>
+    {speaker.role && <p class="text-xs leading-snug text-muted">{speaker.role}</p>}
+  </div>
+</article>

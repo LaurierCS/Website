@@ -1,16 +1,19 @@
 ---
 /**
- * The event's facts in one card: how far away it is, the day and time, where it is (or how to join online), the
- * dress code, and the live stream when there is one.
+ * The event's facts in one card: how far away it is on top, then a row each for the day, the time, where it is,
+ * the dress code and how many speakers there are, each with its icon and a small label. At the bottom, the live
+ * stream when there is one, or the meeting link for an online event.
  */
 import { EVENT_PAGE, PLATFORM_NAMES } from '../../content/event-page';
-import { fullDate, posterTime, weekdayName, type IsoDate } from '../../lib/dates';
+import { longDate, posterTime, type IsoDate } from '../../lib/dates';
 import { countdown, type EventPage } from '../../lib/event-page';
 import { linkTarget } from '../../lib/links';
+import Icon from '../ui/Icon.astro';
+import { FACT_ICONS } from './event-looks';
 
-type Props = { event: EventPage; today: IsoDate };
+type Props = { event: EventPage; today: IsoDate; class?: string };
 
-const { event, today } = Astro.props;
+const { event, today, class: className } = Astro.props;
 const left = countdown(event.date, today);
 const away = left.kind === 'past' ? EVENT_PAGE.past : left.kind === 'today' ? EVENT_PAGE.today : EVENT_PAGE.inDays(left.days);
 const time = event.startTime
@@ -18,41 +21,63 @@ const time = event.startTime
   : EVENT_PAGE.timeTba;
 const where =
   event.place.kind === 'online'
-    ? PLATFORM_NAMES[event.place.platform ?? 'other']
-    : event.place.building && event.place.room
-      ? `${event.place.building}, room ${event.place.room}`
+    ? `Online, on ${PLATFORM_NAMES[event.place.platform ?? 'other']}`
+    : event.place.building
+      ? [event.place.label, event.place.building].join(' · ')
       : (event.place.label ?? EVENT_PAGE.locationTba);
-const fact = 'grid gap-0.5';
-const label = 'font-display text-xs font-bold tracking-label text-muted uppercase';
+const facts = [
+  { label: EVENT_PAGE.when, icon: FACT_ICONS.when, value: longDate(event.date) },
+  { label: EVENT_PAGE.time, icon: FACT_ICONS.time, value: time },
+  { label: EVENT_PAGE.where, icon: event.place.kind === 'online' ? FACT_ICONS.online : FACT_ICONS.where, value: where },
+  ...(event.dressCode ? [{ label: EVENT_PAGE.dressCode, icon: FACT_ICONS.dress, value: event.dressCode }] : []),
+  ...(event.speakers.length > 0
+    ? [{ label: EVENT_PAGE.speakerCount, icon: FACT_ICONS.speakers, value: EVENT_PAGE.speakerTotal(event.speakers.length) }]
+    : []),
+];
+const watch =
+  event.streamUrl !== null
+    ? { href: event.streamUrl, title: EVENT_PAGE.watchLive, note: EVENT_PAGE.watchLiveNote }
+    : event.place.kind === 'online' && event.place.meetingUrl
+      ? { href: event.place.meetingUrl, title: `Join on ${PLATFORM_NAMES[event.place.platform ?? 'other']}`, note: null }
+      : null;
 ---
 
-<section aria-labelledby="at-a-glance" class="grid gap-4 rounded-(--radius-ticket) border-2 border-line bg-raised p-5">
-  <div class="flex items-center justify-between gap-3">
-    <h2 id="at-a-glance" class="font-display text-lg font-extrabold">{EVENT_PAGE.atAGlance}</h2>
-    <p class="font-display font-bold text-yellow">{away}</p>
-  </div>
-  <dl class="grid gap-3">
-    <div class={fact}>
-      <dt class={label}>{EVENT_PAGE.when}</dt>
-      <dd>{weekdayName(event.date)}, {fullDate(event.date)} · {time}</dd>
-    </div>
-    <div class={fact}>
-      <dt class={label}>{EVENT_PAGE.where}</dt>
-      <dd>{where}</dd>
-    </div>
+<section
+  aria-labelledby="at-a-glance"
+  class:list={['overflow-hidden rounded-(--radius-ticket) border-2 border-line-quiet bg-raised', className]}
+>
+  <h2 id="at-a-glance" class="sr-only">{EVENT_PAGE.atAGlance}</h2>
+  <p class="flex items-center gap-2 bg-chip/50 px-5 py-3 font-display font-bold text-(--event-on-dark)">
+    <span class="size-2 rounded-full bg-current" aria-hidden="true"></span>
+    {away}
+  </p>
+  <dl class="divide-y divide-line-quiet">
     {
-      event.dressCode && (
-        <div class={fact}>
-          <dt class={label}>{EVENT_PAGE.dressCode}</dt>
-          <dd>{event.dressCode}</dd>
+      facts.map((fact) => (
+        <div class="grid grid-cols-[1.25rem_5.5rem_minmax(0,1fr)] items-center gap-x-3 px-5 py-3.5">
+          <Icon name={fact.icon} class="size-5 text-muted" />
+          <dt class="font-display text-xs font-bold tracking-label text-muted uppercase">{fact.label}</dt>
+          <dd class="font-display text-lg leading-snug font-bold">{fact.value}</dd>
         </div>
-      )
+      ))
     }
   </dl>
   {
-    event.streamUrl && (
-      <a href={event.streamUrl} {...linkTarget(event.streamUrl)} class="font-display font-bold text-yellow underline underline-offset-4">
-        {EVENT_PAGE.watchLive}
+    watch && (
+      <a
+        href={watch.href}
+        {...linkTarget(watch.href)}
+        class="group flex items-center gap-3 border-t border-line-quiet px-5 py-3.5 transition-colors duration-(--dur-fast) hover:bg-chip/40"
+      >
+        <span class="size-2 shrink-0 rounded-full bg-pink" aria-hidden="true" />
+        <span class="grid flex-1">
+          <span class="font-display text-lg font-bold text-pink">{watch.title}</span>
+          {watch.note && <span class="text-sm text-text-2">{watch.note}</span>}
+        </span>
+        <Icon
+          name={FACT_ICONS.external}
+          class="size-4.5 text-pink transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+        />
       </a>
     )
   }

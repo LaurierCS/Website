@@ -3,16 +3,19 @@
  * One coming-up event as the booth prints it: its ticket (`TicketFace`), and around it what the booth needs. When
  * the section comes into view the booth feeds it out of the slot and drops it onto the pile, turning slightly
  * crooked as it lands. The next event gets a "Next up" stamp instead of a tag: ink only and see-through, like the
- * admin's stamps, pressed on over whatever is under it.
+ * admin's stamps, pressed on over whatever is under it. Its picture grows into the event's poster when it's opened.
+ * The booth also reprints any other event's ticket on top of the pile when its calendar day is clicked: a past one on
+ * a grey used stub, a later one in its colour.
  */
 import type { ClubEvent } from '../../lib/club-events';
+import { posterTransition } from '../../lib/transitions';
 import { ACCENT_STAMP, TICKET_TILTS, type TicketAccent } from './event-accents';
 import TicketFace from './TicketFace.astro';
 
 type Props = {
   event: ClubEvent;
   accent: TicketAccent;
-  status: 'next' | 'upcoming';
+  status: 'next' | 'upcoming' | 'past';
   order: number;
 };
 
@@ -31,7 +34,7 @@ const tilt = TICKET_TILTS[order % TICKET_TILTS.length];
   id={`event-${event.id}`}
   data-event={event.id}
   data-tilt={tilt}
-  style={{ '--tilt': `${tilt}deg` }}
+  style={{ '--tilt': `${tilt}deg`, '--poster-transition': posterTransition(event.slug) }}
   class="relative scroll-mt-24 opacity-0 group-data-ready:opacity-100 data-linked:z-10 motion-reduce:rotate-(--tilt) noscript:rotate-(--tilt) noscript:opacity-100"
 >
   {/*

@@ -1,0 +1,40 @@
+---
+/**
+ * Photos at the bottom of the page (`photoSection`): once the event has happened and has photos chosen for its
+ * page, "Photos from the night" with its own; otherwise "How the last one went", with the earlier event's and a
+ * link to its page; otherwise nothing. The first three preview; "See all N photos" opens the event's photos page.
+ * Clicking a photo opens it bigger.
+ */
+import { EVENT_PAGE } from '../../content/event-page';
+import { fullDate, type IsoDate } from '../../lib/dates';
+import { photoSection, type EventPage } from '../../lib/event-page';
+import PhotoGrid from './PhotoGrid.astro';
+
+type Props = { event: EventPage; today: IsoDate; class?: string };
+
+const { event, today, class: className } = Astro.props;
+const section = photoSection(event, today);
+const link = 'font-display font-bold text-pink underline underline-offset-4 hover:text-white';
+---
+
+{/* One column the section's own width (`grid-cols-1`), so the photos scroll inside it on a phone. */}
+{
+  section && (
+    <section aria-labelledby="event-photos" class:list={['grid grid-cols-1 gap-4', className]}>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="event-photos" class="font-display text-3xl font-extrabold">
+          {section.kind === 'this' ? EVENT_PAGE.photosFromTheNight : EVENT_PAGE.lastTime}
+        </h2>
+        {section.kind === 'last' && (
+          <a href={`/events/${section.slug}`} class={link}>
+            {EVENT_PAGE.lastTimeLink(section.title, fullDate(section.date))}
+          </a>
+        )}
+      </div>
+      <PhotoGrid photos={section.preview} layout="preview" />
+      <a href={`/events/${section.slug}/photos`} class:list={[link, 'w-fit']}>
+        {EVENT_PAGE.seeAllPhotos(section.count)}
+      </a>
+    </section>
+  )
+}

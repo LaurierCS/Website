@@ -1,100 +1,162 @@
 ---
 /**
- * An event's own page, laid out plainly: the poster (or a card in the event's colour when it has none) and the
- * facts on the left, and the kind, title, partners, description and the event's lists on the right. On a phone
- * they stack: poster, title, facts, then the rest. Each part is in the page once; on a phone the two columns step
- * aside (`contents`) and `order` puts the parts in that sequence. The event's two colours are set once here, as
- * `--event-primary` and `--event-secondary`, for everything inside to use.
+ * An event's own page, "the poster up front": on a computer, the poster, the calendar and share buttons under it,
+ * and the facts stay in view on the left while the right column scrolls through the kind, the title, who it's
+ * with, the description and the event's sections. On a phone it is one column, in the order a student reads it:
+ * poster, title, facts, description, buttons, then the rest. Each part is in the page once: on a phone the two
+ * columns step aside (`contents`) and `order` sets the sequence.
+ *
+ * The event's colours are set here once, as CSS variables, for everything inside: `--event-primary` (the poster
+ * frame and the calendar button, with a darker `--event-primary-edge` under it), `--event-secondary` (the pills)
+ * and `--event-on-dark` (accents on the dark page).
  */
-import { CATEGORY_NAMES, EVENT_PAGE, HIGHLIGHT_NAMES } from '../../content/event-page';
-import { fullDate, type IsoDate } from '../../lib/dates';
+import { CATEGORY_NAMES, EVENT_PAGE, HIGHLIGHT_NAMES, PLATFORM_NAMES } from '../../content/event-page';
+import type { IsoDate } from '../../lib/dates';
 import type { EventPage } from '../../lib/event-page';
+import Icon from '../ui/Icon.astro';
+import EventActions from './EventActions.astro';
 import EventAtAGlance from './EventAtAGlance.astro';
-import EventSections from './EventSections.astro';
+import EventGettingThere from './EventGettingThere.astro';
+import EventJoin from './EventJoin.astro';
+import { FACT_ICONS, HIGHLIGHT_ICONS } from './event-looks';
+import EventPhotos from './EventPhotos.astro';
+import EventPoster from './EventPoster.astro';
+import EventResources from './EventResources.astro';
+import EventSpeakers from './EventSpeakers.astro';
+import EventTopics from './EventTopics.astro';
 
 type Props = { event: EventPage; today: IsoDate };
 
 const { event, today } = Astro.props;
-const { primary, secondary } = event.palette;
+const { primary, secondary, onDark } = event.palette;
 const TEXT = { dark: 'text-ink', light: 'text-white' } as const;
-const pills = [CATEGORY_NAMES[event.category], ...event.highlights.map((highlight) => HIGHLIGHT_NAMES[highlight])];
+// The pills after the kind: how it's run (online, streamed) and what to expect.
+const pills = [
+  ...(event.place.kind === 'online' ? [{ label: `Online · ${PLATFORM_NAMES[event.place.platform ?? 'other']}`, icon: FACT_ICONS.online }] : []),
+  ...(event.streamUrl ? [{ label: EVENT_PAGE.streamed, icon: FACT_ICONS.stream }] : []),
+  ...event.highlights.map((highlight) => ({ label: HIGHLIGHT_NAMES[highlight], icon: HIGHLIGHT_ICONS[highlight] })),
+];
+const chip = 'flex items-center gap-2 rounded-full border-2 border-line-quiet bg-raised py-1 pr-3.5 pl-1.5 font-display text-sm font-bold';
+const label = 'font-display text-xs font-bold tracking-label text-muted uppercase';
 ---
 
-<article
-  class="mx-auto flex max-w-(--max) flex-col gap-6 px-4 py-10 nav:grid nav:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] nav:items-start nav:gap-12 nav:px-16 nav:py-16"
-  style={{ '--event-primary': primary.colour, '--event-secondary': secondary.colour }}
+<div
+  class="mx-auto max-w-(--max) px-4 pt-6 pb-16 nav:px-16 nav:pt-8 nav:pb-24"
+  style={{
+    '--event-primary': primary.colour,
+    '--event-primary-edge': 'color-mix(in oklab, var(--event-primary) 55%, black)',
+    '--event-secondary': secondary.colour,
+    '--event-on-dark': onDark,
+  }}
 >
-  <div class="contents nav:sticky nav:top-24 nav:grid nav:gap-5">
-    {
-      event.posterUrl ? (
-        <img
-          src={event.posterUrl}
-          alt={`Poster for ${event.title}`}
-          class="order-1 w-full rounded-(--radius-ticket) border-4 border-(--event-primary) object-cover"
-        />
-      ) : (
-        <div class:list={['order-1 grid aspect-4/5 content-end gap-1 rounded-(--radius-ticket) bg-(--event-primary) p-6', TEXT[primary.text]]}>
-          <p class="font-display text-sm font-bold uppercase">{fullDate(event.date)}</p>
-          <p class="font-display text-3xl leading-tight font-extrabold">{event.title}</p>
-          {event.place.kind === 'in_person' && event.place.label && <p class="font-display font-bold">{event.place.label}</p>}
-        </div>
-      )
-    }
-    <div class="order-3">
-      <EventAtAGlance event={event} today={today} />
-    </div>
-  </div>
+  <a
+    href="/#events"
+    class="group inline-flex min-h-11 items-center gap-2 font-display text-lg font-bold text-text-2 hover:text-white"
+  >
+    <Icon
+      name={FACT_ICONS.back}
+      class="size-5 transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:-translate-x-1 motion-reduce:transition-none"
+    />
+    {EVENT_PAGE.back}
+  </a>
 
-  <div class="contents nav:grid nav:gap-6">
-    <header class="order-2 grid gap-3">
-      <ul class="flex flex-wrap gap-2" aria-label="About this event">
+  <article class="mt-5 flex flex-col gap-7 nav:mt-8 nav:grid nav:grid-cols-[minmax(0,25rem)_minmax(0,1fr)] nav:items-start nav:gap-14">
+    {/*
+      On a computer the left column stays in view as the page scrolls. When it's taller than the screen it scrolls
+      up with the page until its bottom shows, then stays (`scripts/event-side.ts` sets how far up it sticks). The
+      `order` classes only sequence a phone's single column.
+    */}
+    <event-side class="contents nav:sticky nav:top-20 nav:flex nav:flex-col nav:gap-6">
+      <EventPoster event={event} class="order-1 mx-auto w-full max-w-72 nav:order-none nav:max-w-none" />
+      <EventActions event={event} class="order-5 nav:order-none" />
+      <EventAtAGlance event={event} today={today} class="order-3 nav:order-none" />
+    </event-side>
+
+    <div class="contents nav:flex nav:flex-col nav:gap-10">
+      <header class="order-2 grid gap-4">
+        <ul class="flex flex-wrap gap-2" aria-label="About this event">
+          <li
+            class:list={[
+              'rounded-md bg-(--event-secondary) px-2.5 py-1 font-display text-xs font-extrabold tracking-label uppercase',
+              TEXT[secondary.text],
+            ]}
+          >
+            {CATEGORY_NAMES[event.category]}
+          </li>
+          {
+            pills.map((pill) => (
+              <li class="flex items-center gap-1.5 rounded-md bg-raised px-2.5 py-1 font-display text-xs font-extrabold tracking-label text-(--event-on-dark) uppercase">
+                <Icon name={pill.icon} class="size-3.5" />
+                {pill.label}
+              </li>
+            ))
+          }
+        </ul>
+        <h1 class="text-5xl leading-none font-extrabold text-balance nav:text-7xl">{event.title}</h1>
         {
-          pills.map((pill, index) => (
-            <li
-              class:list={[
-                'rounded-md px-2.5 py-1 font-display text-xs font-extrabold tracking-label uppercase',
-                index % 2 === 0 ? ['bg-(--event-secondary)', TEXT[secondary.text]] : ['bg-(--event-primary)', TEXT[primary.text]],
-              ]}
-            >
-              {pill}
-            </li>
-          ))
+          event.partners.length > 0 && (
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p class={label}>{EVENT_PAGE.partners}</p>
+              <ul class="flex flex-wrap gap-2">
+                {event.partners.map((partner) => (
+                  <li class={chip}>
+                    {partner.logoUrl ? (
+                      <img src={partner.logoUrl} alt="" class="size-7 rounded-full bg-white object-contain p-0.5" />
+                    ) : (
+                      <span
+                        class="grid size-7 place-items-center rounded-full font-display text-sm font-extrabold text-ink"
+                        style={{ backgroundColor: partner.colour }}
+                        aria-hidden="true"
+                      >
+                        {partner.name.charAt(0)}
+                      </span>
+                    )}
+                    {partner.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
         }
-      </ul>
-      <h1 class="text-4xl font-extrabold text-balance nav:text-5xl">{event.title}</h1>
+        {
+          event.speakersFrom.length > 0 && (
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <p class={label}>{EVENT_PAGE.speakersFrom}</p>
+              <ul class="flex flex-wrap gap-2">
+                {event.speakersFrom.map((company) => (
+                  <li class:list={[chip, 'pl-3']}>
+                    <span class="size-2.5 rounded-full" style={{ backgroundColor: company.colour }} aria-hidden="true" />
+                    {company.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </header>
+
+      {/* Safe to insert: markdown-it escapes any HTML typed in the admin and allows only the description's formats. */}
       {
-        event.partners.length > 0 && (
-          <div class="flex flex-wrap items-center gap-2">
-            <p class="font-display text-xs font-bold tracking-label text-muted uppercase">{EVENT_PAGE.partners}</p>
-            <ul class="flex flex-wrap gap-2">
-              {event.partners.map((partner) => (
-                <li class="flex items-center gap-2 rounded-full bg-raised py-1 pr-3 pl-1.5 font-display text-sm font-bold">
-                  {partner.logoUrl ? (
-                    <img src={partner.logoUrl} alt="" class="size-6 rounded-full bg-white object-contain" />
-                  ) : (
-                    <span class="size-3 rounded-full" style={{ backgroundColor: partner.colour }} />
-                  )}
-                  {partner.name}
-                </li>
-              ))}
-            </ul>
-          </div>
+        event.descriptionHtml && (
+          <div
+            class="order-4 grid max-w-prose gap-3 text-lg text-text-2 [&_a]:text-(--event-on-dark) [&_a]:underline [&_strong]:text-white [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1 [&_ul]:pl-5"
+            set:html={event.descriptionHtml}
+          />
         )
       }
-    </header>
 
-    {/* Safe to insert: markdown-it escapes any HTML typed in the admin and allows only the description's formats. */}
-    {
-      event.descriptionHtml && (
-        <div
-          class="order-4 grid max-w-prose gap-3 text-text-2 [&_a]:text-yellow [&_a]:underline [&_strong]:text-white [&_ul]:grid [&_ul]:list-disc [&_ul]:gap-1 [&_ul]:pl-5"
-          set:html={event.descriptionHtml}
-        />
-      )
-    }
-
-    <div class="order-5 grid gap-6">
-      <EventSections event={event} />
+      <div class="order-6 flex flex-col gap-10">
+        <EventJoin event={event} />
+        <EventSpeakers event={event} />
+        <EventGettingThere event={event} />
+        <EventTopics event={event} />
+        <EventResources event={event} />
+        <EventPhotos event={event} today={today} />
+      </div>
     </div>
-  </div>
-</article>
+  </article>
+</div>
+
+<script>
+  import '../../scripts/event-side';
+</script>

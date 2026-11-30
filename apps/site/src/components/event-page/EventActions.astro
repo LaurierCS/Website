@@ -1,0 +1,45 @@
+---
+/**
+ * The two things to do with an event: add it to a calendar (a key in the event's main colour, pressed onto a darker
+ * edge of the same colour) and share it (the phone's share sheet, or the link copied where there is none;
+ * `scripts/event-share.ts`).
+ */
+import { EVENT_PAGE } from '../../content/event-page';
+import type { EventPage } from '../../lib/event-page';
+import Icon from '../ui/Icon.astro';
+import { FACT_ICONS } from './event-looks';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+const TEXT = { dark: 'text-ink', light: 'text-white' } as const;
+---
+
+<event-share class:list={['relative flex items-center gap-3', className]} data-title={event.title} data-copied-text={EVENT_PAGE.linkCopied}>
+  <a
+    href={`/events/${event.slug}/calendar.ics`}
+    download={`${event.slug}.ics`}
+    class:list={[
+      'inline-flex min-h-13 flex-1 items-center justify-center gap-2.5 rounded-full bg-(--event-primary) px-6 font-display text-lg font-extrabold shadow-key shadow-(color:--event-primary-edge) transition-[translate,box-shadow] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-key-lifted active:translate-y-1 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+      TEXT[event.palette.primary.text],
+    ]}
+  >
+    <Icon name={FACT_ICONS.calendar} class="size-5" />
+    {EVENT_PAGE.addToCalendar}
+  </a>
+  <button
+    type="button"
+    data-share
+    aria-label={EVENT_PAGE.share}
+    title={EVENT_PAGE.share}
+    class="grid size-13 shrink-0 place-items-center rounded-full border-2 border-line text-white transition-[scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:bg-raised active:scale-95"
+  >
+    <Icon name={FACT_ICONS.share} class="size-5" />
+  </button>
+  {/* Empty until the link is copied; then a note under the Share button. */}
+  <p data-share-status role="status" class="absolute -bottom-7 right-0 font-display text-sm font-bold text-yellow"></p>
+</event-share>
+
+<script>
+  import '../../scripts/event-share';
+</script>

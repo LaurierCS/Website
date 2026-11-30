@@ -12,6 +12,7 @@ const URLS: EventPageUrls = {
   document: (path) => publicUrl(BUCKETS.events, path),
   headshot: (path) => publicUrl(BUCKETS.guests, path),
   logo: (path) => publicUrl(BUCKETS.logos, path),
+  photo: (path) => publicUrl(BUCKETS.photos, path),
 };
 
 /**
