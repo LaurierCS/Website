@@ -11,6 +11,9 @@ export * from './data/event-photos';
 export * from './data/event-hosts';
 export * from './data/event-documents';
 export * from './data/event-related';
+export * from './data/buildings';
+export * from './data/event-topics';
+export * from './data/event-partners';
 
 // CSV import/export
 export * from './csv/csv';
