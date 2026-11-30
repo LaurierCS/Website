@@ -1,0 +1,28 @@
+---
+/**
+ * What an event's address shows when there's no event to show: no event with that link name, or the events
+ * couldn't be loaded. They look different on purpose, so a failure is never mistaken for a missing event.
+ */
+import { Image } from 'astro:assets';
+import { MASCOT_FACES } from '../../assets/brand';
+import { EVENT_PAGE } from '../../content/event-page';
+import ButtonLink from '../ui/ButtonLink.astro';
+
+type Props = { state: 'not-found' | 'failed' };
+
+const { state } = Astro.props;
+const copy = state === 'failed' ? EVENT_PAGE.failed : EVENT_PAGE.notFound;
+---
+
+<section
+  role={state === 'failed' ? 'alert' : undefined}
+  class:list={[
+    'mx-auto my-16 flex max-w-xl flex-col items-start gap-4 rounded-(--radius-ticket) p-8',
+    state === 'failed' ? 'border-2 border-dashed border-pink' : 'border-2 border-line bg-raised',
+  ]}
+>
+  <Image src={state === 'failed' ? MASCOT_FACES.doug : MASCOT_FACES.krill} alt="" width={64} densities={[1, 2]} class="h-auto w-16" />
+  <h1 class="text-3xl font-extrabold">{copy.title}</h1>
+  <p class="text-text-2">{copy.body}</p>
+  <ButtonLink href="/#events" variant="quiet">{EVENT_PAGE.backHome}</ButtonLink>
+</section>

@@ -1,0 +1,59 @@
+---
+/**
+ * The event's facts in one card: how far away it is, the day and time, where it is (or how to join online), the
+ * dress code, and the live stream when there is one.
+ */
+import { EVENT_PAGE, PLATFORM_NAMES } from '../../content/event-page';
+import { fullDate, posterTime, weekdayName, type IsoDate } from '../../lib/dates';
+import { countdown, type EventPage } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
+
+type Props = { event: EventPage; today: IsoDate };
+
+const { event, today } = Astro.props;
+const left = countdown(event.date, today);
+const away = left.kind === 'past' ? EVENT_PAGE.past : left.kind === 'today' ? EVENT_PAGE.today : EVENT_PAGE.inDays(left.days);
+const time = event.startTime
+  ? [event.startTime, event.endTime].filter((part) => part !== null).map(posterTime).join(' – ')
+  : EVENT_PAGE.timeTba;
+const where =
+  event.place.kind === 'online'
+    ? PLATFORM_NAMES[event.place.platform ?? 'other']
+    : event.place.building && event.place.room
+      ? `${event.place.building}, room ${event.place.room}`
+      : (event.place.label ?? EVENT_PAGE.locationTba);
+const fact = 'grid gap-0.5';
+const label = 'font-display text-xs font-bold tracking-label text-muted uppercase';
+---
+
+<section aria-labelledby="at-a-glance" class="grid gap-4 rounded-(--radius-ticket) border-2 border-line bg-raised p-5">
+  <div class="flex items-center justify-between gap-3">
+    <h2 id="at-a-glance" class="font-display text-lg font-extrabold">{EVENT_PAGE.atAGlance}</h2>
+    <p class="font-display font-bold text-yellow">{away}</p>
+  </div>
+  <dl class="grid gap-3">
+    <div class={fact}>
+      <dt class={label}>{EVENT_PAGE.when}</dt>
+      <dd>{weekdayName(event.date)}, {fullDate(event.date)} · {time}</dd>
+    </div>
+    <div class={fact}>
+      <dt class={label}>{EVENT_PAGE.where}</dt>
+      <dd>{where}</dd>
+    </div>
+    {
+      event.dressCode && (
+        <div class={fact}>
+          <dt class={label}>{EVENT_PAGE.dressCode}</dt>
+          <dd>{event.dressCode}</dd>
+        </div>
+      )
+    }
+  </dl>
+  {
+    event.streamUrl && (
+      <a href={event.streamUrl} {...linkTarget(event.streamUrl)} class="font-display font-bold text-yellow underline underline-offset-4">
+        {EVENT_PAGE.watchLive}
+      </a>
+    )
+  }
+</section>
