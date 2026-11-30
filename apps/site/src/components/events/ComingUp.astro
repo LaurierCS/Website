@@ -5,7 +5,9 @@
  * it comes into view the event days light up with their mascots' stickers, the booth prints the tickets onto the
  * floor, and the next one gets stamped "Next up". Pointing at a ticket lifts its day, and pointing at a day lifts
  * its ticket (`scripts/coming-up.ts`). With nothing coming up, the booth makes way for a note on where to hear
- * about the next one. In the calendar's bottom corner, "All events" opens every ticket, past ones included.
+ * about the next one. Clicking another event's day (a past one, or one later than the pile reaches) has the booth
+ * reprint its ticket on top of the pile while the three fade back; "Back to what's next" takes it in again. In the
+ * calendar's bottom corner, "All events" opens every ticket, past ones included.
  */
 import { Image } from 'astro:assets';
 import { BOOTH_OWL, MASCOT_FACES } from '../../assets/brand';
@@ -26,6 +28,8 @@ type Props = { events: readonly ClubEvent[]; upcoming: readonly ClubEvent[]; tod
 
 const { events, upcoming, today } = Astro.props;
 const tickets = upcoming.slice(0, SHOWN_TICKETS);
+const marks = dayMarks(events, tickets, today);
+const reprints = [...marks.values()].flatMap((mark) => (mark.kind === 'reprint' ? [mark] : []));
 const instagram = socialLink('instagram');
 ---
 
@@ -52,13 +56,27 @@ const instagram = socialLink('instagram');
     <div
       class="grid items-start gap-6 nav:grid-cols-[minmax(var(--calendar-min-width),var(--calendar-width))_minmax(0,1fr)] nav:gap-12"
     >
-      <MonthCalendar months={calendarMonths(today, upcoming)} today={today} marks={dayMarks(events, tickets, today)}>
+      <MonthCalendar months={calendarMonths(today, upcoming)} today={today} marks={marks}>
         {events.length > 0 && <TicketArchive slot="corner" events={events} today={today} />}
       </MonthCalendar>
 
       {
         tickets.length > 0 ? (
-          <div class="flex flex-col">
+          <div data-booth-area class="relative flex scroll-mt-24 flex-col">
+            {/*
+              Shown while a reprinted ticket is out. On a phone it sits above the booth; on a computer it floats
+              in the empty space above it, so the booth stays level with the calendar.
+            */}
+            <button
+              type="button"
+              data-reprint-back
+              class="mb-3 hidden min-h-9 items-center gap-2 self-start rounded-full border-2 border-line bg-raised px-3.5 font-display text-sm font-bold text-white transition-[translate,scale,border-color] duration-(--dur-fast) ease-(--ease-spring) group-data-reprinting:inline-flex hover:-translate-y-0.5 hover:border-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:scale-95 motion-reduce:transition-none motion-reduce:hover:translate-y-0 nav:absolute nav:bottom-full nav:left-0 nav:mb-3"
+            >
+              <svg class="size-4 text-yellow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </svg>
+              Back to what's next
+            </button>
             <div class="group/booth relative z-10" aria-hidden="true">
               {/*
                 At the booth's left end, facing the slot, drawn before the booth's front so the front hides
@@ -82,7 +100,8 @@ const instagram = socialLink('instagram');
               </div>
               <div data-booth class="relative rounded-2xl border-2 border-line-quiet bg-raised px-5 pt-3 pb-4">
                 <p class="font-display text-xs font-extrabold tracking-label text-yellow uppercase">
-                  LCS ticket booth · now printing
+                  LCS ticket booth · now <span class="group-data-reprinting:hidden">printing</span>
+                  <span class="hidden group-data-reprinting:inline">reprinting</span>
                 </p>
                 {/* The slot glows while a ticket is coming out of it. */}
                 <span
@@ -99,8 +118,9 @@ const instagram = socialLink('instagram');
               class="relative @container -mt-3 flex flex-col gap-3 px-1.5 pt-6 [clip-path:inset(0_-3rem_-3rem_-3rem)] nav:gap-4"
               aria-label="Next events"
             >
+              {/* The three fade back while a reprinted ticket sits on top of them. */}
               {tickets.map((event, order) => (
-                <li>
+                <li class="transition-opacity duration-(--dur-base) group-data-reprinting:opacity-50 motion-reduce:transition-none">
                   <EventTicket
                     event={event}
                     accent={TICKET_ACCENTS[order % TICKET_ACCENTS.length]}
@@ -110,6 +130,14 @@ const instagram = socialLink('instagram');
                 </li>
               ))}
             </ol>
+            {/* The tickets the booth can reprint, one per other event day, copied onto the pile when asked for. */}
+            {reprints.map(({ event, status, accent }) => (
+              <template data-reprint={event.id}>
+                <li>
+                  <EventTicket event={event} accent={accent} status={status} order={0} />
+                </li>
+              </template>
+            ))}
           </div>
         ) : (
           <div class="flex items-center gap-4 rounded-(--radius-ticket) border-2 border-dashed border-line p-6">

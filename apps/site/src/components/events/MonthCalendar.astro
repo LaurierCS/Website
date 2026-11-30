@@ -2,10 +2,11 @@
 /**
  * The coming-up calendar: one month at a time, with arrows to step through the months that have events. Today is
  * outlined, days gone by are faded, and when the section comes into view each event day lights up in its ticket's
- * colour and gets its mascot's sticker slapped on; clicking one jumps to its ticket. Past events keep a small
- * dot. Without JavaScript only the first month shows, and the arrows stay invisible (they still take their space,
- * so the header never changes height). The key along the bottom has room at its right end for one more thing, the
- * `corner` slot.
+ * colour and gets its mascot's sticker slapped on; clicking one jumps to its ticket. Other event days (past ones,
+ * and later ones beyond the pile) keep a small dot, and clicking one has the booth reprint its ticket on top of the
+ * pile; the picked day gets a yellow outline (`scripts/coming-up.ts`). Without JavaScript only the first month
+ * shows, and the arrows stay invisible (they still take their space, so the header never changes height). The key
+ * along the bottom has room at its right end for one more thing, the `corner` slot.
  */
 import { Image } from 'astro:assets';
 import { MASCOT_FACES } from '../../assets/brand';
@@ -109,17 +110,34 @@ const cell = 'relative grid h-9 place-items-center rounded-xl font-display text-
                       </td>
                     );
                   }
+                  if (mark?.kind === 'reprint') {
+                    const past = mark.status === 'past';
+                    return (
+                      <td>
+                        <button
+                          type="button"
+                          data-reprint-day={mark.event.id}
+                          aria-pressed="false"
+                          aria-label={`${day}: ${mark.event.title} (${past ? 'past' : 'later'} event), print its ticket`}
+                          class:list={[
+                            cell,
+                            ring,
+                            past ? 'text-muted' : 'text-white',
+                            'w-full bg-window transition-[translate,scale,color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:scale-90 aria-pressed:text-white aria-pressed:ring-2 aria-pressed:ring-yellow motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+                          ]}
+                        >
+                          {day}
+                          <span
+                            class:list={['absolute bottom-1 size-1 rounded-full nav:bottom-1.5', past ? 'bg-muted' : 'bg-white']}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </td>
+                    );
+                  }
                   return (
                     <td>
-                      <span class:list={[cell, ring, date < today ? 'text-muted' : 'text-white', mark && 'bg-window']}>
-                        {day}
-                        {mark && (
-                          <>
-                            <span class="absolute bottom-1 size-1 rounded-full bg-muted nav:bottom-1.5" aria-hidden="true" />
-                            <span class="sr-only">{`: ${mark.title} (past event)`}</span>
-                          </>
-                        )}
-                      </span>
+                      <span class:list={[cell, ring, date < today ? 'text-muted' : 'text-white']}>{day}</span>
                     </td>
                   );
                 })}
@@ -142,7 +160,7 @@ const cell = 'relative grid h-9 place-items-center rounded-xl font-display text-
         </span>
         Event
       </li>
-      <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-window" />Past event</li>
+      <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-window" />Other event</li>
     </ul>
     <slot name="corner" />
   </div>

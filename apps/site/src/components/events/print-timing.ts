@@ -25,3 +25,11 @@ export const DROP_S = 0.55;
 export const OWL_WALK_S = 1.1;
 export const OWL_WADDLE_S = 0.14;
 export const OWL_LEAN_DEG = 18;
+
+/**
+ * Reprinting a ticket from a calendar day: one short feed out of the slot (or back into it), in fewer jerks, with
+ * no walk and no stamp; and how long the pile takes to slide down or back up to make room.
+ */
+export const REPRINT_S = 0.4;
+export const REPRINT_STEPS = 6;
+export const PILE_SHIFT_S = 0.3;
