@@ -32,7 +32,7 @@ const GOOD_ROW = {
   dress_code: null,
   primary_colour: null,
   secondary_colour: null,
-  event_photos: [] as const,
+  poster_path: null,
 };
 
 const EVENT: Event = sampleEvent({
@@ -94,15 +94,6 @@ function eventsTable(overrides: Record<string, unknown> = {}) {
   };
 }
 
-function photosTable(overrides: Record<string, unknown> = {}) {
-  return {
-    insert: vi.fn().mockResolvedValue({ error: null }),
-    update: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ error: null }) })),
-    delete: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ error: null }) })),
-    ...overrides,
-  };
-}
-
 beforeEach(() => {
   vi.mocked(uploadImage).mockResolvedValue(NEW_PATH);
 });
@@ -156,6 +147,13 @@ describe('listEvents', () => {
         primaryColour: '#b1e0ff',
       },
     ]);
+  });
+
+  it("shows the event's poster as its cover photo", async () => {
+    const order = vi.fn().mockResolvedValue({ data: [{ ...GOOD_ROW, poster_path: OLD_PATH }], error: null });
+    installV2Supabase({ events: { select: vi.fn(() => ({ order })) } });
+
+    expect(await listEvents()).toEqual([{ ...EVENT, coverPath: OLD_PATH, pictureUrl: OLD_PICTURE }]);
   });
 
   it('leaves out a row with a highlight the admin does not know', async () => {
@@ -223,7 +221,7 @@ describe('getEvent', () => {
 describe('createEvent', () => {
   it('saves the fields as v2 columns, with no picture', async () => {
     const insert = vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) }));
-    installV2Supabase({ events: { insert }, event_photos: photosTable() });
+    installV2Supabase({ events: { insert } });
 
     await createEvent(FIELDS, KEEP);
 
@@ -257,15 +255,14 @@ describe('createEvent', () => {
     await expect(failure).rejects.toMatchObject({ field: 'slug', message: expect.stringContaining('already used') });
   });
 
-  it('saves the event, then uploads a cover photo under its id', async () => {
-    const insert = vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) }));
-    const photoInsert = vi.fn().mockResolvedValue({ error: null });
-    installV2Supabase({ events: { insert }, event_photos: { insert: photoInsert } });
+  it("saves the event, then uploads a cover photo under its id and saves it as the event's poster", async () => {
+    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
+    installV2Supabase({ events: eventsTable({ update }) });
 
     await createEvent(FIELDS, REPLACE);
 
     expect(uploadImage).toHaveBeenCalledWith(BUCKETS.events, NEW_IMAGE, `${EVENT.id}/photos`);
-    expect(photoInsert).toHaveBeenCalledWith({ event_id: EVENT.id, path: NEW_PATH, is_cover: true, sort_order: 0 });
+    expect(update).toHaveBeenCalledWith({ poster_path: NEW_PATH });
   });
 
   it.each([
@@ -280,8 +277,10 @@ describe('createEvent', () => {
   it('rolls the event back when the cover photo cannot be saved', async () => {
     const eventDelete = vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ error: null }) }));
     installV2Supabase({
-      events: { insert: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })), delete: eventDelete },
-      event_photos: { insert: vi.fn().mockResolvedValue({ error: { message: 'nope' } }) },
+      events: eventsTable({
+        update: vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(FAILED) })) })),
+        delete: eventDelete,
+      }),
     });
 
     await expect(createEvent(FIELDS, REPLACE)).rejects.toThrow("The picture couldn't be saved.");
@@ -291,7 +290,7 @@ describe('createEvent', () => {
 });
 
 describe('updateEvent', () => {
-  const withPicture: Event = { ...EVENT, coverPath: OLD_PATH, coverPhotoId: '9a0b1c2d-3e4f-5678-9abc-def012345678', pictureUrl: OLD_PICTURE };
+  const withPicture: Event = { ...EVENT, coverPath: OLD_PATH, pictureUrl: OLD_PICTURE };
 
   it('sends only the changed fields and leaves the picture alone', async () => {
     const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
@@ -318,24 +317,33 @@ describe('updateEvent', () => {
     expect(update).toHaveBeenCalledWith({ format: 'online', building_code: null, room: null, meeting_url: 'https://zoom.us/j/123' });
   });
 
-  it('replaces the cover photo and deletes the old file', async () => {
-    const photoUpdate = vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ error: null }) }));
-    installV2Supabase({ events: eventsTable(), event_photos: { update: photoUpdate } });
+  it("replaces the cover photo on the event's poster and deletes the old file", async () => {
+    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
+    installV2Supabase({ events: eventsTable({ update }) });
 
     await updateEvent(withPicture, {}, REPLACE);
 
     expect(uploadImage).toHaveBeenCalledWith(BUCKETS.events, NEW_IMAGE, `${EVENT.id}/photos`);
-    expect(photoUpdate).toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({ poster_path: NEW_PATH });
     expect(removeImage).toHaveBeenCalledWith(BUCKETS.events, OLD_PATH);
   });
 
-  it('removes the cover photo row and deletes the file', async () => {
-    const photoDelete = vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ error: null }) }));
-    installV2Supabase({ events: eventsTable(), event_photos: { delete: photoDelete } });
+  it('keeps the old file, and deletes the new upload, when the poster cannot be saved', async () => {
+    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(NOTHING_SAVED) })) }));
+    installV2Supabase({ events: eventsTable({ update }) });
+
+    await expect(updateEvent(withPicture, {}, REPLACE)).rejects.toThrow("The picture couldn't be saved.");
+    expect(removeImage).toHaveBeenCalledWith(BUCKETS.events, NEW_PATH);
+    expect(removeImage).not.toHaveBeenCalledWith(BUCKETS.events, OLD_PATH);
+  });
+
+  it("clears the event's poster and deletes the file", async () => {
+    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
+    installV2Supabase({ events: eventsTable({ update }) });
 
     await updateEvent(withPicture, {}, REMOVE);
 
-    expect(photoDelete).toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith({ poster_path: null });
     expect(removeImage).toHaveBeenCalledWith(BUCKETS.events, OLD_PATH);
   });
 });
