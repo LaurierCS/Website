@@ -29,6 +29,9 @@ importers:
       gsap:
         specifier: ^3.15.1
         version: 3.15.1
+      lucide:
+        specifier: 1.75.0
+        version: 1.75.0
       markdown-it:
         specifier: 14.1.0
         version: 14.1.0
@@ -1621,6 +1624,9 @@ packages:
   lru-cache@11.5.3:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
     engines: {node: 20 || >=22}
+
+  lucide@1.75.0:
+    resolution: {integrity: sha512-WNKnvz1XU6pcNuldOVx6gQx755isQcx8wWnIq8J6NNlHkqo9NJVLyTXC+0cizbdYEwROBSp/PXpMNqwf3d85XA==}
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -3951,6 +3957,8 @@ snapshots:
       uc.micro: 2.1.0
 
   lru-cache@11.5.3: {}
+
+  lucide@1.75.0: {}
 
   lz-string@1.5.0: {}
 
