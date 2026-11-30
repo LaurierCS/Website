@@ -35,17 +35,32 @@ describe('upcomingEvents', () => {
 });
 
 describe('calendarMonths', () => {
-  it('runs from this month to the month of the last upcoming event', () => {
-    const upcoming = [event('a', '2026-11-26'), event('b', '2027-01-08')];
-    expect(calendarMonths('2026-11-23', upcoming)).toEqual([
-      { year: 2026, month: 11 },
-      { year: 2026, month: 12 },
-      { year: 2027, month: 1 },
-    ]);
+  it('runs from this month to the month of the last upcoming event, and opens on this month', () => {
+    const events = [event('a', '2026-11-26'), event('b', '2027-01-08')];
+    expect(calendarMonths('2026-11-23', events)).toEqual({
+      months: [
+        { year: 2026, month: 11 },
+        { year: 2026, month: 12 },
+        { year: 2027, month: 1 },
+      ],
+      start: 0,
+    });
   });
 
-  it('is just this month when nothing is coming up', () => {
-    expect(calendarMonths('2026-11-23', [])).toEqual([{ year: 2026, month: 11 }]);
+  it('goes back only to earlier months that had events, skipping the empty ones', () => {
+    const events = [event('june', '2026-06-10'), event('march', '2026-03-05'), event('also-june', '2026-06-20'), event('now', '2026-11-26')];
+    expect(calendarMonths('2026-11-23', events)).toEqual({
+      months: [
+        { year: 2026, month: 3 },
+        { year: 2026, month: 6 },
+        { year: 2026, month: 11 },
+      ],
+      start: 2,
+    });
+  });
+
+  it('is just this month when there are no events', () => {
+    expect(calendarMonths('2026-11-23', [])).toEqual({ months: [{ year: 2026, month: 11 }], start: 0 });
   });
 });
 
