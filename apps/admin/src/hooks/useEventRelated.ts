@@ -1,6 +1,6 @@
 /** Event relationships loaded and cached by TanStack Query, and the changes that refresh them. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { addRelated, deleteRelated, listRelated, reorderRelated } from '../lib/data/event-related';
+import { addRelated, deleteRelated, listRelated, reorderRelated, saveRelated } from '../lib/data/event-related';
 import type { EventRelated } from '../types/event-related';
 
 // Every related events query for an event starts with this key.
@@ -28,6 +28,15 @@ export function useDeleteRelated(eventId: string) {
   const refresh = useRefreshRelated(eventId);
   return useMutation({
     mutationFn: (relatedId: string) => deleteRelated(eventId, relatedId),
+    onSuccess: refresh,
+  });
+}
+
+/** Saves the whole list of events this one links to, in order. */
+export function useSaveRelated(eventId: string) {
+  const refresh = useRefreshRelated(eventId);
+  return useMutation({
+    mutationFn: (relatedIds: readonly string[]) => saveRelated(eventId, relatedIds),
     onSuccess: refresh,
   });
 }
