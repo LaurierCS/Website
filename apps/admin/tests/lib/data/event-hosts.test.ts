@@ -18,6 +18,21 @@ describe('listHosts', () => {
     const hosts = await listHosts(EVENT_ID);
     expect(hosts).toMatchObject([{ kind: 'team', name: 'Ada', isPublic: false, pictureUrl: `${STORAGE_BASE}/team-images/ada.png` }, { kind: 'guest', name: 'Grace', company: { logoUrl: `${STORAGE_BASE}/company-logos/logo.png` } }]);
   });
+  it('lists team-only and guest-only rows', async () => {
+    const team = { id: HOST_ID, event_id: EVENT_ID, team_id: TEAM_ID, guest_id: null, sort_order: 0, team: { id: TEAM_ID, name: 'Ada', role: 'President', picture_path: null, is_public: true }, guests: null };
+    const guest = { id: HOST_ID, event_id: EVENT_ID, team_id: null, guest_id: GUEST_ID, sort_order: 0, team: null, guests: { id: GUEST_ID, name: 'Grace', title: null, picture_path: null, companies: null } };
+    const order = vi.fn().mockResolvedValueOnce({ data: [team], error: null }).mockResolvedValueOnce({ data: [guest], error: null });
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn(() => ({ order })) })) } });
+    await expect(listHosts(EVENT_ID)).resolves.toMatchObject([{ kind: 'team' }]);
+    await expect(listHosts(EVENT_ID)).resolves.toMatchObject([{ kind: 'guest' }]);
+  });
+  it('skips a row with no joined team member or guest', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const row = { id: HOST_ID, event_id: EVENT_ID, team_id: TEAM_ID, guest_id: null, sort_order: 0, team: null, guests: null };
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn(() => ({ order: vi.fn().mockResolvedValue({ data: [row], error: null }) })) })) } });
+    await expect(listHosts(EVENT_ID)).resolves.toEqual([]); expect(warn).toHaveBeenCalled(); warn.mockRestore();
+  });
+
   it('skips an invalid joined row', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn(() => ({ order: vi.fn().mockResolvedValue({ data: [{ id: HOST_ID }], error: null }) })) })) } });
@@ -32,6 +47,23 @@ describe('saveHosts', () => {
     await saveHosts(EVENT_ID, [{ kind: 'guest', guestId: GUEST_ID }, { kind: 'team', teamId: TEAM_ID }]);
     expect(remove).toHaveBeenCalledBefore(upsert); expect(upsert).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ guest_id: GUEST_ID, sort_order: 0 })]), { onConflict: 'event_id,guest_id' }); expect(upsert).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ team_id: TEAM_ID, sort_order: 1 })]), { onConflict: 'event_id,team_id' });
   });
+  it('uses list indexes when reordered across both kinds', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ data: [], error: null }) })), upsert } });
+    await saveHosts(EVENT_ID, [{ kind: 'guest', guestId: GUEST_ID }, { kind: 'team', teamId: TEAM_ID }]);
+    expect(upsert).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ guest_id: GUEST_ID, sort_order: 0 })]), { onConflict: 'event_id,guest_id' });
+    expect(upsert).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ team_id: TEAM_ID, sort_order: 1 })]), { onConflict: 'event_id,team_id' });
+  });
+  it('throws UnavailableError on delete failure', async () => {
+    const remove = vi.fn().mockResolvedValue({ error: { message: 'no' } });
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ data: [{ team_id: TEAM_ID, guest_id: null }], error: null }) })), delete: vi.fn(() => ({ eq: vi.fn(() => ({ eq: remove })) })) } });
+    await expect(saveHosts(EVENT_ID, [])).rejects.toBeInstanceOf(UnavailableError);
+  });
+  it('throws UnavailableError on upsert failure', async () => {
+    installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ data: [], error: null }) })), upsert: vi.fn().mockResolvedValue({ error: { message: 'no' } }) } });
+    await expect(saveHosts(EVENT_ID, [{ kind: 'guest', guestId: GUEST_ID }])).rejects.toBeInstanceOf(UnavailableError);
+  });
+
   it('deletes every row for an empty list', async () => {
     const remove = vi.fn().mockResolvedValue({ error: null });
     installV2Supabase({ event_hosts: { select: vi.fn(() => ({ eq: vi.fn().mockResolvedValue({ data: [{ team_id: TEAM_ID, guest_id: null }], error: null }) })), delete: vi.fn(() => ({ eq: vi.fn(() => ({ eq: remove })) })) } });
