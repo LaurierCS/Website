@@ -1,0 +1,34 @@
+---
+/**
+ * The event's speakers as cards (`SpeakerCard`), all the same height: three across when the section has room for
+ * three full-size cards, two across from a phone's width, and one under the other on the narrowest screens. The
+ * columns follow the section's own width, not the screen's. One speaker gets a single wider card. Left out when
+ * the event has no guest speakers.
+ */
+import { EVENT_PAGE } from '../../content/event-page';
+import type { EventPage } from '../../lib/event-page';
+import SpeakerCard from './SpeakerCard.astro';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+const solo = event.speakers.length === 1;
+---
+
+{
+  event.speakers.length > 0 && (
+    <section aria-labelledby="speakers" class:list={['@container grid gap-4', className]}>
+      <div class="flex items-baseline justify-between gap-3">
+        <h2 id="speakers" class="font-display text-3xl font-extrabold">{EVENT_PAGE.speakers}</h2>
+        <p class="text-sm text-text-2">{EVENT_PAGE.speakerTotal(event.speakers.length)}</p>
+      </div>
+      <ul class:list={['grid auto-rows-fr gap-3', solo ? 'max-w-md' : '@xs:grid-cols-2 @2xl:grid-cols-3']}>
+        {event.speakers.map((speaker) => (
+          <li>
+            <SpeakerCard speaker={speaker} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -61,8 +61,12 @@ const BARS = [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 2, 1, 1, 2, 3];
   <span class="border-t-2 border-dashed border-page @ticket:border-t-0 @ticket:border-l-2" aria-hidden="true"></span>
 
   <div class="flex min-w-0 flex-1 items-center gap-4 px-4 py-3.5 @ticket:gap-5 @ticket:px-6">
+    {/*
+      The picture carries the ticket's transition name when it has one (`--poster-transition`, set by the booth's
+      `EventTicket`), so opening the event grows it into the poster.
+    */}
     <span
-      class="flex size-18 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-line bg-window text-text-2 @ticket:size-21"
+      class="flex size-18 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-line bg-window text-text-2 [view-transition-name:var(--poster-transition,none)] @ticket:size-21"
     >
       {
         event.photoUrl ? (

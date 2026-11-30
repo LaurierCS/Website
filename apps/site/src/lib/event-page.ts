@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import type { ClockTime, IsoDate } from './dates';
+import { chosenPhotos, type EventPhoto, PHOTO_COLUMNS, PhotoRowSchema } from './event-photos';
 import { renderDescription } from './markdown';
 import { PLACE_COLUMNS, PlaceRowSchema, placeLabel } from './places';
 import { EVENT_CATEGORIES, type EventCategory } from './posters';
@@ -26,6 +27,7 @@ export type EventPageUrls = Readonly<{
   document: (path: string) => string;
   headshot: (path: string) => string;
   logo: (path: string) => string;
+  photo: (path: string) => string;
 }>;
 
 /** One of the event's colours: the colour for a `style`, and which text reads on it. */
@@ -35,7 +37,11 @@ export type EventPlace =
   | Readonly<{ kind: 'online'; meetingUrl: string | null; platform: MeetingPlatform | null }>
   | Readonly<{ kind: 'in_person'; label: string | null; building: string | null; room: string | null }>;
 
-export type PageCompany = Readonly<{ name: string; colour: string; logoUrl: string | null }>;
+/**
+ * A company or club. `logoUrl` is its round logo, for small chips; `wideLogoUrl` is its logo framed wide for a
+ * speaker's card, or the round one when it has no wide one.
+ */
+export type PageCompany = Readonly<{ name: string; colour: string; logoUrl: string | null; wideLogoUrl: string | null }>;
 
 export type PageSpeaker = Readonly<{
   name: string;
@@ -56,8 +62,14 @@ export type EventPage = Readonly<{
   streamUrl: string | null;
   highlights: readonly EventHighlight[];
   dressCode: string | null;
-  palette: Readonly<{ primary: PageColour; secondary: PageColour }>;
+  /**
+   * The event's two colours, and `onDark`: one of them that reads on the dark page (the main one if it is light
+   * enough, else the second, else LCS yellow), for accents like "Starts in 2 days".
+   */
+  palette: Readonly<{ primary: PageColour; secondary: PageColour; onDark: string }>;
   posterUrl: string | null;
+  /** The description as typed (limited Markdown), for places that need plain text, like a calendar file. */
+  description: string | null;
   /** The description as safe HTML, or null when there is none. */
   descriptionHtml: string | null;
   topics: readonly Readonly<{ text: string; icon: string | null }>[];
@@ -66,19 +78,55 @@ export type EventPage = Readonly<{
   /** The companies the speakers come from, once each, for "Speakers from"; empty with fewer than two speakers. */
   speakersFrom: readonly PageCompany[];
   resources: readonly Readonly<{ title: string; kind: DocumentKind; url: string }>[];
-  /** The latest earlier event this one follows on from, if any. */
-  lastTime: Readonly<{ slug: string; title: string; date: IsoDate }> | null;
+  /** The photos chosen for the event's page, in order; empty until an exec picks some. */
+  photos: readonly EventPhoto[];
+  /** The latest earlier event this one follows on from, if any, with its chosen photos. */
+  lastTime: LastTime | null;
 }>;
+
+export type LastTime = Readonly<{ slug: string; title: string; date: IsoDate; photos: readonly EventPhoto[] }>;
+
+/** How many photos the bottom of the page previews; the rest are on the photos page. */
+export const PREVIEWED_PHOTOS = 3;
+
+/**
+ * The photos at the bottom of the page: whose they are (this event's, or last time's), the first few to preview,
+ * and how many there are in all, for "See all N photos".
+ */
+export type PhotoSection = Readonly<{
+  kind: 'this' | 'last';
+  slug: string;
+  title: string;
+  date: IsoDate;
+  preview: readonly EventPhoto[];
+  count: number;
+}>;
+
+/**
+ * The photos for the bottom of the page. Once the event has happened (its day has come, in Toronto) and has photos,
+ * they're its own; otherwise last time's, when it has some; otherwise there's no photo section.
+ */
+export function photoSection(event: Pick<EventPage, 'slug' | 'title' | 'date' | 'photos' | 'lastTime'>, today: IsoDate): PhotoSection | null {
+  // Dates are YYYY-MM-DD, so comparing the text compares the days.
+  const from = event.date <= today && event.photos.length > 0 ? { kind: 'this' as const, ...event } : null;
+  const last = event.lastTime && event.lastTime.photos.length > 0 ? { kind: 'last' as const, ...event.lastTime } : null;
+  const shown = from ?? last;
+  if (!shown) return null;
+  const { kind, slug, title, date, photos } = shown;
+  return { kind, slug, title, date, preview: photos.slice(0, PREVIEWED_PHOTOS), count: photos.length };
+}
 
 /** Everything `toEventPage` reads, as one select with the event's lists inside. */
 export const EVENT_PAGE_COLUMNS = `slug, title, description, date, start_time, end_time, category, ${PLACE_COLUMNS},
   meeting_url, stream_url, highlights, dress_code, primary_colour, secondary_colour, poster_path,
   buildings(name),
+  ${PHOTO_COLUMNS},
   event_topics(text, icon, sort_order),
-  event_partners(sort_order, companies(name, colour, logo_path)),
+  event_partners(sort_order, companies(name, colour, logo_path, card_logo_path)),
   event_documents(title, kind, path, url, sort_order),
-  event_hosts(sort_order, guests(name, title, picture_path, link_url, companies(name, colour, logo_path))),
-  event_related!event_related_event_id_fkey(sort_order, related:events!event_related_related_id_fkey(slug, title, date))`;
+  event_hosts(sort_order, guests(name, title, picture_path, link_url, companies(name, colour, logo_path, card_logo_path))),
+  event_related!event_related_event_id_fkey(sort_order,
+    related:events!event_related_related_id_fkey(slug, title, date, ${PHOTO_COLUMNS}))`;
 
 const optionalText = z
   .string()
@@ -92,7 +140,12 @@ const time = z
   .nullable()
   .transform((value) => value?.slice(0, 5) ?? null);
 
-const CompanyRowSchema = z.object({ name: z.string().trim().min(1), colour: hex, logo_path: optionalText });
+const CompanyRowSchema = z.object({
+  name: z.string().trim().min(1),
+  colour: hex,
+  logo_path: optionalText,
+  card_logo_path: optionalText,
+});
 
 const EventPageRowSchema = PlaceRowSchema.extend({
   slug: z.string().min(1),
@@ -110,6 +163,7 @@ const EventPageRowSchema = PlaceRowSchema.extend({
   secondary_colour: hex.nullable(),
   poster_path: optionalText,
   buildings: z.object({ name: z.string() }).nullable(),
+  photos: z.array(PhotoRowSchema),
   event_topics: z.array(z.object({ text: z.string().trim().min(1), icon: z.string().nullable(), sort_order: z.number() })),
   event_partners: z.array(z.object({ sort_order: z.number(), companies: CompanyRowSchema })),
   event_documents: z.array(
@@ -131,7 +185,15 @@ const EventPageRowSchema = PlaceRowSchema.extend({
     }),
   ),
   event_related: z.array(
-    z.object({ sort_order: z.number(), related: z.object({ slug: z.string().min(1), title: z.string(), date: z.iso.date() }) }),
+    z.object({
+      sort_order: z.number(),
+      related: z.object({
+        slug: z.string().min(1),
+        title: z.string(),
+        date: z.iso.date(),
+        photos: z.array(PhotoRowSchema),
+      }),
+    }),
   ),
 });
 
@@ -162,8 +224,9 @@ export function toEventPage(row: unknown, urls: EventPageUrls): EventPage | null
     streamUrl: event.stream_url,
     highlights: event.highlights,
     dressCode: event.dress_code,
-    palette: { primary: pageColour(event.primary_colour, 'yellow'), secondary: pageColour(event.secondary_colour, 'pink') },
+    palette: paletteOf(event.primary_colour, event.secondary_colour),
     posterUrl: event.poster_path ? urls.poster(event.poster_path) : null,
+    description: event.description,
     descriptionHtml: event.description ? renderDescription(event.description) : null,
     topics: bySortOrder(event.event_topics).map(({ text, icon }) => ({ text, icon })),
     partners: bySortOrder(event.event_partners).map(({ companies }) => toCompany(companies, urls)),
@@ -173,7 +236,8 @@ export function toEventPage(row: unknown, urls: EventPageUrls): EventPage | null
       const address = path ? urls.document(path) : url;
       return address ? [{ title, kind, url: address }] : [];
     }),
-    lastTime: lastTimeOf(event.date, event.event_related.map(({ related }) => related)),
+    photos: chosenPhotos(event.photos, event.title, urls.photo),
+    lastTime: lastTimeOf(event.date, event.event_related.map(({ related }) => related), urls),
   };
 }
 
@@ -193,6 +257,14 @@ const ACCENTS = { yellow: 'var(--yellow)', pink: 'var(--pink)' } as const;
  */
 export function pageColour(picked: string | null, fallback: keyof typeof ACCENTS): PageColour {
   return picked === null ? { colour: ACCENTS[fallback], text: 'dark' } : { colour: picked.toLowerCase(), text: textOn(picked) };
+}
+
+function paletteOf(primaryHex: string | null, secondaryHex: string | null): EventPage['palette'] {
+  const primary = pageColour(primaryHex, 'yellow');
+  const secondary = pageColour(secondaryHex, 'pink');
+  // A colour that takes dark text is light, so it reads on the dark page too.
+  const onDark = [primary, secondary].find((colour) => colour.text === 'dark')?.colour ?? ACCENTS.yellow;
+  return { primary, secondary, onDark };
 }
 
 /** Dark or white text on a `#rrggbb` colour, whichever has more contrast (WCAG relative luminance). */
@@ -226,7 +298,13 @@ function toSpeaker(guest: GuestRow, urls: EventPageUrls): PageSpeaker {
 }
 
 function toCompany(company: z.infer<typeof CompanyRowSchema>, urls: EventPageUrls): PageCompany {
-  return { name: company.name, colour: company.colour, logoUrl: company.logo_path ? urls.logo(company.logo_path) : null };
+  const wide = company.card_logo_path ?? company.logo_path;
+  return {
+    name: company.name,
+    colour: company.colour,
+    logoUrl: company.logo_path ? urls.logo(company.logo_path) : null,
+    wideLogoUrl: wide ? urls.logo(wide) : null,
+  };
 }
 
 function uniqueCompanies(speakers: readonly PageSpeaker[]): readonly PageCompany[] {
@@ -234,8 +312,12 @@ function uniqueCompanies(speakers: readonly PageSpeaker[]): readonly PageCompany
   return [...byName.values()];
 }
 
-/** The most recent linked event before this one. */
-function lastTimeOf(date: IsoDate, related: readonly Readonly<{ slug: string; title: string; date: IsoDate }>[]) {
+type RelatedRow = z.infer<typeof EventPageRowSchema>['event_related'][number]['related'];
+
+/** The most recent linked event before this one, with its chosen photos. */
+function lastTimeOf(date: IsoDate, related: readonly RelatedRow[], urls: EventPageUrls): LastTime | null {
   // Dates are YYYY-MM-DD, so comparing the text compares the days.
-  return related.filter((other) => other.date < date).toSorted((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  const latest = related.filter((other) => other.date < date).toSorted((a, b) => b.date.localeCompare(a.date))[0];
+  if (!latest) return null;
+  return { slug: latest.slug, title: latest.title, date: latest.date, photos: chosenPhotos(latest.photos, latest.title, urls.photo) };
 }

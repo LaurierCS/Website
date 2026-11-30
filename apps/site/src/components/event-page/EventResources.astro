@@ -1,0 +1,41 @@
+---
+/**
+ * The event's resources (slides, recordings, practice exams, forms, links) as buttons with an icon for each kind,
+ * three across on a computer and one under the other on a phone. Each opens in a new tab. Left out when there are
+ * none yet.
+ */
+import { DOCUMENT_KIND_NAMES, EVENT_PAGE } from '../../content/event-page';
+import type { EventPage } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
+import Icon from '../ui/Icon.astro';
+import { DOCUMENT_ICONS } from './event-looks';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+---
+
+{
+  event.resources.length > 0 && (
+    <section aria-labelledby="resources" class:list={['grid grid-cols-1 gap-4', className]}>
+      <h2 id="resources" class="font-display text-3xl font-extrabold">{EVENT_PAGE.resources}</h2>
+      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {event.resources.map((resource) => (
+          <li>
+            <a
+              href={resource.url}
+              {...linkTarget(resource.url)}
+              class="group flex h-full items-center gap-3 rounded-(--radius-ticket) border-2 border-line-quiet bg-raised px-4 py-3.5 transition-[translate,border-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:border-(--event-on-dark) active:translate-y-0 motion-reduce:hover:translate-y-0"
+            >
+              <Icon name={DOCUMENT_ICONS[resource.kind]} class="size-5.5 shrink-0 text-(--event-on-dark)" />
+              <span class="grid min-w-0">
+                <span class="truncate font-semibold">{resource.title}</span>
+                <span class="font-display text-xs font-bold tracking-label text-muted uppercase">{DOCUMENT_KIND_NAMES[resource.kind]}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

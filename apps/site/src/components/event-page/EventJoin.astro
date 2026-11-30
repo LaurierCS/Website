@@ -1,0 +1,57 @@
+---
+/**
+ * How to be there: an online event gets "Joining online", a card with the platform's own button (Zoom blue, Meet
+ * green) or a note that the link is coming; an in-person event gets the "Scan in" note, always in LCS blue,
+ * whatever the event's colours, since it's the same at every event.
+ */
+import { EVENT_PAGE, PLATFORM_NAMES } from '../../content/event-page';
+import type { EventPage } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
+import Icon from '../ui/Icon.astro';
+import { FACT_ICONS, PLATFORM_BUTTONS } from './event-looks';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+---
+
+{
+  event.place.kind === 'online' ? (
+    <section aria-labelledby="join-online" class:list={['grid grid-cols-1 gap-4', className]}>
+      <h2 id="join-online" class="font-display text-3xl font-extrabold">{EVENT_PAGE.joinOnline}</h2>
+      <div class="flex flex-wrap items-center gap-4 rounded-(--radius-ticket) border-2 border-line-quiet bg-raised p-5">
+        <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-zoom">
+          <Icon name={FACT_ICONS.online} class="size-7" />
+        </span>
+        <div class="grid min-w-0 flex-1 gap-1">
+          <p class="font-display text-xl font-extrabold">{EVENT_PAGE.joinFrom(PLATFORM_NAMES[event.place.platform ?? 'other'])}</p>
+          {!event.place.meetingUrl && <p class="text-sm text-text-2">{EVENT_PAGE.joinLinkSoon}</p>}
+        </div>
+        {event.place.meetingUrl && (
+          <a
+            href={event.place.meetingUrl}
+            {...linkTarget(event.place.meetingUrl)}
+            class:list={[
+              'inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-display text-lg font-extrabold shadow-key shadow-ink transition-[translate,box-shadow] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-key-lifted active:translate-y-1 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+              PLATFORM_BUTTONS[event.place.platform ?? 'other'],
+            ]}
+          >
+            <Icon name={FACT_ICONS.online} class="size-5" />
+            Join on {PLATFORM_NAMES[event.place.platform ?? 'other']}
+          </a>
+        )}
+      </div>
+    </section>
+  ) : (
+    <section
+      aria-labelledby="scan-in"
+      class:list={['flex gap-4 rounded-(--radius-ticket) border-l-4 border-blue bg-raised px-5 py-4', className]}
+    >
+      <Icon name={FACT_ICONS.scanIn} class="mt-0.5 size-6 shrink-0 text-blue" />
+      <div class="grid gap-1">
+        <h2 id="scan-in" class="font-display text-lg font-extrabold">{EVENT_PAGE.scanIn.title}</h2>
+        <p class="text-text-2">{EVENT_PAGE.scanIn.body}</p>
+      </div>
+    </section>
+  )
+}

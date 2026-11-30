@@ -1,0 +1,29 @@
+---
+/**
+ * "What they'll cover": each topic as a tile with the icon an exec picked for it in the admin, two across on a
+ * computer. Left out when the event has no topics.
+ */
+import { EVENT_PAGE } from '../../content/event-page';
+import type { EventPage } from '../../lib/event-page';
+import Icon from '../ui/Icon.astro';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+---
+
+{
+  event.topics.length > 0 && (
+    <section aria-labelledby="topics" class:list={['grid grid-cols-1 gap-4', className]}>
+      <h2 id="topics" class="font-display text-3xl font-extrabold">{EVENT_PAGE.topics}</h2>
+      <ul class="grid gap-3 sm:grid-cols-2">
+        {event.topics.map((topic) => (
+          <li class="flex items-center gap-3.5 rounded-(--radius-ticket) border-2 border-line-quiet bg-raised px-4 py-3.5">
+            <Icon name={topic.icon} class="size-5.5 shrink-0 text-(--event-on-dark)" />
+            <span class="font-semibold">{topic.text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

@@ -1,0 +1,36 @@
+---
+/**
+ * The event's poster up front, pinned slightly crooked in a frame of the event's main colour, like a poster on a
+ * noticeboard. With no poster, a card in that colour stands in: the day, the title and the place, the way a poster
+ * would say them. Opening an event from its ticket, the ticket's picture grows into this (a page transition the
+ * browser does; see `global.css`), which is why it carries the same transition name as the ticket.
+ */
+import { fullDate } from '../../lib/dates';
+import type { EventPage } from '../../lib/event-page';
+import { posterTransition } from '../../lib/transitions';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+const TEXT = { dark: 'text-ink', light: 'text-white' } as const;
+---
+
+<div
+  class:list={[
+    'overflow-hidden rounded-(--radius-ticket) border-4 border-(--event-primary) shadow-(--shadow-float) nav:-rotate-1',
+    className,
+  ]}
+  style={{ viewTransitionName: posterTransition(event.slug) }}
+>
+  {
+    event.posterUrl ? (
+      <img src={event.posterUrl} alt={`Poster for ${event.title}`} class="block w-full" />
+    ) : (
+      <div class:list={['grid aspect-4/5 content-end gap-2 bg-(--event-primary) p-7', TEXT[event.palette.primary.text]]}>
+        <p class="font-display text-sm font-extrabold tracking-label uppercase">{fullDate(event.date)}</p>
+        <p class="font-display text-4xl leading-none font-extrabold text-balance">{event.title}</p>
+        {event.place.kind === 'in_person' && event.place.label && <p class="font-display text-lg font-bold">{event.place.label}</p>}
+      </div>
+    )
+  }
+</div>

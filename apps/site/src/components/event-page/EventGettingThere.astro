@@ -1,0 +1,56 @@
+---
+/**
+ * "Getting there" for an in-person event in a building: a Google Map of the building with its pin, the building's
+ * name and the room, and a link that opens it in Google Maps. The map loads only when it scrolls into view.
+ * Written directions per building come later, as data. Left out for an online event or one with no building yet.
+ */
+import { EVENT_PAGE } from '../../content/event-page';
+import type { EventPage } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
+import { mapsEmbed, mapsSearch } from '../../lib/places';
+import Icon from '../ui/Icon.astro';
+import { FACT_ICONS } from './event-looks';
+
+type Props = { event: EventPage; class?: string };
+
+const { event, class: className } = Astro.props;
+const place = event.place.kind === 'in_person' && event.place.building ? event.place : null;
+---
+
+{
+  place?.building && (
+    <section aria-labelledby="getting-there" class:list={['grid grid-cols-1 gap-4', className]}>
+      <h2 id="getting-there" class="font-display text-3xl font-extrabold">{EVENT_PAGE.gettingThere}</h2>
+      <div class="grid overflow-hidden rounded-(--radius-ticket) border-2 border-line-quiet bg-raised sm:grid-cols-[17rem_minmax(0,1fr)]">
+        {/*
+          The map's grey box shows until it loads, the same size, so nothing below jumps. Google's embed has no dark
+          style, so the map is inverted and its colours turned back round: dark streets, the usual hues.
+        */}
+        <div class="h-48 bg-chip sm:h-full sm:min-h-48">
+          <iframe
+            src={mapsEmbed(place.building)}
+            title={`Map of ${place.building}`}
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            class="block size-full border-0 brightness-95 contrast-90 invert hue-rotate-180"
+          ></iframe>
+        </div>
+        <div class="grid content-center gap-2 p-5 sm:p-6">
+          <p class="font-display text-2xl font-extrabold">{place.building}</p>
+          {place.room && <p class="text-text-2">{EVENT_PAGE.room(place.room)}</p>}
+          <a
+            href={mapsSearch(place.building)}
+            {...linkTarget(mapsSearch(place.building))}
+            class="group inline-flex w-fit items-center gap-1.5 font-display text-lg font-bold text-sky underline-offset-4 hover:underline"
+          >
+            {EVENT_PAGE.openInMaps}
+            <Icon
+              name={FACT_ICONS.external}
+              class="size-4.5 transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </a>
+        </div>
+      </div>
+    </section>
+  )
+}

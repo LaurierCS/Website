@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { placeLabel, type PlaceRow } from '../../src/lib/places';
+import { mapsEmbed, mapsSearch, placeLabel, type PlaceRow } from '../../src/lib/places';
 
 const inPerson: PlaceRow = { format: 'in_person', building_code: null, room: null, location: null };
 
@@ -13,5 +13,13 @@ describe('placeLabel', () => {
     ['nothing known yet', inPerson, null],
   ])('shows %s', (_, place, label) => {
     expect(placeLabel(place)).toBe(label);
+  });
+});
+
+describe('a building on Google Maps', () => {
+  it('is searched for at Laurier, both to open and to show on the page', () => {
+    const query = encodeURIComponent('Lazaridis Hall, Wilfrid Laurier University, Waterloo');
+    expect(mapsSearch('Lazaridis Hall')).toBe(`https://www.google.com/maps/search/?api=1&query=${query}`);
+    expect(mapsEmbed('Lazaridis Hall')).toBe(`https://www.google.com/maps?q=${query}&z=16&output=embed`);
   });
 });

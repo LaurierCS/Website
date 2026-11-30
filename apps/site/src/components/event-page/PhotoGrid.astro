@@ -1,0 +1,61 @@
+---
+/**
+ * An event's photos as buttons that open each one big (`ImageViewer`, via `scripts/photo-grid.ts`). Two layouts:
+ * - `preview`, under an event's page: a row of three on a computer, a sideways scroll on a phone, each cropped to
+ *   the same shape;
+ * - `wall`, the photos page: every photo at its own shape, in columns, like prints pinned up.
+ * Each photo's width and height are known, so the page saves its space before it loads.
+ */
+import type { EventPhoto } from '../../lib/event-photos';
+import ImageViewer from '../ui/ImageViewer.astro';
+
+type Props = { photos: readonly EventPhoto[]; layout: 'preview' | 'wall' };
+
+const { photos, layout } = Astro.props;
+const LAYOUTS = {
+  preview: {
+    list: '-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 nav:mx-0 nav:grid nav:grid-cols-3 nav:overflow-visible nav:px-0',
+    item: 'w-64 shrink-0 snap-start nav:w-auto',
+    image: 'aspect-4/3 w-full object-cover',
+  },
+  wall: {
+    list: 'columns-2 gap-3 nav:columns-3 nav:gap-4',
+    item: 'mb-3 break-inside-avoid nav:mb-4',
+    image: 'h-auto w-full',
+  },
+} as const;
+const look = LAYOUTS[layout];
+---
+
+{/* A block that can shrink, so a sideways row scrolls inside the page rather than widening it. */}
+<photo-grid class="block min-w-0">
+  <ul class={look.list}>
+    {
+      photos.map((photo) => (
+        <li class={look.item}>
+          <button
+            type="button"
+            data-photo={photo.url}
+            data-alt={photo.alt}
+            aria-label={`Open bigger: ${photo.alt}`}
+            class="group block w-full overflow-hidden rounded-(--radius-ticket) bg-chip transition-[translate,box-shadow] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-1 hover:shadow-(--shadow-card) focus-visible:outline-none focus-visible:shadow-(--focus-ring) active:translate-y-0 motion-reduce:hover:translate-y-0"
+          >
+            <img
+              src={photo.url}
+              alt=""
+              width={photo.width}
+              height={photo.height}
+              class:list={[look.image, 'block transition-[scale] duration-(--dur-base) ease-(--ease-out) group-hover:scale-103 motion-reduce:group-hover:scale-100']}
+              loading="lazy"
+            />
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+  <ImageViewer size="photo" />
+</photo-grid>
+
+<script>
+  import '../../scripts/photo-grid';
+</script>

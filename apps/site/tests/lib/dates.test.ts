@@ -4,6 +4,7 @@ import {
   clubToday,
   dayOfMonth,
   fullDate,
+  longDate,
   monthGrid,
   monthName,
   monthTitle,
@@ -67,5 +68,12 @@ describe('formatting', () => {
     ['00:15', '12:15AM'],
   ])('writes %s as %s', (time, written) => {
     expect(posterTime(time)).toBe(written);
+  });
+});
+
+describe('longDate', () => {
+  it('writes a day in words, the way the event page says when it is', () => {
+    expect(longDate('2026-11-19')).toBe('Thursday 19 November');
+    expect(longDate('2026-12-03')).toBe('Thursday 3 December');
   });
 });

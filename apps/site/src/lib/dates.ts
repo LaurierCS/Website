@@ -98,6 +98,14 @@ export function fullDate(date: IsoDate): string {
   return FULL.format(asUtc(date)).replace('.', '');
 }
 
+const LONG_WEEKDAY = parts({ weekday: 'long' });
+const LONG_MONTH = parts({ month: 'long' });
+
+/** "Thursday 19 November": a day in words, the way the event page says when it is. */
+export function longDate(date: IsoDate): string {
+  return `${LONG_WEEKDAY.format(asUtc(date))} ${dayOfMonth(date)} ${LONG_MONTH.format(asUtc(date))}`;
+}
+
 /** "November 2026". */
 export function monthTitle({ year, month }: YearMonth): string {
   return MONTH_YEAR.format(asUtc(isoDate(year, month, 1)));
