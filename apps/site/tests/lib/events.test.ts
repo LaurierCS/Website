@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { ClubEvent } from '../../src/content/events';
-import { calendarMonths, upcomingEvents } from '../../src/lib/events';
+import type { ClubEvent } from '../../src/lib/club-events';
+import { calendarMonths, eventArchive, upcomingEvents } from '../../src/lib/events';
 
 const event = (id: string, date: string, time: string | null = '18:00'): ClubEvent => ({
   id,
+  slug: id,
   title: id,
   date,
   time,
@@ -45,5 +46,15 @@ describe('calendarMonths', () => {
 
   it('is just this month when nothing is coming up', () => {
     expect(calendarMonths('2026-11-23', [])).toEqual([{ year: 2026, month: 11 }]);
+  });
+});
+
+describe('eventArchive', () => {
+  it('puts the events to come first, soonest first, then the past ones, newest first', () => {
+    const events = [event('a', '2026-10-01'), event('b', '2026-12-01'), event('c', '2026-11-01'), event('d', '2026-11-23')];
+    const archive = eventArchive(events, '2026-11-23');
+
+    expect(archive.upcoming.map(({ id }) => id)).toEqual(['d', 'b']);
+    expect(archive.past.map(({ id }) => id)).toEqual(['c', 'a']);
   });
 });

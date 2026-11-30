@@ -9,7 +9,6 @@ import MtpSpotlight from '../components/mtp/MtpSpotlight.astro';
 import EverythingElse from '../components/posters/EverythingElse.astro';
 import Resources from '../components/resources/Resources.astro';
 import TeamCredits from '../components/team/TeamCredits.astro';
-import { EVENTS } from '../content/events';
 import { EVERYTHING_ELSE, KIND_NAMES } from '../content/everything-else';
 import { MTP } from '../content/mtp';
 import { RESOURCES } from '../content/resources';
@@ -19,11 +18,11 @@ import { clubToday } from '../lib/dates';
 import { upcomingEvents } from '../lib/events';
 import { readHomeData } from '../lib/queries/home';
 
+// If Supabase can't be reached the visit gets the error page, rather than a page with sections missing.
+const { events, posterRows, mtpEdition, teamCrews, teamPhotos } = await readHomeData();
 // Today in Toronto, worked out on each visit.
 const today = clubToday();
-const upcoming = upcomingEvents(EVENTS, today);
-// If Supabase can't be reached the visit gets the error page, rather than a page with sections missing.
-const { posterRows, mtpEdition, teamCrews, teamPhotos } = await readHomeData();
+const upcoming = upcomingEvents(events, today);
 ---
 
 <BaseLayout
@@ -31,7 +30,7 @@ const { posterRows, mtpEdition, teamCrews, teamPhotos } = await readHomeData();
   description="Wilfrid Laurier's computer science club: midterm reviews, Meet the Professionals, hackathons and a community that codes together."
 >
   <Hero nextEvent={upcoming[0]} />
-  <ComingUp events={EVENTS} upcoming={upcoming} today={today} />
+  <ComingUp events={events} upcoming={upcoming} today={today} />
   <MtpSpotlight copy={MTP} edition={mtpEdition} />
   {/* Until an event has a kind and a poster in the admin, there is nothing to show here. */}
   {posterRows.length > 0 && <EverythingElse copy={EVERYTHING_ELSE} names={KIND_NAMES} rows={posterRows} />}

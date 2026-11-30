@@ -8,13 +8,15 @@ import { postersByKind } from '../posters';
 import { keptUntilChanged, toSiteVersions, type SiteVersions } from '../site-versions';
 import { getSupabase } from '../supabase';
 import { crews } from '../team';
-import { listEventPosters } from './events';
+import { listClubEvents, listEventPosters } from './events';
 import { listTeamPhotos } from './photos';
 import { latestMtpEdition } from './speakers';
 import { listPublicTeam } from './team';
 
-// Each piece, and the areas of data it comes from. Meet the Professionals takes its date, room and poster from the
+// Each piece, and the areas of data it comes from. The calendar and tickets get every event and the page picks the
+// ones still to come on each visit, so the list never goes stale at midnight. Meet the Professionals takes its date, room and poster from the
 // event, its speakers from the guests, and their photos from the photos.
+const events = keptUntilChanged(['events'], listClubEvents);
 const posterRows = keptUntilChanged(['events'], () => listEventPosters().then(postersByKind));
 const mtpEdition = keptUntilChanged(['events', 'speakers', 'photos'], latestMtpEdition);
 const teamCrews = keptUntilChanged(['team'], () => listPublicTeam().then(crews));
@@ -31,17 +33,18 @@ async function readVersions(): Promise<SiteVersions> {
 }
 
 /**
- * The event posters by kind, the latest Meet the Professionals, the public team by department and the team photos,
+ * Every event, the event posters by kind, the latest Meet the Professionals, the public team by department and the team photos,
  * each read from Supabase only if it changed since it was last read.
  * @throws UnavailableError when Supabase cannot be reached or refuses a read.
  */
 export async function readHomeData() {
   const versions = await readVersions();
-  const [posters, mtp, team, photos] = await Promise.all([
+  const [allEvents, posters, mtp, team, photos] = await Promise.all([
+    events(versions),
     posterRows(versions),
     mtpEdition(versions),
     teamCrews(versions),
     teamPhotos(versions),
   ]);
-  return { posterRows: posters, mtpEdition: mtp, teamCrews: team, teamPhotos: photos };
+  return { events: allEvents, posterRows: posters, mtpEdition: mtp, teamCrews: team, teamPhotos: photos };
 }

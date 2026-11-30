@@ -3,13 +3,14 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
 import Hero from '../../src/components/hero/Hero.astro';
-import type { ClubEvent } from '../../src/content/events';
+import type { ClubEvent } from '../../src/lib/club-events';
 import { HERO } from '../../src/content/home';
 import { POSTED_AT_START } from '../../src/lib/chat';
 import { formatCount } from '../../src/lib/count';
 
 const NEXT: ClubEvent = {
   id: 'study-chill',
+  slug: 'study-n-chill-2026',
   title: 'Study n Chill',
   date: '2026-11-26',
   time: '17:00',

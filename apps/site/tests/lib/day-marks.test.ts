@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { dayMarks } from '../../src/components/events/day-marks';
-import type { ClubEvent } from '../../src/content/events';
+import type { ClubEvent } from '../../src/lib/club-events';
 
 const event = (id: string, date: string): ClubEvent => ({
   id,
+  slug: id,
   title: `Title of ${id}`,
   date,
   time: '18:00',

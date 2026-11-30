@@ -1,6 +1,6 @@
 /**
  * The words and numbers on the home page's hero. Marketing changes these often, so they live here rather than in
- * the markup. The "Next up" card reads the events (`content/events.ts`) instead.
+ * the markup. The "Next up" card reads the events table instead.
  */
 
 /** One of the hero's numbers: what it counts up to, what follows it ("+"), and the accent it is printed in. */

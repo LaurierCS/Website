@@ -2,7 +2,7 @@
  * What the coming-up calendar shows on each day: a coming-up event that has a ticket (in its ticket's colour),
  * or an event that has already happened. Other days are plain.
  */
-import type { ClubEvent } from '../../content/events';
+import type { ClubEvent } from '../../lib/club-events';
 import type { IsoDate } from '../../lib/dates';
 import {
   TICKET_ACCENTS,
