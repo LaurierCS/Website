@@ -52,7 +52,7 @@ export const EventSchema = z.object({
   streamUrl: z.url().nullable(),
   highlights: z.array(z.enum(EVENT_HIGHLIGHTS)).readonly(),
   dressCode: z.string().nullable(),
-  /** The event's own colours; null uses its category's. */
+  /** The event's own colours; null uses the LCS default (yellow and pink). */
   primaryColour: HexColourSchema.nullable(),
   secondaryColour: HexColourSchema.nullable(),
   /** Path in the `event-media` bucket for the cover photo, when there is one. */
