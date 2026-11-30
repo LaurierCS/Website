@@ -1,5 +1,5 @@
 import { UnavailableError } from '../../../src/lib/server/errors';
-import { addRelated, deleteRelated, listRelated, reorderRelated } from '../../../src/lib/data/event-related';
+import { addRelated, deleteRelated, listRelated, reorderRelated, saveRelated } from '../../../src/lib/data/event-related';
 import type { EventRelated } from '../../../src/types/event-related';
 import { installV2Supabase } from '../server/supabase-v2-mock';
 
@@ -96,5 +96,43 @@ describe('reorderRelated', () => {
   it('handles empty list', async () => {
     await reorderRelated([]);
     // Should not throw
+  });
+});
+
+describe('saveRelated', () => {
+  function saveTable(upsertError: unknown = null) {
+    const upsert = vi.fn().mockResolvedValue({ error: upsertError });
+    const not = vi.fn().mockResolvedValue({ error: null });
+    const eq = vi.fn(() => Object.assign(Promise.resolve({ error: null }), { not }));
+    return { table: { upsert, delete: vi.fn(() => ({ eq })) }, upsert, eq, not };
+  }
+
+  it('writes the links in order, then removes the others', async () => {
+    const { table, upsert, not } = saveTable();
+    installV2Supabase({ event_related: table });
+
+    await saveRelated(EVENT_ID, [RELATED_ID]);
+
+    expect(upsert).toHaveBeenCalledWith([GOOD_ROW], { onConflict: 'event_id,related_id' });
+    expect(not).toHaveBeenCalledWith('related_id', 'in', `(${RELATED_ID})`);
+  });
+
+  it('removes every link when the list is empty', async () => {
+    const { table, upsert, eq, not } = saveTable();
+    installV2Supabase({ event_related: table });
+
+    await saveRelated(EVENT_ID, []);
+
+    expect(upsert).not.toHaveBeenCalled();
+    expect(eq).toHaveBeenCalledWith('event_id', EVENT_ID);
+    expect(not).not.toHaveBeenCalled();
+  });
+
+  it('stops before removing anything when the write fails', async () => {
+    const { table, eq } = saveTable({ message: 'refused' });
+    installV2Supabase({ event_related: table });
+
+    await expect(saveRelated(EVENT_ID, [RELATED_ID])).rejects.toBeInstanceOf(UnavailableError);
+    expect(eq).not.toHaveBeenCalled();
   });
 });

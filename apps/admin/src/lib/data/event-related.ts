@@ -91,6 +91,23 @@ export async function reorderRelated(related: readonly EventRelated[]): Promise<
   }
 }
 
+/**
+ * Saves the events an event links to as the list given, in that order: the list is written first, then links
+ * taken out are removed, so a failure part way never loses a link.
+ * @throws UnavailableError when the links could not be saved.
+ */
+export async function saveRelated(eventId: string, relatedIds: readonly string[]): Promise<void> {
+  const rows: RelatedInsert[] = relatedIds.map((relatedId, index) => ({ event_id: eventId, related_id: relatedId, sort_order: index }));
+  const failure = "The related events couldn't be saved.";
+  if (rows.length > 0) {
+    const { error } = await v2().from('event_related').upsert(rows, { onConflict: 'event_id,related_id' });
+    if (error) throw new UnavailableError(failure, { cause: error });
+  }
+  const removal = v2().from('event_related').delete().eq('event_id', eventId);
+  const { error } = relatedIds.length > 0 ? await removal.not('related_id', 'in', `(${relatedIds.join(',')})`) : await removal;
+  if (error) throw new UnavailableError(failure, { cause: error });
+}
+
 function toEventRelated(row: RelatedRow): EventRelated | null {
   const parsed = EventRelatedSchema.safeParse({
     eventId: row.event_id,
