@@ -3,6 +3,7 @@
  * last time. Each panel saves by itself, so it is only shown once the event exists.
  */
 import type { Event } from '../../types/event';
+import { EventHostsPanel } from './EventHostsPanel';
 import { EventLastTimePanel } from './EventLastTimePanel';
 import { EventPartnersPanel } from './EventPartnersPanel';
 import { EventResourcesPanel } from './EventResourcesPanel';
@@ -14,6 +15,7 @@ export function EventExtras({ event }: { event: Event }) {
     <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="grid gap-6">
         <h2 className="font-display text-2xl font-extrabold text-white">On the event's page</h2>
+        <EventHostsPanel eventId={event.id} />
         <EventTopicsPanel eventId={event.id} />
         <EventPartnersPanel eventId={event.id} />
         <EventResourcesPanel eventId={event.id} />

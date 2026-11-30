@@ -1,37 +1,14 @@
-/**
- * An event host as the admin works with it, matching the v2 `event_hosts` table.
- * A discriminated union: either a team member (team_id set) or a guest (guest_id set), never both.
- */
+/** Hosts on an event: a team member or a guest, plus the display details the event editor needs. */
 import { z } from 'zod';
 
-const TeamHostSchema = z.object({
-  id: z.uuid(),
-  eventId: z.uuid(),
-  kind: z.literal('team'),
-  teamId: z.uuid(),
-  guestId: z.null(),
-  sortOrder: z.number().int().nonnegative(),
+export const HostCardSchema = z.object({
+  id: z.uuid(), eventId: z.uuid(), sortOrder: z.number().int().nonnegative(), kind: z.enum(['team', 'guest']),
+  personId: z.uuid(), name: z.string().trim().min(1), subtitle: z.string().nullable(), pictureUrl: z.url().nullable(),
+  company: z.object({ name: z.string(), colour: z.string(), logoUrl: z.url().nullable() }).nullable(), isPublic: z.boolean(),
 });
-export type TeamHost = Readonly<z.infer<typeof TeamHostSchema>>;
-
-const GuestHostSchema = z.object({
-  id: z.uuid(),
-  eventId: z.uuid(),
-  kind: z.literal('guest'),
-  teamId: z.null(),
-  guestId: z.uuid(),
-  sortOrder: z.number().int().nonnegative(),
-});
-export type GuestHost = Readonly<z.infer<typeof GuestHostSchema>>;
-
-export const EventHostSchema = z.union([TeamHostSchema, GuestHostSchema]);
-export type EventHost = Readonly<z.infer<typeof EventHostSchema>>;
-
-/** What an exec fills in when adding a host. */
-export type HostFields = Readonly<
-  | { kind: 'team'; teamId: string }
-  | { kind: 'guest'; guestId: string }
->;
-
-/** A guest speaking at an event: one guest host row, without its place in the running order. */
+/** A host ready to show in the event editor. */
+export type HostCard = Readonly<z.infer<typeof HostCardSchema>>;
+/** What the event editor saves, in its intended order. */
+export type HostFields = Readonly<{ kind: 'team'; teamId: string } | { kind: 'guest'; guestId: string }>;
+/** A guest speaking at an event, without their display details. */
 export type SpeakerLink = Readonly<{ eventId: string; guestId: string }>;
