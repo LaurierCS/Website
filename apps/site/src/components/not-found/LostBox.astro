@@ -1,0 +1,131 @@
+---
+/**
+ * The lost and found box: a cardboard box with "Lost & found" taped on, a poster and a ticket sticking out of it,
+ * a "404" scrap on the floor and Krill on top. Decoration only; the words beside it say what happened. It sizes
+ * its text to its own width, so it reads the same at the phone's size and the computer's.
+ *
+ * When the page opens, someone is digging through it: the box rocks about, the ticket, the poster and the scrap
+ * get thrown out one after another, and then Krill pops up out of it, having given up. It plays once and then
+ * stays still. With reduced motion it is simply in its final state.
+ */
+import { Image } from 'astro:assets';
+import { MASCOTS } from '../../assets/brand';
+import { NOT_FOUND } from '../../content/not-found';
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+---
+
+{/*
+  Positions are shares of the box's square, as in the design, so it scales as one picture. Things inside the box
+  come before its front in the markup, so the front hides whatever is still in the box.
+*/}
+<div class:list={['@container relative aspect-square w-full', className]} aria-hidden="true">
+  <div class="rummage absolute top-1/3 left-0 h-[7%] w-full rounded-t-md bg-cardboard-back"></div>
+
+  {/*
+    Everything that comes out of the box is cut off at its opening (40% down), so nothing still inside it can show
+    past the box's sides, even while the box rocks. It reaches well above the box, for the throws.
+  */}
+  <div class="absolute inset-0 [clip-path:inset(-50%_-10%_60%_-10%)]">
+    <div
+      class="thrown-poster absolute top-0 left-[5%] flex h-[48%] w-[36%] rotate-14 flex-col gap-1 rounded-md border-4 border-white bg-window p-[4%]"
+    >
+      <span class="font-display text-xl leading-none font-extrabold @xs:text-3xl">{NOT_FOUND.lostPoster.title}</span>
+      <span class="font-display text-xs font-bold text-yellow uppercase @xs:text-sm">{NOT_FOUND.lostPoster.kind}</span>
+    </div>
+
+    <div class="thrown-ticket absolute top-[9%] left-[43%] flex h-[17%] w-[55%] -rotate-20 overflow-hidden rounded-lg bg-chip">
+      <span class="grid w-1/4 place-items-center bg-pink font-display text-base font-extrabold text-ink @xs:text-2xl">
+        {NOT_FOUND.lostTicket.number}
+      </span>
+      <span class="flex items-center px-[6%] font-display text-xs font-bold whitespace-nowrap @xs:text-lg">{NOT_FOUND.lostTicket.title}</span>
+    </div>
+
+    {/* Inside the box until she pops up; only her top half ever shows over its edge. */}
+    <div class="absolute top-[3%] left-[62%] w-[36%] -rotate-8">
+      <div class="krill-pops-up">
+        <Image src={MASCOTS.krill} alt="" width={160} densities={[1, 2]} class="h-auto w-full" />
+      </div>
+    </div>
+  </div>
+
+  <div class="rummage absolute inset-0">
+    <div class="absolute top-[40%] left-0 h-[60%] w-full rounded-b-xl bg-cardboard shadow-(--shadow-card)"></div>
+    <div class="absolute top-1/3 left-[-7%] h-[17%] w-[48%] rotate-10 bg-cardboard-lid"></div>
+    <p
+      class="absolute top-[62%] left-[17%] -rotate-3 bg-yellow px-[5%] py-[2.5%] font-display text-lg font-extrabold tracking-label text-ink uppercase @xs:text-3xl"
+    >
+      {NOT_FOUND.tape}
+    </p>
+    <p class="absolute top-[82%] left-[26%] -rotate-2 text-xs font-semibold text-cardboard-ink @xs:text-base">{NOT_FOUND.scrawl}</p>
+  </div>
+
+  {/* Thrown clear of the box, so it lands on the floor in front of it. */}
+  <span
+    class="thrown-scrap absolute top-[84%] left-[-8%] grid size-[20%] -rotate-12 place-items-center rounded-sm bg-print font-display text-sm font-extrabold text-ink shadow-(--shadow-card) @xs:text-xl"
+  >
+    {NOT_FOUND.lostTicket.number}
+  </span>
+</div>
+
+<style>
+  /*
+   * The search, in order: the box rocks for a while, the ticket, the poster and the scrap fly out of it one after
+   * another, and once it has settled Krill pops up. Each thing ends where it rests in the design (its classes say
+   * where), so only the start of each move is written here. It waits for the page to be shown
+   * (`scripts/page-arrival.js`), so none of it plays unseen.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-arriving])) .rummage {
+      transform-origin: 50% 100%;
+      animation: rummage 1.5s ease-in-out;
+    }
+    :global(html:not([data-arriving])) .thrown-ticket {
+      animation: throw-ticket 0.7s var(--ease-out) 0.3s backwards;
+    }
+    :global(html:not([data-arriving])) .thrown-poster {
+      animation: throw-poster 0.75s var(--ease-out) 0.7s backwards;
+    }
+    :global(html:not([data-arriving])) .thrown-scrap {
+      animation: throw-scrap 0.8s var(--ease-out) 1s backwards;
+    }
+    :global(html:not([data-arriving])) .krill-pops-up {
+      animation: pop-up 0.55s var(--ease-spring) 1.75s backwards;
+    }
+  }
+
+  @keyframes rummage {
+    0%, 100% { translate: 0 0; rotate: 0deg; }
+    12% { translate: -1.5% 0; rotate: -2deg; }
+    25% { translate: 1.5% -1%; rotate: 2.5deg; }
+    38% { translate: -1% 0; rotate: -1.5deg; }
+    52% { translate: 1% -1.5%; rotate: 2deg; }
+    66% { translate: -1% 0; rotate: -1deg; }
+    80% { translate: 0.5% 0; rotate: 0.5deg; }
+  }
+
+  /* From inside the box (down behind its front, flat), up past its resting spot, then back down onto the pile. */
+  @keyframes throw-ticket {
+    from { translate: 10% 220%; rotate: 0deg; }
+    55% { translate: -5% -90%; rotate: -45deg; }
+  }
+
+  @keyframes throw-poster {
+    from { translate: 20% 100%; rotate: 0deg; }
+    55% { translate: -10% -25%; rotate: 30deg; }
+  }
+
+  /* Out of the box's opening, over its left edge and down onto the floor, appearing as it clears the box. */
+  @keyframes throw-scrap {
+    from { translate: 190% -245%; rotate: 0deg; opacity: 0; }
+    20% { opacity: 1; }
+    45% { translate: 90% -420%; rotate: -80deg; }
+  }
+
+  /* Up out of the box with a little overshoot, then settled where she rests. */
+  @keyframes pop-up {
+    from { translate: 0 80%; }
+  }
+</style>

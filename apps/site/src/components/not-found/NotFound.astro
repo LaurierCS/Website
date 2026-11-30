@@ -1,0 +1,55 @@
+---
+/**
+ * The page for an address that doesn't exist: the lost and found box beside a plain "there's no page here", with
+ * links to the home page's sections (the same ones the header has) and back home. Side by side on a computer;
+ * on a phone the box sits on top.
+ */
+import { NOT_FOUND } from '../../content/not-found';
+import { PAGE_LINKS } from '../../lib/site';
+import Icon from '../ui/Icon.astro';
+import LostBox from './LostBox.astro';
+
+// Each link's edge and icon take the next accent along, like the tickets.
+const LINK_ACCENTS = ['border-pink text-pink', 'border-yellow text-yellow', 'border-sky text-sky', 'border-orange text-orange'] as const;
+---
+
+<section
+  aria-labelledby="not-found-title"
+  class="mx-auto grid max-w-(--max) items-center gap-10 px-4 py-12 nav:grid-cols-[minmax(0,1fr)_var(--lost-box-width)] nav:gap-16 nav:px-16 nav:py-24"
+>
+  <LostBox class="mx-auto max-w-72 nav:order-last nav:max-w-none" />
+
+  <div class="flex flex-col gap-4 nav:gap-5">
+    <p class="font-display text-sm font-bold tracking-label text-yellow uppercase">{NOT_FOUND.kicker}</p>
+    <h1 id="not-found-title" class="text-4xl leading-none font-extrabold text-balance nav:text-6xl">{NOT_FOUND.title}</h1>
+    <p class="text-text-2 nav:text-lg">{NOT_FOUND.body}</p>
+    <ul class="grid grid-cols-2 gap-2.5 nav:flex nav:flex-wrap" aria-label={NOT_FOUND.linksLabel}>
+      {
+        PAGE_LINKS.map((page, index) => (
+          <li>
+            <a
+              href={page.href}
+              class:list={[
+                'flex min-h-11 items-center gap-2 rounded-xl border-2 bg-raised px-3.5 transition-[translate] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+                LINK_ACCENTS[index % LINK_ACCENTS.length],
+              ]}
+            >
+              <Icon name={page.icon} class="size-4.5 shrink-0" />
+              <span class="font-display text-base font-bold text-white nav:text-lg">{page.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a
+      href="/"
+      class="group inline-flex min-h-11 items-center gap-2 self-start font-display text-lg font-bold text-yellow underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
+    >
+      <Icon
+        name="arrow-left"
+        class="size-4.5 transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:-translate-x-1 motion-reduce:transition-none"
+      />
+      {NOT_FOUND.backHome}
+    </a>
+  </div>
+</section>
