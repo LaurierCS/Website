@@ -1,5 +1,5 @@
 /**
- * Reading, adding, changing, importing and deleting events in Supabase v2, with cover photos. The cover is the
+ * Reading, adding, changing, importing and deleting events in Supabase v2, with posters. The poster is the
  * event's poster, kept in `events.poster_path`, the same column the site reads. Rows are checked and turned into
  * `Event`s here, once, so pages get typed data.
  */
@@ -59,7 +59,7 @@ export async function getEvent(id: string): Promise<Event | null> {
 }
 
 /**
- * Adds an event, uploading its cover photo after the row exists so the file can live under `<event_id>/photos/`.
+ * Adds an event, uploading its poster after the row exists so the file can live under `<event_id>/photos/`.
  * @throws ConflictError when another event already uses the link name.
  * @throws UnavailableError when the picture or the event could not be saved.
  */
@@ -69,7 +69,7 @@ export async function createEvent(fields: EventFields, picture: PictureChange): 
   const eventId = data[0]?.id;
   if (!eventId) throw new UnavailableError(`"${fields.title}" couldn't be saved.`);
   try {
-    await applyCoverPhoto(eventId, picture, null);
+    await applyPoster(eventId, picture, null);
   } catch (cause) {
     await v2().from('events').delete().eq('id', eventId);
     throw cause;
@@ -77,7 +77,7 @@ export async function createEvent(fields: EventFields, picture: PictureChange): 
 }
 
 /**
- * Saves only the fields given and applies the picture change. Cover photos upload before the old file is removed.
+ * Saves only the fields given and applies the picture change. Posters upload before the old file is removed.
  * @throws ConflictError when another event already uses the link name.
  * @throws UnavailableError when it could not be saved (Supabase down, the event is gone, or the update was refused).
  */
@@ -86,11 +86,11 @@ export async function updateEvent(event: Event, changes: Partial<EventFields>, p
     const { data, error } = await v2().from('events').update(toUpdate(changes)).eq('id', event.id).select('id');
     if (error || data.length === 0) throw saveFailure("Your changes couldn't be saved.", error);
   }
-  await applyCoverPhoto(event.id, picture, event.coverPath);
+  await applyPoster(event.id, picture, event.posterPath);
 }
 
 /**
- * Deletes an event, then its cover photo's file in storage.
+ * Deletes an event, then its poster file in storage.
  * @throws UnavailableError when the event could not be deleted (Supabase down, or the delete was refused).
  */
 export async function deleteEvent(event: Event): Promise<void> {
@@ -98,7 +98,7 @@ export async function deleteEvent(event: Event): Promise<void> {
   const { data, error } = await v2().from('events').delete().eq('id', event.id).select('id');
   if (error) throw new UnavailableError(failure, { cause: error });
   if (data.length === 0) throw new UnavailableError(failure);
-  if (event.coverPath) await removeImage(BUCKETS.events, event.coverPath);
+  if (event.posterPath) await removeImage(BUCKETS.events, event.posterPath);
 }
 
 /**
@@ -123,7 +123,7 @@ export async function importEvents({ added, changed }: ImportRows<EventFields>):
  * Points the event's poster at a newly uploaded file, or at nothing, then deletes the file it pointed at before.
  * `currentPath` is that file, or null when there was none.
  */
-async function applyCoverPhoto(eventId: string, picture: PictureChange, currentPath: string | null): Promise<void> {
+async function applyPoster(eventId: string, picture: PictureChange, currentPath: string | null): Promise<void> {
   if (picture.kind === 'keep') return;
   if (picture.kind === 'replace') {
     const path = await uploadImage(BUCKETS.events, picture.image, `${eventId}/photos`);
@@ -217,7 +217,7 @@ type EventReadRow = Pick<
 >;
 
 function toEvent(row: EventReadRow): Event | null {
-  const coverPath = row.poster_path;
+  const posterPath = row.poster_path;
   const parsed = EventSchema.safeParse({
     id: row.id,
     title: row.title,
@@ -237,8 +237,8 @@ function toEvent(row: EventReadRow): Event | null {
     dressCode: row.dress_code,
     primaryColour: row.primary_colour,
     secondaryColour: row.secondary_colour,
-    coverPath,
-    pictureUrl: coverPath ? publicUrl(BUCKETS.events, coverPath) : null,
+    posterPath,
+    pictureUrl: posterPath ? publicUrl(BUCKETS.events, posterPath) : null,
   });
   if (parsed.success) return parsed.data;
   console.warn('events.row_skipped', { id: row.id, problems: parsed.error.issues.map((issue) => issue.path.join('.')) });

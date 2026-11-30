@@ -153,7 +153,7 @@ describe('listEvents', () => {
     const order = vi.fn().mockResolvedValue({ data: [{ ...GOOD_ROW, poster_path: OLD_PATH }], error: null });
     installV2Supabase({ events: { select: vi.fn(() => ({ order })) } });
 
-    expect(await listEvents()).toEqual([{ ...EVENT, coverPath: OLD_PATH, pictureUrl: OLD_PICTURE }]);
+    expect(await listEvents()).toEqual([{ ...EVENT, posterPath: OLD_PATH, pictureUrl: OLD_PICTURE }]);
   });
 
   it('leaves out a row with a highlight the admin does not know', async () => {
@@ -290,7 +290,7 @@ describe('createEvent', () => {
 });
 
 describe('updateEvent', () => {
-  const withPicture: Event = { ...EVENT, coverPath: OLD_PATH, pictureUrl: OLD_PICTURE };
+  const withPicture: Event = { ...EVENT, posterPath: OLD_PATH, pictureUrl: OLD_PICTURE };
 
   it('sends only the changed fields and leaves the picture alone', async () => {
     const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
@@ -353,7 +353,7 @@ describe('deleteEvent', () => {
     const eq = vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) }));
     installV2Supabase({ events: { delete: vi.fn(() => ({ eq })) } });
 
-    await deleteEvent({ ...EVENT, coverPath: OLD_PATH, pictureUrl: OLD_PICTURE });
+    await deleteEvent({ ...EVENT, posterPath: OLD_PATH, pictureUrl: OLD_PICTURE });
 
     expect(eq).toHaveBeenCalledWith('id', EVENT.id);
     expect(removeImage).toHaveBeenCalledWith(BUCKETS.events, OLD_PATH);

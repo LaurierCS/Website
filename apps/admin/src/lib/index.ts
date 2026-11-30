@@ -7,7 +7,6 @@
 export * from './data/events';
 export * from './data/team';
 export * from './data/guests';
-export * from './data/event-photos';
 export * from './data/event-hosts';
 export * from './data/event-documents';
 export * from './data/event-related';
