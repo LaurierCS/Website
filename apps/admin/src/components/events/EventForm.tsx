@@ -5,23 +5,23 @@
  * the page's job (`onSave`); once it works the page sets `whenStamped`, the ticket is stamped, and that runs.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useShownPicture } from '../../hooks/useShownPicture';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
 import { clubToday } from '../../lib/time/dates';
-import { type ChangedFields, EventFormSchema, type EventFormValues, ticketPreview } from '../../lib/form/event-form';
+import { type ChangedFields, EventFormSchema, type EventFormValues, lengthOptions, ticketPreview } from '../../lib/form/event-form';
 import type { PictureChange } from '../../lib/ui/images';
 import { PATHS } from '../../paths';
 import { Button } from '../ui/Button';
 import { ButtonLink } from '../ui/ButtonLink';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ErrorBanner } from '../ui/ErrorBanner';
-import { FIELD_INPUT, FIELD_INPUT_WITH_ICON } from '../ui/field-styles';
+import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
 import { PictureField } from '../ui/PictureField';
 import { SignedSheet } from '../ui/SignedSheet';
+import { EventPlaceFields } from './EventPlaceFields';
 import { EVENT_SHEETS, type EventSheetKind } from './event-sheets';
 import { TicketPrinter } from './TicketPrinter';
 
@@ -42,11 +42,11 @@ type EventFormProps = {
 };
 
 export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, saving, error, onSave, whenStamped }: EventFormProps) {
-  const { register, handleSubmit, formState, control } = useForm({ resolver: zodResolver(EventFormSchema), defaultValues });
+  const { register, handleSubmit, formState, control, setValue } = useForm({ resolver: zodResolver(EventFormSchema), defaultValues });
   // Every field the ticket is built from, kept up to date as they are typed.
-  const [title, date, time, location, description] = useWatch({
+  const [title, date, time, length, format, buildingCode, room, meetingUrl, location, description] = useWatch({
     control,
-    name: ['title', 'date', 'time', 'location', 'description'],
+    name: ['title', 'date', 'time', 'length', 'format', 'buildingCode', 'room', 'meetingUrl', 'location', 'description'],
   });
   const { errors, isDirty, dirtyFields } = formState;
   // The picture is a file, not text, so it lives beside the text fields rather than in React Hook Form.
@@ -55,7 +55,12 @@ export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, sav
   const hasChanges = isDirty || picture.kind !== 'keep';
   const leave = useUnsavedChangesWarning(hasChanges);
   const sheet = EVENT_SHEETS[kind];
-  const ticket = ticketPreview({ title, date, time, location, description }, unreadableTime, shownPicture, clubToday());
+  const ticket = ticketPreview(
+    { title, date, time, length, format, buildingCode, room, meetingUrl, location, description },
+    unreadableTime,
+    shownPicture,
+    clubToday(),
+  );
   const busy = saving || whenStamped !== null;
 
   return (
@@ -69,10 +74,11 @@ export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, sav
               {(input) => <input {...input} {...register('title')} className={FIELD_INPUT} placeholder="What is it called?" />}
             </FormField>
 
+            <FormField id="event-date" label="Date" required error={errors.date?.message}>
+              {(input) => <input {...input} {...register('date')} type="date" className={FIELD_INPUT} />}
+            </FormField>
+
             <div className="grid gap-6 sm:grid-cols-2">
-              <FormField id="event-date" label="Date" required error={errors.date?.message}>
-                {(input) => <input {...input} {...register('date')} type="date" className={FIELD_INPUT} />}
-              </FormField>
               <FormField
                 id="event-time"
                 label="Time"
@@ -80,18 +86,26 @@ export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, sav
               >
                 {(input) => <input {...input} {...register('time')} type="time" className={FIELD_INPUT} />}
               </FormField>
+              <FormField id="event-length" label="Length" error={errors.length?.message}>
+                {(input) => (
+                  <select {...input} {...register('length')} className={FIELD_INPUT}>
+                    {lengthOptions(defaultValues).map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
             </div>
 
-            <FormField id="event-location" label="Location" icon={<MapPin className="size-5" />}>
-              {(input) => (
-                <input
-                  {...input}
-                  {...register('location')}
-                  className={`${FIELD_INPUT} ${FIELD_INPUT_WITH_ICON}`}
-                  placeholder='Empty = "Location TBA"'
-                />
-              )}
-            </FormField>
+            <EventPlaceFields
+              register={register}
+              errors={errors}
+              format={format}
+              oldLocation={defaultValues.buildingCode === '' ? defaultValues.location : ''}
+              onFormatChange={(next) => setValue('format', next, { shouldDirty: true })}
+            />
 
             <FormField id="event-description" label="Description">
               {(input) => (

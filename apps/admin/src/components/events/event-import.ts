@@ -4,7 +4,7 @@
  */
 import { shortEventDay } from '../../lib/time/dates';
 import { eventTimeLabel } from '../../lib/form/event-form';
-import type { Event, EventFields } from '../../types/event';
+import { type Event, type EventFields, placeLabel } from '../../types/event';
 import type { FieldChange } from '../ui/FieldChanges';
 import type { ImportEntry, ImportView, OrderItem } from '../ui/import-view';
 
@@ -49,7 +49,7 @@ export const EVENT_IMPORT = {
         field('Title', was?.title, will.title),
         field('Date', was && shortEventDay(was.date), shortEventDay(will.date)),
         field('Time', was && (eventTimeLabel(was) ?? 'None'), eventTimeLabel(will) ?? 'None'),
-        field('Room', was && (was.location ?? 'None'), will.location ?? 'None'),
+        field('Room', was && (placeLabel(was) ?? 'None'), placeLabel(will) ?? 'None'),
       ],
       // Only an event with a description, before or after, has one to show.
       long:
@@ -61,6 +61,6 @@ export const EVENT_IMPORT = {
   orderItems: (entry) => {
     if (entry.kind === 'updated') return changeLines(entry);
     const event = entry.item.fields;
-    return [{ label: [shortEventDay(event.date), eventTimeLabel(event), event.location].filter(Boolean).join(' · '), value: '' }];
+    return [{ label: [shortEventDay(event.date), eventTimeLabel(event), placeLabel(event)].filter(Boolean).join(' · '), value: '' }];
   },
 } satisfies Omit<ImportView<Event, EventFields>, 'front'>;

@@ -1,8 +1,9 @@
-import { UnavailableError } from '../../../src/lib/server/errors';
+import { ConflictError, UnavailableError } from '../../../src/lib/server/errors';
 import { createEvent, deleteEvent, getEvent, importEvents, listEvents, updateEvent } from '../../../src/lib/data/events';
 import type { PictureChange } from '../../../src/lib/ui/images';
 import { BUCKETS, removeImage, uploadImage } from '../../../src/lib/server/storage';
-import type { Event } from '../../../src/types/event';
+import type { Event, EventFields } from '../../../src/types/event';
+import { sampleEvent } from '../../fixtures/events';
 import { installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
 
 vi.mock('../../../src/lib/server/supabase');
@@ -19,28 +20,33 @@ const GOOD_ROW = {
   date: '2026-11-18',
   start_time: '17:30:00',
   end_time: null,
-  location: 'BA110',
   category: 'review',
-  will_stream: false,
+  slug: 'cp312-midterm-review-2026',
+  format: 'in_person',
+  building_code: 'BA',
+  room: '110',
+  location: 'BA110',
+  meeting_url: null,
   stream_url: null,
+  highlights: ['food'],
+  dress_code: null,
+  primary_colour: null,
+  secondary_colour: null,
   event_photos: [] as const,
 };
 
-const EVENT: Event = {
+const EVENT: Event = sampleEvent({
   id: GOOD_ROW.id,
   title: 'CP312 Midterm Review',
-  description: null,
   date: '2026-11-18',
   category: 'review',
+  slug: 'cp312-midterm-review-2026',
   startTime: '17:30:00',
-  endTime: null,
+  buildingCode: 'BA',
+  room: '110',
   location: 'BA110',
-  willStream: false,
-  streamUrl: null,
-  coverPath: null,
-  coverPhotoId: null,
-  pictureUrl: null,
-};
+  highlights: ['food'],
+});
 
 const OLD_PATH = `${EVENT.id}/photos/old.png`;
 const NEW_PATH = `${EVENT.id}/photos/new.png`;
@@ -50,20 +56,29 @@ const KEEP: PictureChange = { kind: 'keep' };
 const REPLACE: PictureChange = { kind: 'replace', image: NEW_IMAGE };
 const REMOVE: PictureChange = { kind: 'remove' };
 
-const FIELDS = {
+const FIELDS: EventFields = {
   title: 'Hack Night',
   date: '2026-12-01',
-  category: 'social' as const,
+  category: 'social',
   startTime: '19:30:00',
   endTime: null,
-  location: 'BA110',
+  format: 'in_person',
+  buildingCode: 'BA',
+  room: '110',
+  location: null,
+  meetingUrl: null,
   description: null,
-  willStream: false,
   streamUrl: null,
+  highlights: ['food', 'drinks'],
+  dressCode: null,
+  primaryColour: '#ff9770',
+  secondaryColour: '#b794ff',
 };
 
 const SAVED = { data: [{ id: EVENT.id }], error: null };
 const FAILED = { data: null, error: { message: 'boom' } };
+// What Postgres sends back when the slug is already taken (a broken unique rule).
+const SLUG_TAKEN = { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint "events_slug_key"' } };
 const NOTHING_SAVED = { data: [], error: null };
 
 function eventsTable(overrides: Record<string, unknown> = {}) {
@@ -115,6 +130,41 @@ describe('listEvents', () => {
     installV2Supabase({ events: { select: vi.fn(() => ({ order })) } });
 
     await expect(listEvents()).rejects.toBeInstanceOf(UnavailableError);
+  });
+
+  it('reads an online event and its colours', async () => {
+    const online = {
+      ...GOOD_ROW,
+      format: 'online',
+      building_code: null,
+      room: null,
+      meeting_url: 'https://meet.google.com/abc-defg-hij',
+      highlights: ['speaker_series'],
+      primary_colour: '#b1e0ff',
+    };
+    const order = vi.fn().mockResolvedValue({ data: [online], error: null });
+    installV2Supabase({ events: { select: vi.fn(() => ({ order })) } });
+
+    expect(await listEvents()).toEqual([
+      {
+        ...EVENT,
+        format: 'online',
+        buildingCode: null,
+        room: null,
+        meetingUrl: 'https://meet.google.com/abc-defg-hij',
+        highlights: ['speaker_series'],
+        primaryColour: '#b1e0ff',
+      },
+    ]);
+  });
+
+  it('leaves out a row with a highlight the admin does not know', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const order = vi.fn().mockResolvedValue({ data: [{ ...GOOD_ROW, highlights: ['pizza-party'] }], error: null });
+    installV2Supabase({ events: { select: vi.fn(() => ({ order })) } });
+
+    expect(await listEvents()).toEqual([]);
+    expect(warn).toHaveBeenCalledWith('events.row_skipped', { id: GOOD_ROW.id, problems: ['highlights.0'] });
   });
 });
 
@@ -178,17 +228,33 @@ describe('createEvent', () => {
     await createEvent(FIELDS, KEEP);
 
     expect(insert).toHaveBeenCalledWith({
-      title: FIELDS.title,
-      date: FIELDS.date,
-      description: FIELDS.description,
-      location: FIELDS.location,
-      category: FIELDS.category,
-      start_time: FIELDS.startTime,
-      end_time: FIELDS.endTime,
-      will_stream: FIELDS.willStream,
-      stream_url: FIELDS.streamUrl,
+      title: 'Hack Night',
+      date: '2026-12-01',
+      description: null,
+      category: 'social',
+      start_time: '19:30:00',
+      end_time: null,
+      format: 'in_person',
+      building_code: 'BA',
+      room: '110',
+      location: null,
+      meeting_url: null,
+      stream_url: null,
+      highlights: ['food', 'drinks'],
+      dress_code: null,
+      primary_colour: '#ff9770',
+      secondary_colour: '#b794ff',
     });
     expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('says the link name is taken, on the slug field, when another event uses it', async () => {
+    installV2Supabase({ events: { insert: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SLUG_TAKEN) })) } });
+
+    const failure = createEvent({ ...FIELDS, slug: 'hack-night-2026' }, KEEP);
+
+    await expect(failure).rejects.toBeInstanceOf(ConflictError);
+    await expect(failure).rejects.toMatchObject({ field: 'slug', message: expect.stringContaining('already used') });
   });
 
   it('saves the event, then uploads a cover photo under its id', async () => {
@@ -235,6 +301,21 @@ describe('updateEvent', () => {
 
     expect(update).toHaveBeenCalledWith({ location: 'BA201' });
     expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('says the link name is taken when renaming to one another event uses', async () => {
+    installV2Supabase({ events: { update: vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SLUG_TAKEN) })) })) } });
+
+    await expect(updateEvent(EVENT, { slug: 'lcs-spooktacular-2026' }, KEEP)).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it('turns an event online: no building or room, a meeting link', async () => {
+    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
+    installV2Supabase({ events: { update } });
+
+    await updateEvent(EVENT, { format: 'online', buildingCode: null, room: null, meetingUrl: 'https://zoom.us/j/123' }, KEEP);
+
+    expect(update).toHaveBeenCalledWith({ format: 'online', building_code: null, room: null, meeting_url: 'https://zoom.us/j/123' });
   });
 
   it('replaces the cover photo and deletes the old file', async () => {
