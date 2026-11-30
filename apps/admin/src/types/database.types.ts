@@ -146,6 +146,24 @@ export type Database = {
   }
   v2: {
     Tables: {
+      buildings: {
+        Row: {
+          code: string
+          created_at: string
+          name: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          name: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          name?: string
+        }
+        Relationships: []
+      }
       companies: {
         Row: {
           card_logo_path: string | null
@@ -178,25 +196,31 @@ export type Database = {
           created_at: string
           event_id: string
           id: string
-          path: string
+          kind: string
+          path: string | null
           sort_order: number
           title: string
+          url: string | null
         }
         Insert: {
           created_at?: string
           event_id: string
           id?: string
-          path: string
+          kind?: string
+          path?: string | null
           sort_order?: number
           title: string
+          url?: string | null
         }
         Update: {
           created_at?: string
           event_id?: string
           id?: string
-          path?: string
+          kind?: string
+          path?: string | null
           sort_order?: number
           title?: string
+          url?: string | null
         }
         Relationships: [
           {
@@ -250,6 +274,39 @@ export type Database = {
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "team"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_partners: {
+        Row: {
+          company_id: string
+          event_id: string
+          sort_order: number
+        }
+        Insert: {
+          company_id: string
+          event_id: string
+          sort_order?: number
+        }
+        Update: {
+          company_id?: string
+          event_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_partners_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_partners_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
             referencedColumns: ["id"]
           },
         ]
@@ -325,47 +382,117 @@ export type Database = {
           },
         ]
       }
+      event_topics: {
+        Row: {
+          event_id: string
+          icon: string | null
+          id: string
+          sort_order: number
+          text: string
+        }
+        Insert: {
+          event_id: string
+          icon?: string | null
+          id?: string
+          sort_order?: number
+          text: string
+        }
+        Update: {
+          event_id?: string
+          icon?: string | null
+          id?: string
+          sort_order?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_topics_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
+          building_code: string | null
           category: string
           created_at: string
           date: string
           description: string | null
+          dress_code: string | null
           end_time: string | null
+          format: string
+          highlights: string[]
           id: string
           location: string | null
+          meeting_url: string | null
+          poster_path: string | null
+          primary_colour: string | null
+          room: string | null
+          secondary_colour: string | null
+          slug: string | null
           start_time: string | null
           stream_url: string | null
           title: string
           will_stream: boolean
         }
         Insert: {
+          building_code?: string | null
           category: string
           created_at?: string
           date: string
           description?: string | null
+          dress_code?: string | null
           end_time?: string | null
+          format?: string
+          highlights?: string[]
           id?: string
           location?: string | null
+          meeting_url?: string | null
+          poster_path?: string | null
+          primary_colour?: string | null
+          room?: string | null
+          secondary_colour?: string | null
+          slug?: string | null
           start_time?: string | null
           stream_url?: string | null
           title: string
           will_stream?: boolean
         }
         Update: {
+          building_code?: string | null
           category?: string
           created_at?: string
           date?: string
           description?: string | null
+          dress_code?: string | null
           end_time?: string | null
+          format?: string
+          highlights?: string[]
           id?: string
           location?: string | null
+          meeting_url?: string | null
+          poster_path?: string | null
+          primary_colour?: string | null
+          room?: string | null
+          secondary_colour?: string | null
+          slug?: string | null
           start_time?: string | null
           stream_url?: string | null
           title?: string
           will_stream?: boolean
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "events_building_code_fkey"
+            columns: ["building_code"]
+            isOneToOne: false
+            referencedRelation: "buildings"
+            referencedColumns: ["code"]
+          },
+        ]
       }
       guests: {
         Row: {
