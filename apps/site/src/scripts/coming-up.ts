@@ -4,7 +4,9 @@
  * glows, each ticket feeds out of the slot in little jerks and drops onto the pile, and once they are all down
  * the owl walks over to the booth's right end and leans in as the "Next up" stamp slams onto the first, as if
  * she stamped it. Pointing at, or focusing, a ticket or its day lifts the other one too. The arrows step between
- * months. With reduced motion everything is simply there.
+ * months. Clicking another event's day reprints its ticket on top of the pile (one short feed, the three sliding
+ * down and fading back); picking another day swaps it, and the same day again or "Back to what's next" feeds it
+ * back into the slot. With reduced motion everything is simply there, and swaps are instant.
  */
 import { gsap } from 'gsap';
 import {
@@ -14,9 +16,12 @@ import {
   OWL_LEAN_DEG,
   OWL_WADDLE_S,
   OWL_WALK_S,
+  PILE_SHIFT_S,
   PRINT_START_S,
+  REPRINT_S,
+  REPRINT_STEPS,
 } from '../components/events/print-timing';
-import { requiredElement } from '../lib/dom';
+import { requiredData, requiredElement } from '../lib/dom';
 
 /** How far the booth judders sideways while it prints, and how fast. */
 const JUDDER_PX = 1.5;
@@ -26,10 +31,17 @@ const JUDDERS = Math.round(FEED_S / JUDDER_S) - 1;
 const OWL_WADDLE_DEG = 6;
 
 class ComingUp extends HTMLElement {
+  private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** The entrance's printing, once it has started. */
+  private entrance: gsap.core.Timeline | null = null;
+  /** Starts the entrance straight away; set only while it waits for the pile to come into view. */
+  private startEntrance: (() => void) | null = null;
+
   connectedCallback(): void {
     this.stepMonths();
     this.linkTicketsAndDays();
     this.playEntrance();
+    this.reprintOnRequest();
   }
 
   /** Shows one month at a time; each month's arrows move to the month before or after. */
@@ -73,7 +85,7 @@ class ComingUp extends HTMLElement {
     const tickets = list ? [...list.querySelectorAll<HTMLElement>('[data-event]')] : [];
 
     // Without motion there is nothing to play: start in the finished state.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !list || tickets.length === 0) {
+    if (this.still || !list || tickets.length === 0) {
       for (const flag of ['data-ready', 'data-shown', 'data-settled']) this.toggleAttribute(flag, true);
       return;
     }
@@ -89,18 +101,27 @@ class ComingUp extends HTMLElement {
     // is taller than the screen can ever show a good share of, and the tickets would never print.
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        observer.disconnect();
-        this.toggleAttribute('data-shown', true);
-        this.print(tickets, stamp);
+        if (entry?.isIntersecting) this.startEntrance?.();
       },
       { threshold: 0.25 },
     );
+    this.startEntrance = () => {
+      observer.disconnect();
+      this.startEntrance = null;
+      this.toggleAttribute('data-shown', true);
+      this.entrance = this.print(tickets, stamp);
+    };
     observer.observe(list);
   }
 
+  /** Skips to the end of the entrance, so a reprint never lands on a pile that is still being printed. */
+  private finishEntrance(): void {
+    this.startEntrance?.();
+    this.entrance?.progress(1);
+  }
+
   /** The booth prints each ticket in turn, then stamps the first. */
-  private print(tickets: readonly HTMLElement[], stamp: HTMLElement | null): void {
+  private print(tickets: readonly HTMLElement[], stamp: HTMLElement | null): gsap.core.Timeline {
     const booth = requiredElement<HTMLElement>(this, '[data-booth]');
     const timeline = gsap.timeline({
       delay: PRINT_START_S,
@@ -164,6 +185,118 @@ class ComingUp extends HTMLElement {
         )
         .to(tickets[0], { y: 3, duration: 0.06, yoyo: true, repeat: 1 }, '<0.22');
     }
+    return timeline;
+  }
+
+  /**
+   * Clicking another event's day reprints its ticket on top of the pile. There is at most one reprint out: picking
+   * another day prints the new one on top while the old one fades and drops away. The same day again, or "Back to
+   * what's next", feeds it back into the slot and the pile slides back up.
+   */
+  private reprintOnRequest(): void {
+    const list = this.querySelector<HTMLElement>('[data-printed-tickets]');
+    if (!list) return;
+    const pile = [...list.querySelectorAll<HTMLElement>(':scope > li')];
+    const days = [...this.querySelectorAll<HTMLButtonElement>('[data-reprint-day]')];
+    const back = requiredElement<HTMLButtonElement>(this, '[data-reprint-back]');
+    const area = requiredElement<HTMLElement>(this, '[data-booth-area]');
+    let out: Readonly<{ id: string; item: HTMLElement }> | null = null;
+    // The swap still playing; the next click finishes it at once before starting its own.
+    let swap: gsap.core.Timeline | null = null;
+
+    const pick = (id: string | null): void => {
+      for (const day of days) day.setAttribute('aria-pressed', String(day.dataset.reprintDay === id));
+      this.toggleAttribute('data-reprinting', id !== null);
+    };
+
+    const reprint = (id: string): void => {
+      this.finishEntrance();
+      swap?.progress(1);
+      const template = requiredElement<HTMLTemplateElement>(this, `template[data-reprint="${id}"]`);
+      const item = requiredElement<HTMLElement>(document.importNode(template.content, true), 'li');
+      const ticket = requiredElement<HTMLElement>(item, '[data-event]');
+      const previous = out?.item ?? null;
+      // The old reprint leaves the flow where it lies, so the new one takes its place and the pile doesn't move.
+      if (previous) {
+        gsap.set(previous, {
+          position: 'absolute',
+          top: previous.offsetTop,
+          left: previous.offsetLeft,
+          width: previous.offsetWidth,
+          zIndex: -1,
+        });
+      }
+      list.prepend(item);
+      out = { id, item };
+      pick(id);
+      // On a phone the booth is below the calendar: bring it up to watch the ticket come out.
+      const { top } = area.getBoundingClientRect();
+      if (top < 0 || top > window.innerHeight / 2) area.scrollIntoView({ behavior: this.still ? 'auto' : 'smooth' });
+      if (this.still) {
+        previous?.remove();
+        return;
+      }
+
+      swap = gsap
+        .timeline()
+        .call(() => this.toggleAttribute('data-printing', true))
+        .fromTo(
+          ticket,
+          { y: -(ticket.offsetTop + ticket.offsetHeight), rotation: 0 },
+          { y: 0, rotation: Number(ticket.dataset.tilt), duration: REPRINT_S, ease: `steps(${REPRINT_STEPS})` },
+        )
+        .call(() => this.toggleAttribute('data-printing', false));
+      if (previous) {
+        swap
+          .to(previous, { y: 24, opacity: 0, duration: REPRINT_S, ease: 'power1.in' }, 0)
+          .call(() => previous.remove());
+      } else {
+        // The new ticket pushed the three down: they start where they were and slide down to make room.
+        const shift = pile[0].offsetTop - item.offsetTop;
+        swap.fromTo(pile, { y: -shift }, { y: 0, duration: PILE_SHIFT_S, ease: 'power2.out' }, 0);
+      }
+    };
+
+    const takeBack = (): void => {
+      if (!out) return;
+      swap?.progress(1);
+      const { id, item } = out;
+      out = null;
+      // "Back to what's next" hides once pressed, so focus goes back to the day that was picked.
+      if (document.activeElement === back) {
+        days.find((day) => day.dataset.reprintDay === id)?.focus({ preventScroll: true });
+      }
+      pick(null);
+      if (this.still) {
+        item.remove();
+        return;
+      }
+
+      const ticket = requiredElement<HTMLElement>(item, '[data-event]');
+      const shift = pile[0].offsetTop - item.offsetTop;
+      swap = gsap
+        .timeline()
+        .call(() => this.toggleAttribute('data-printing', true))
+        .to(ticket, {
+          y: -(ticket.offsetTop + ticket.offsetHeight),
+          rotation: 0,
+          duration: REPRINT_S,
+          ease: `steps(${REPRINT_STEPS})`,
+        })
+        .call(() => this.toggleAttribute('data-printing', false))
+        .to(pile, { y: -shift, duration: PILE_SHIFT_S, ease: 'power2.inOut' })
+        // With the reprint gone, the pile sits exactly where the slide left it.
+        .call(() => {
+          item.remove();
+          gsap.set(pile, { y: 0 });
+        });
+    };
+
+    for (const day of days) {
+      const id = requiredData(day, 'reprintDay');
+      day.addEventListener('click', () => (out?.id === id ? takeBack() : reprint(id)));
+    }
+    back.addEventListener('click', takeBack);
   }
 }
 

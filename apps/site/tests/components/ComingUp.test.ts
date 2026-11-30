@@ -75,8 +75,33 @@ describe('ComingUp', () => {
     expect(page.querySelector('#event-study')).not.toBeNull();
   });
 
-  it('marks past events on the calendar for screen readers', async () => {
-    expect(getByText(await renderComingUp(upcoming), /Meet the Professionals \(past event\)/)).toBeDefined();
+  it("lets past days and days later than the pile reprint their event's ticket", async () => {
+    const page = await renderComingUp(upcoming);
+    const pastDay = getByRole(page, 'button', { name: '12: Meet the Professionals (past event), print its ticket' });
+    const laterDay = getByRole(page, 'button', { name: '10: Holiday Social (later event), print its ticket' });
+    expect(pastDay.getAttribute('aria-pressed')).toBe('false');
+    expect(laterDay.dataset.reprintDay).toBe('social');
+  });
+
+  it('has each reprint ready: a used Past stub for a past event, an Upcoming one for a later event', async () => {
+    const page = await renderComingUp(upcoming);
+    // Copied into the page's document, as the booth does: a template's own contents have no window to query in.
+    const reprint = (id: string): HTMLElement => {
+      const template = page.querySelector<HTMLTemplateElement>(`template[data-reprint="${id}"]`);
+      if (!template) throw new Error(`The reprint of ${id} is missing.`);
+      const ticket = page.ownerDocument.createElement('div');
+      ticket.append(page.ownerDocument.importNode(template.content, true));
+      return ticket;
+    };
+    const pastLink = getByRole(reprint('mtp'), 'link', { name: 'Meet the Professionals' });
+    expect(pastLink.getAttribute('href')).toBe('/events/mtp-2026');
+    expect(getAllByText(reprint('mtp'), 'Past').length).toBeGreaterThan(0);
+    expect(getAllByText(reprint('social'), 'Upcoming').length).toBeGreaterThan(0);
+    expect(page.querySelector('template[data-reprint="study"]')).toBeNull();
+  });
+
+  it('leaves past days plain when there is no pile to reprint onto', async () => {
+    expect(queryByRole(await renderComingUp([]), 'button', { name: /Meet the Professionals/ })).toBeNull();
   });
 
   it('shows a note instead of tickets when nothing is coming up', async () => {

@@ -31,9 +31,13 @@ describe('dayMarks', () => {
     expect(marks.get('2026-11-28')).toMatchObject({ kind: 'ticket', accent: 'yellow', mascot: 'coco', order: 1 });
   });
 
-  it('marks events that have passed, and leaves coming-up events without a ticket unmarked', () => {
-    expect(marks.get('2026-11-12')).toEqual({ kind: 'past', title: 'Title of past' });
-    expect(marks.has('2026-12-10')).toBe(false);
+  it('lets a past event be reprinted on a used stub, and a later one in the next colour along', () => {
+    expect(marks.get('2026-11-12')).toEqual({ kind: 'reprint', event: past, status: 'past', accent: 'pink' });
+    expect(marks.get('2026-12-10')).toEqual({ kind: 'reprint', event: unshown, status: 'upcoming', accent: 'sky' });
+  });
+
+  it('marks only ticketed days when there are no tickets to reprint onto', () => {
+    expect(dayMarks([past, unshown], [], '2026-11-23').size).toBe(0);
   });
 
   it('keeps the first ticket when two events share a day', () => {
