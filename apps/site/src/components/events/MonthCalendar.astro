@@ -1,10 +1,11 @@
 ---
 /**
- * The coming-up calendar: one month at a time, with arrows to step through the months that have events. Today is
+ * The coming-up calendar: one month at a time, opening on this month (`start`), with arrows to step back through
+ * earlier months that had events and on to the months with events to come. Today is
  * outlined, days gone by are faded, and when the section comes into view each event day lights up in its ticket's
  * colour and gets its mascot's sticker slapped on; clicking one jumps to its ticket. Other event days (past ones,
  * and later ones beyond the pile) keep a small dot, and clicking one has the booth reprint its ticket on top of the
- * pile; the picked day gets a yellow outline (`scripts/coming-up.ts`). Without JavaScript only the first month
+ * pile; the picked day gets a yellow outline (`scripts/coming-up.ts`). Without JavaScript only this month
  * shows, and the arrows stay invisible (they still take their space, so the header never changes height). The key
  * along the bottom has room at its right end for one more thing, the `corner` slot.
  */
@@ -15,9 +16,9 @@ import type { DayMark } from './day-marks';
 import { ACCENT_FILL, STICKER_TILTS, TICKET_ACCENTS } from './event-accents';
 import { DAY_STAGGER_MS } from './print-timing';
 
-type Props = { months: readonly YearMonth[]; today: IsoDate; marks: ReadonlyMap<IsoDate, DayMark> };
+type Props = { months: readonly YearMonth[]; start: number; today: IsoDate; marks: ReadonlyMap<IsoDate, DayMark> };
 
-const { months, today, marks } = Astro.props;
+const { months, start, today, marks } = Astro.props;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const cell = 'relative grid h-9 place-items-center rounded-xl font-display text-sm font-bold nav:h-13 nav:text-base';
 ---
@@ -25,7 +26,7 @@ const cell = 'relative grid h-9 place-items-center rounded-xl font-display text-
 <month-calendar class="block rounded-(--radius-ticket) border-2 border-line-quiet bg-raised p-4 nav:p-7">
   {
     months.map((month, index) => (
-      <div data-month={index} class:list={['flex flex-col gap-3 nav:gap-4', index > 0 && 'hidden']}>
+      <div data-month={index} class:list={['flex flex-col gap-3 nav:gap-4', index !== start && 'hidden']}>
         <div class="flex items-center justify-between">
           <h3 class="font-display text-xl font-extrabold nav:text-2xl">{monthTitle(month)}</h3>
           <div class="invisible flex gap-2 group-data-live:visible">
@@ -160,7 +161,7 @@ const cell = 'relative grid h-9 place-items-center rounded-xl font-display text-
         </span>
         Event
       </li>
-      <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-window" />Other event</li>
+      <li class="flex items-center gap-1.5"><span class="size-2.5 rounded-full bg-window" />Past event</li>
     </ul>
     <slot name="corner" />
   </div>
