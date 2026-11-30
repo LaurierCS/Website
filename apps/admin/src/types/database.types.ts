@@ -170,6 +170,7 @@ export type Database = {
           colour: string
           created_at: string
           id: string
+          link: string | null
           logo_path: string | null
           name: string
         }
@@ -178,6 +179,7 @@ export type Database = {
           colour: string
           created_at?: string
           id?: string
+          link?: string | null
           logo_path?: string | null
           name: string
         }
@@ -186,6 +188,7 @@ export type Database = {
           colour?: string
           created_at?: string
           id?: string
+          link?: string | null
           logo_path?: string | null
           name?: string
         }
@@ -580,6 +583,21 @@ export type Database = {
           },
         ]
       }
+      site_data_versions: {
+        Row: {
+          area: string
+          version: number
+        }
+        Insert: {
+          area: string
+          version?: number
+        }
+        Update: {
+          area?: string
+          version?: number
+        }
+        Relationships: []
+      }
       team: {
         Row: {
           created_at: string
@@ -629,10 +647,7 @@ export type Database = {
         Args: { for_guest: string; photo_ids: string[] }
         Returns: undefined
       }
-      reorder_team_photos: {
-        Args: { photo_ids: string[] }
-        Returns: undefined
-      }
+      reorder_team_photos: { Args: { photo_ids: string[] }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never
