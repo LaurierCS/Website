@@ -19,6 +19,7 @@ const ROW = {
   alt: null,
   event_id: null,
   is_team_photo: false,
+  on_event_page: false,
   width: 2400,
   height: 1600,
   focus_x: 0.5,
@@ -36,6 +37,7 @@ const PHOTO: Photo = {
   description: null,
   eventId: null,
   isTeamPhoto: false,
+  onEventPage: false,
   width: 2400,
   height: 1600,
   focus: { x: 0.5, y: 0.5 },
@@ -129,6 +131,7 @@ describe('savePhoto', () => {
       description: 'The panel',
       eventId: null,
       isTeamPhoto: true,
+      onEventPage: false,
       focus: { x: 0.4, y: 0.3 },
       guestIds: [KANWAR],
     });
@@ -137,6 +140,7 @@ describe('savePhoto', () => {
       alt: 'The panel',
       event_id: null,
       is_team_photo: true,
+      on_event_page: false,
       focus_x: 0.4,
       focus_y: 0.3,
     });

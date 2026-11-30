@@ -20,6 +20,7 @@ function photo(id: string, eventId: string | null, overrides: Partial<Photo> = {
     description: null,
     eventId,
     isTeamPhoto: false,
+    onEventPage: false,
     width: 1600,
     height: 1200,
     focus: { x: 0.5, y: 0.5 },

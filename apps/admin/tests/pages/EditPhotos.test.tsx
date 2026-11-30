@@ -36,6 +36,7 @@ function photo(id: string, overrides: Partial<Photo> = {}): Photo {
     description: null,
     eventId: MTP.id,
     isTeamPhoto: false,
+    onEventPage: false,
     width: 1600,
     height: 1200,
     focus: { x: 0.5, y: 0.5 },
@@ -95,6 +96,18 @@ describe('Selecting photos on Photos', () => {
     expect(await screen.findByRole('radio', { name: 'Medium' })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: 'Large' }));
     expect(screen.getByRole('radio', { name: 'Large' })).toBeChecked();
+  });
+
+  it("puts every selected photo on its event's page at once", async () => {
+    vi.mocked(updatePhotos).mockResolvedValue();
+    const bar = await selectBoth();
+
+    await userEvent.click(bar.getByRole('button', { name: 'On page' }));
+    const sheet = await screen.findByRole('dialog', { name: "Event's page" });
+    await userEvent.click(within(sheet).getByRole('button', { name: "Show on the event's page" }));
+
+    expect(updatePhotos).toHaveBeenCalledWith([PANEL.id, LINE.id], { onEventPage: true });
+    expect(await bar.findByText("Put 2 photos on their event's page.")).toBeInTheDocument();
   });
 
   it('puts every selected photo in the team credits at once', async () => {
@@ -215,10 +228,22 @@ describe('EditPhotoPage', () => {
       description: 'The panel, from the back',
       eventId: MTP.id,
       isTeamPhoto: true,
+      onEventPage: false,
       focus: { x: 0.55, y: 0.5 },
       guestIds: [KANWAR.id],
     });
     expect(await screen.findByText('Saved.')).toBeInTheDocument();
+  });
+
+  it("puts a photo on its event's page", async () => {
+    vi.mocked(getPhoto).mockResolvedValue(PANEL);
+    vi.mocked(savePhoto).mockResolvedValue();
+    renderApp(`/photos/${PANEL.id}`);
+
+    await userEvent.click(await screen.findByRole('switch', { name: "Show this photo on its event's page" }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save photo' }));
+
+    expect(savePhoto).toHaveBeenCalledWith(PANEL, expect.objectContaining({ onEventPage: true }));
   });
 
   it('shows why a save failed', async () => {

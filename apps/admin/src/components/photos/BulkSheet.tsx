@@ -13,13 +13,14 @@ import { Sheet } from '../ui/Sheet';
 import { SpeakersNote } from './SpeakersNote';
 
 /** The actions on the selected photos that open a sheet. Delete asks in its own dialog instead. */
-export type BulkAction = 'event' | 'guest' | 'describe' | 'credits';
+export type BulkAction = 'event' | 'guest' | 'describe' | 'credits' | 'page';
 
 const TITLES: Readonly<Record<BulkAction, string>> = {
   event: 'Set the event',
   guest: 'Tag a guest',
   describe: 'Describe them',
   credits: 'Team credits',
+  page: "Event's page",
 };
 
 type BulkSheetProps = {
@@ -122,6 +123,27 @@ export function BulkSheet({ action, count, events, speakers, busy, error, onChan
               onClick={() => onChange({ isTeamPhoto: false }, `Took ${count} out of the team credits.`)}
             >
               Take out of credits
+            </Button>
+          </div>
+        );
+      case 'page':
+        return (
+          <div className="grid gap-3 sm:flex">
+            <Button
+              variant="primary"
+              size="small"
+              disabled={busy}
+              onClick={() => onChange({ onEventPage: true }, `Put ${count} on their event's page.`)}
+            >
+              Show on the event's page
+            </Button>
+            <Button
+              variant="quiet"
+              size="small"
+              disabled={busy}
+              onClick={() => onChange({ onEventPage: false }, `Took ${count} off their event's page.`)}
+            >
+              Take off the page
             </Button>
           </div>
         );

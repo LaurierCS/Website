@@ -36,6 +36,7 @@ function photo(id: string, description: string, overrides: Partial<Photo> = {}):
     description,
     eventId: MTP.id,
     isTeamPhoto: false,
+    onEventPage: false,
     width: 1600,
     height: 1200,
     focus: { x: 0.5, y: 0.5 },
