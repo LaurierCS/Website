@@ -1,26 +1,26 @@
-/** "Speakers and hosts" for an event, held locally until the exec saves. */
-import { ArrowDown, ArrowUp, X } from "lucide-react";
-import { useState } from "react";
-import { Link } from "react-router";
-import { type Choices, choicesFrom } from "../../hooks/choices";
-import { useCompanies } from "../../hooks/useCompanies";
-import { useEventHosts, useSaveHosts } from "../../hooks/useEventHosts";
-import { useGuests } from "../../hooks/useGuests";
-import { useTeam } from "../../hooks/useTeam";
-import { PATHS } from "../../paths";
-import type { Company } from "../../types/company";
-import type { Guest } from "../../types/guest";
-import type { HostCard, HostFields } from "../../types/event-host";
-import type { TeamMember } from "../../types/team";
-import { CompanyMark } from "../guests/CompanyMark";
-import { FIELD_INPUT } from "../ui/field-styles";
-import { SearchField } from "../ui/SearchField";
-import { Tag } from "../ui/Tag";
-import { ExtraPanel } from "./ExtraPanel";
-import { PanelSaveBar } from "./PanelSaveBar";
+/** 'Speakers and hosts' for an event, held locally until the exec saves. */
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { type Choices, choicesFrom } from '../../hooks/choices';
+import { useCompanies } from '../../hooks/useCompanies';
+import { useEventHosts, useSaveHosts } from '../../hooks/useEventHosts';
+import { useGuests } from '../../hooks/useGuests';
+import { useTeam } from '../../hooks/useTeam';
+import { PATHS } from '../../paths';
+import type { Company } from '../../types/company';
+import type { Guest } from '../../types/guest';
+import type { HostCard, HostFields } from '../../types/event-host';
+import type { TeamMember } from '../../types/team';
+import { CompanyMark } from '../guests/CompanyMark';
+import { FIELD_INPUT } from '../ui/field-styles';
+import { SearchField } from '../ui/SearchField';
+import { Tag } from '../ui/Tag';
+import { ExtraPanel } from './ExtraPanel';
+import { PanelSaveBar } from './PanelSaveBar';
 
 const ACTION_BUTTON =
-  "grid size-10 place-items-center rounded-full transition-colors hover:bg-slate disabled:opacity-40";
+  'grid size-10 place-items-center rounded-full transition-colors hover:bg-slate disabled:opacity-40';
 
 /** Loads an event's hosts and the people who can be added to it. */
 export function EventHostsPanel({ eventId }: { eventId: string }) {
@@ -67,9 +67,9 @@ function HostsEditor({
 }: HostsEditorProps) {
   const [rows, setRows] = useState<readonly HostCard[]>(saved);
   const [changed, setChanged] = useState(false);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const companyById = new Map(
-    (typeof companies === "string" ? [] : companies).map((company) => [
+    (typeof companies === 'string' ? [] : companies).map((company) => [
       company.id,
       company,
     ]),
@@ -88,13 +88,13 @@ function HostsEditor({
   function addGuest(guest: Guest) {
     change([
       ...rows,
-      guestHostCard(guest, companyById.get(guest.companyId ?? ""), rows.length),
+      guestHostCard(guest, companyById.get(guest.companyId ?? ''), rows.length),
     ]);
-    setQuery("");
+    setQuery('');
   }
   function addTeamMember(member: TeamMember) {
     change([...rows, teamHostCard(member, rows.length)]);
-    setQuery("");
+    setQuery('');
   }
 
   return (
@@ -222,6 +222,7 @@ function PickerGroup<T extends { id: string; name: string }>({
   onPick: (person: T) => void;
 }) {
   const message = pickerMessage(title, query, choices);
+  const people = typeof choices === 'string' ? null : choices;
   return (
     <section className="mt-4" aria-label={title}>
       <h4 className="font-display font-bold text-white">{title}</h4>
@@ -229,7 +230,7 @@ function PickerGroup<T extends { id: string; name: string }>({
         <p className="mt-1 text-sm text-text-2">{message}</p>
       ) : (
         <ul className="mt-2 grid gap-1">
-          {(choices as readonly T[]).map((person) => (
+          {people?.map((person) => (
             <li key={person.id}>
               <button
                 type="button"
@@ -267,15 +268,15 @@ function HostRow({
         {host.subtitle && (
           <p className="text-sm text-text-2">{host.subtitle}</p>
         )}
-        {host.kind === "team" && (
+        {host.kind === 'team' && (
           <p className="text-xs text-orange">
             Not shown on the site yet
-            {!host.isPublic && "; hidden from the site"}.
+            {!host.isPublic && '; hidden from the site'}.
           </p>
         )}
       </div>
-      {host.kind === "guest" && <CompanyMark company={host.company} />}
-      <Tag tone="muted">{host.kind === "team" ? "Team" : "Guest"}</Tag>
+      {host.kind === 'guest' && <CompanyMark company={host.company} />}
+      <Tag tone="muted">{host.kind === 'team' ? 'Team' : 'Guest'}</Tag>
       <div className="flex shrink-0">
         <button
           type="button"
@@ -325,14 +326,15 @@ function HostFace({ host }: { host: HostCard }) {
     </span>
   );
 }
+
 /** Removes saved people from a searched list, without presenting a full directory first. */
 function choicesToAdd<T extends { id: string; name: string }>(
   choices: Choices<T>,
-  kind: "guest" | "team",
+  kind: 'guest' | 'team',
   added: ReadonlySet<string>,
   query: string,
 ): Choices<T> {
-  if (typeof choices === "string" || !query.trim()) return choices;
+  if (typeof choices === 'string' || !query.trim()) return choices;
   const term = query.trim().toLocaleLowerCase();
   return choices.filter(
     (person) =>
@@ -340,16 +342,19 @@ function choicesToAdd<T extends { id: string; name: string }>(
       person.name.toLocaleLowerCase().includes(term),
   );
 }
+
+/** Explains the current picker state. */
 function pickerMessage<T>(
   title: string,
   query: string,
   choices: Choices<T>,
 ): string | null {
-  if (!query.trim()) return "Start typing to search.";
-  if (choices === "loading") return `Loading ${title.toLocaleLowerCase()}…`;
-  if (choices === "failed") return `${title} couldn't be loaded.`;
+  if (!query.trim()) return 'Start typing to search.';
+  if (choices === 'loading') return `Loading ${title.toLocaleLowerCase()}…`;
+  if (choices === 'failed') return `${title} couldn't be loaded.`;
   return choices.length === 0 ? `No ${title.toLocaleLowerCase()} found.` : null;
 }
+
 /** Builds a draft guest row with the company details it will have after the joined read reloads. */
 function guestHostCard(
   guest: Guest,
@@ -358,9 +363,9 @@ function guestHostCard(
 ): HostCard {
   return {
     id: crypto.randomUUID(),
-    eventId: "",
+    eventId: '',
     sortOrder,
-    kind: "guest",
+    kind: 'guest',
     personId: guest.id,
     name: guest.name,
     subtitle: guest.title,
@@ -371,13 +376,14 @@ function guestHostCard(
     isPublic: true,
   };
 }
+
 /** Builds a draft team row. Team members are recorded for now, not rendered on the site. */
 function teamHostCard(member: TeamMember, sortOrder: number): HostCard {
   return {
     id: crypto.randomUUID(),
-    eventId: "",
+    eventId: '',
     sortOrder,
-    kind: "team",
+    kind: 'team',
     personId: member.id,
     name: member.name,
     subtitle: member.role,
@@ -386,9 +392,10 @@ function teamHostCard(member: TeamMember, sortOrder: number): HostCard {
     isPublic: member.isPublic,
   };
 }
+
 /** Turns display rows back into the small list the save function stores. */
 function toHostFields(host: HostCard): HostFields {
-  return host.kind === "team"
-    ? { kind: "team", teamId: host.personId }
-    : { kind: "guest", guestId: host.personId };
+  return host.kind === 'team'
+    ? { kind: 'team', teamId: host.personId }
+    : { kind: 'guest', guestId: host.personId };
 }
