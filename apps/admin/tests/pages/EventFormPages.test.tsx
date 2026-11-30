@@ -1,7 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UnavailableError } from '../../src/lib/server/errors';
+import { ConflictError, UnavailableError } from '../../src/lib/server/errors';
 import { listBuildings } from '../../src/lib/data/buildings';
+import { listCompanies } from '../../src/lib/data/companies';
+import { listDocuments } from '../../src/lib/data/event-documents';
+import { listPartners } from '../../src/lib/data/event-partners';
+import { listRelated } from '../../src/lib/data/event-related';
+import { listTopics } from '../../src/lib/data/event-topics';
 import { createEvent, getEvent, listEvents, updateEvent } from '../../src/lib/data/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
 import { renderApp } from '../renderApp';
@@ -9,6 +14,12 @@ import { renderApp } from '../renderApp';
 vi.mock('../../src/lib/auth/auth');
 vi.mock('../../src/lib/data/events');
 vi.mock('../../src/lib/data/buildings');
+// The edit page's extras load these; they are tested in EventExtras.test.tsx.
+vi.mock('../../src/lib/data/event-topics');
+vi.mock('../../src/lib/data/event-partners');
+vi.mock('../../src/lib/data/companies');
+vi.mock('../../src/lib/data/event-documents');
+vi.mock('../../src/lib/data/event-related');
 
 import { sampleEvent } from '../fixtures/events';
 
@@ -34,11 +45,17 @@ beforeEach(() => {
     { code: 'BA', name: 'Bricker Academic Building' },
     { code: 'N', name: 'Science Building' },
   ]);
+  vi.mocked(listTopics).mockResolvedValue([]);
+  vi.mocked(listPartners).mockResolvedValue([]);
+  vi.mocked(listCompanies).mockResolvedValue([]);
+  vi.mocked(listDocuments).mockResolvedValue([]);
+  vi.mocked(listRelated).mockResolvedValue([]);
 });
 
 /** The building picker, once the buildings have loaded into it. */
 async function buildingPicker() {
-  await screen.findByRole('option', { name: 'Bricker Academic Building (BA)' });
+  // A longer wait than usual: in the file's first test this also waits for the page's code to load.
+  await screen.findByRole('option', { name: 'Bricker Academic Building (BA)' }, { timeout: 3000 });
   return screen.getByLabelText('Building');
 }
 
@@ -113,6 +130,58 @@ describe('NewEventPage', () => {
 
     expect(await screen.findByLabelText('Length')).toHaveAccessibleDescription('That runs past midnight. Pick a shorter length.');
     expect(createEvent).not.toHaveBeenCalled();
+  });
+
+  it("saves the kind, highlights, dress code, stream link and colours for the event's page", async () => {
+    vi.mocked(createEvent).mockResolvedValue();
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'LCS Spooktacular');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-10-30');
+    await userEvent.selectOptions(screen.getByLabelText('Kind of event'), 'Social');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Snacks' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Drinks' }));
+    await userEvent.type(screen.getByLabelText('Dress code'), 'Costumes welcome');
+    await userEvent.type(screen.getByLabelText('Live stream or recording'), 'https://youtube.com/live/abc');
+    await userEvent.type(screen.getByLabelText('Main colour'), '#FF9770');
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(createEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        category: 'social',
+        highlights: ['snacks', 'drinks'],
+        dressCode: 'Costumes welcome',
+        streamUrl: 'https://youtube.com/live/abc',
+        primaryColour: '#ff9770',
+        secondaryColour: null,
+      }),
+      { kind: 'keep' },
+    );
+  });
+
+  it('shows the link name the event will get, and says under it when that one is taken', async () => {
+    vi.mocked(createEvent).mockRejectedValue(new ConflictError('That link name is already used by another event. Pick a different one.', 'slug'));
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Title'), 'Hack Night');
+    await userEvent.type(screen.getByLabelText('Date'), '2026-12-01');
+    expect(screen.getByLabelText('Link name')).toHaveAccessibleDescription(/lauriercs\.org\/events\/hack-night-2026/);
+
+    await userEvent.type(screen.getByLabelText('Link name'), 'hack-night');
+    await userEvent.click(screen.getByRole('button', { name: 'Create event' }));
+
+    expect(createEvent).toHaveBeenCalledWith(expect.objectContaining({ slug: 'hack-night' }), { kind: 'keep' });
+    expect(await screen.findByLabelText('Link name')).toHaveAccessibleDescription(/already used by another event/);
+    expect(screen.queryByRole('alert', { name: /already used/ })).not.toBeInTheDocument();
+  });
+
+  it('previews the description the way the site shows it', async () => {
+    renderApp('/events/new');
+
+    await userEvent.type(await screen.findByLabelText('Description'), 'Bring questions');
+    await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+
+    expect(screen.getByLabelText('Description preview')).toHaveTextContent('Bring questions');
   });
 
   it('previews a chosen picture and saves it with the new event', async () => {

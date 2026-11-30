@@ -1,14 +1,16 @@
 /**
  * Editing an event. It loads the event from the URL's id, then saves only the fields the exec changed, stamps
- * the ticket "Reissued" and goes back to the list, which says what was saved.
+ * the ticket "Reissued" and goes back to the list, which says what was saved. Under the form, the event's topics,
+ * partners, resources and last time are edited and saved on their own.
  */
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { EventExtras } from '../components/events/EventExtras';
 import { EventForm } from '../components/events/EventForm';
 import { Button } from '../components/ui/Button';
 import { FormPageHeading } from '../components/ui/FormPageHeading';
 import { useEvent, useUpdateEvent } from '../hooks/useEvents';
-import { messageFor } from '../lib/server/errors';
+import { messageFor, saveErrorFor } from '../lib/server/errors';
 import { changedEventFields, formValuesFor, unreadableTime } from '../lib/form/event-form';
 import { savedNotice } from '../lib/ui/saved-notice';
 import { PATHS } from '../paths';
@@ -58,21 +60,24 @@ function EditForm({ event }: { event: Event }) {
   const [savedTitle, setSavedTitle] = useState<string | null>(null);
 
   return (
-    <EventForm
-      kind="edit"
-      defaultValues={formValuesFor(event)}
-      unreadableTime={unreadableTime(event)}
-      pictureUrl={event.pictureUrl}
-      saving={update.isPending}
-      error={update.isError ? messageFor(update.error) : null}
-      onSave={(values, changed, picture) =>
-        update.mutate(
-          { changes: changedEventFields(values, changed, event.category), picture },
-          { onSuccess: () => setSavedTitle(values.title) },
-        )
-      }
-      whenStamped={savedTitle === null ? null : () => navigate(PATHS.events, { state: savedNotice(savedTitle) })}
-    />
+    <>
+      <EventForm
+        kind="edit"
+        defaultValues={formValuesFor(event)}
+        unreadableTime={unreadableTime(event)}
+        pictureUrl={event.pictureUrl}
+        saving={update.isPending}
+        error={update.isError ? saveErrorFor(update.error) : null}
+        onSave={(values, changed, picture) =>
+          update.mutate(
+            { changes: changedEventFields(values, changed), picture },
+            { onSuccess: () => setSavedTitle(values.title) },
+          )
+        }
+        whenStamped={savedTitle === null ? null : () => navigate(PATHS.events, { state: savedNotice(savedTitle) })}
+      />
+      <EventExtras event={event} />
+    </>
   );
 }
 

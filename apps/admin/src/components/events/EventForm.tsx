@@ -9,8 +9,9 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useShownPicture } from '../../hooks/useShownPicture';
 import { useUnsavedChangesWarning } from '../../hooks/useUnsavedChangesWarning';
+import { type ChangedFields, EventFormSchema, type EventFormValues, suggestedSlug, ticketPreview } from '../../lib/form/event-form';
+import type { SaveError } from '../../lib/server/errors';
 import { clubToday } from '../../lib/time/dates';
-import { type ChangedFields, EventFormSchema, type EventFormValues, lengthOptions, ticketPreview } from '../../lib/form/event-form';
 import type { PictureChange } from '../../lib/ui/images';
 import { PATHS } from '../../paths';
 import { Button } from '../ui/Button';
@@ -21,8 +22,13 @@ import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
 import { PictureField } from '../ui/PictureField';
 import { SignedSheet } from '../ui/SignedSheet';
+import { DescriptionField } from './DescriptionField';
+import { EventColourFields } from './EventColourFields';
+import { EventExpectFields } from './EventExpectFields';
+import { EventLinkFields } from './EventLinkFields';
 import { EventPlaceFields } from './EventPlaceFields';
 import { EVENT_SHEETS, type EventSheetKind } from './event-sheets';
+import { EventWhenFields } from './EventWhenFields';
 import { TicketPrinter } from './TicketPrinter';
 
 type EventFormProps = {
@@ -35,7 +41,7 @@ type EventFormProps = {
   pictureUrl: string | null;
   saving: boolean;
   /** Why the last save failed. */
-  error: string | null;
+  error: SaveError | null;
   onSave: (values: EventFormValues, changed: ChangedFields, picture: PictureChange) => void;
   /** Set by the page once saving has worked: the ticket is stamped, then this runs. Null until then. */
   whenStamped: (() => void) | null;
@@ -43,11 +49,9 @@ type EventFormProps = {
 
 export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, saving, error, onSave, whenStamped }: EventFormProps) {
   const { register, handleSubmit, formState, control, setValue } = useForm({ resolver: zodResolver(EventFormSchema), defaultValues });
-  // Every field the ticket is built from, kept up to date as they are typed.
-  const [title, date, time, length, format, buildingCode, room, meetingUrl, location, description] = useWatch({
-    control,
-    name: ['title', 'date', 'time', 'length', 'format', 'buildingCode', 'room', 'meetingUrl', 'location', 'description'],
-  });
+  // Every field, kept up to date as they are typed, for the ticket and the previews. React Hook Form types the
+  // watched values as possibly missing, so they sit over the loaded ones.
+  const values: EventFormValues = { ...defaultValues, ...useWatch({ control }) };
   const { errors, isDirty, dirtyFields } = formState;
   // The picture is a file, not text, so it lives beside the text fields rather than in React Hook Form.
   const [picture, setPicture] = useState<PictureChange>({ kind: 'keep' });
@@ -55,63 +59,50 @@ export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, sav
   const hasChanges = isDirty || picture.kind !== 'keep';
   const leave = useUnsavedChangesWarning(hasChanges);
   const sheet = EVENT_SHEETS[kind];
-  const ticket = ticketPreview(
-    { title, date, time, length, format, buildingCode, room, meetingUrl, location, description },
-    unreadableTime,
-    shownPicture,
-    clubToday(),
-  );
+  const ticket = ticketPreview(values, unreadableTime, shownPicture, clubToday());
   const busy = saving || whenStamped !== null;
+  const shownSlug = values.slug.trim() || defaultValues.slug || suggestedSlug(values.title, values.date);
 
   return (
-    <form noValidate onSubmit={handleSubmit((values) => onSave(values, dirtyFields, picture))}>
+    <form noValidate onSubmit={handleSubmit((submitted) => onSave(submitted, dirtyFields, picture))}>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <SignedSheet sign="LCS Print Shop" accent="yellow" intro={sheet.intro} status={sheet.status}>
           <div className="grid gap-6">
-            {error && <ErrorBanner title={error} body="Your changes are still here, so you can try again." />}
+            {error && error.field === null && <ErrorBanner title={error.message} body="Your changes are still here, so you can try again." />}
 
             <FormField id="event-title" label="Title" required error={errors.title?.message}>
               {(input) => <input {...input} {...register('title')} className={FIELD_INPUT} placeholder="What is it called?" />}
             </FormField>
 
-            <FormField id="event-date" label="Date" required error={errors.date?.message}>
-              {(input) => <input {...input} {...register('date')} type="date" className={FIELD_INPUT} />}
-            </FormField>
-
-            <div className="grid gap-6 sm:grid-cols-2">
-              <FormField
-                id="event-time"
-                label="Time"
-                hint={unreadableTime && `Saved as "${unreadableTime}". Pick a time to replace it, or leave this empty to keep it.`}
-              >
-                {(input) => <input {...input} {...register('time')} type="time" className={FIELD_INPUT} />}
-              </FormField>
-              <FormField id="event-length" label="Length" error={errors.length?.message}>
-                {(input) => (
-                  <select {...input} {...register('length')} className={FIELD_INPUT}>
-                    {lengthOptions(defaultValues).map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormField>
-            </div>
+            <EventWhenFields register={register} errors={errors} defaultValues={defaultValues} unreadableTime={unreadableTime} />
 
             <EventPlaceFields
               register={register}
               errors={errors}
-              format={format}
+              format={values.format}
               oldLocation={defaultValues.buildingCode === '' ? defaultValues.location : ''}
               onFormatChange={(next) => setValue('format', next, { shouldDirty: true })}
             />
 
-            <FormField id="event-description" label="Description">
-              {(input) => (
-                <textarea {...input} {...register('description')} rows={5} className={FIELD_INPUT} placeholder="What should people know?" />
-              )}
-            </FormField>
+            <DescriptionField register={register} setValue={setValue} description={values.description} />
+
+            <EventExpectFields register={register} errors={errors} />
+
+            <EventLinkFields
+              kind={kind}
+              register={register}
+              errors={errors}
+              shownSlug={shownSlug}
+              slugConflict={error?.field === 'slug' ? error.message : null}
+            />
+
+            <EventColourFields
+              register={register}
+              setValue={setValue}
+              errors={errors}
+              primaryColour={values.primaryColour}
+              secondaryColour={values.secondaryColour}
+            />
 
             <PictureField
               id="event-picture"

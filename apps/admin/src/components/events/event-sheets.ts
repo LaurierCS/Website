@@ -15,7 +15,7 @@ type SheetWording = {
 
 export const EVENT_SHEETS = {
   new: {
-    intro: 'Fill in what you know. Only the title and day are needed.',
+    intro: 'Fill in what you know. Only the title and day are needed. Topics, partners and resources come once it is saved.',
     status: { label: 'Not on the site yet', tone: 'pending' },
     submitLabel: 'Create event',
     pendingLabel: 'Creating…',
