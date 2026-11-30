@@ -19,7 +19,6 @@ export function sampleEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'titl
     primaryColour: null,
     secondaryColour: null,
     coverPath: null,
-    coverPhotoId: null,
     pictureUrl: null,
     ...overrides,
   };

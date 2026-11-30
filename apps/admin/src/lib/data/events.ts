@@ -1,6 +1,7 @@
 /**
- * Reading, adding, changing, importing and deleting events in Supabase v2, with cover photos. Rows are checked
- * and turned into `Event`s here, once, so pages get typed data.
+ * Reading, adding, changing, importing and deleting events in Supabase v2, with cover photos. The cover is the
+ * event's poster, kept in `events.poster_path`, the same column the site reads. Rows are checked and turned into
+ * `Event`s here, once, so pages get typed data.
  */
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
@@ -14,11 +15,10 @@ import { getSupabase } from '../server/supabase';
 type EventRow = Database['v2']['Tables']['events']['Row'];
 type EventInsert = Database['v2']['Tables']['events']['Insert'];
 type EventUpdate = Database['v2']['Tables']['events']['Update'];
-type PhotoRow = Pick<Database['v2']['Tables']['event_photos']['Row'], 'id' | 'path' | 'is_cover'>;
 
 // One literal, not joined pieces: supabase-js reads the row's type from this exact text.
 const COLUMNS =
-  'id, title, description, date, start_time, end_time, category, slug, format, building_code, room, location, meeting_url, stream_url, highlights, dress_code, primary_colour, secondary_colour, event_photos(id, path, is_cover)';
+  'id, title, description, date, start_time, end_time, category, slug, format, building_code, room, location, meeting_url, stream_url, highlights, dress_code, primary_colour, secondary_colour, poster_path';
 
 // Postgres' code for a broken unique rule. On events the only unique column we write is the slug.
 const UNIQUE_VIOLATION = '23505';
@@ -69,7 +69,7 @@ export async function createEvent(fields: EventFields, picture: PictureChange): 
   const eventId = data[0]?.id;
   if (!eventId) throw new UnavailableError(`"${fields.title}" couldn't be saved.`);
   try {
-    await applyCoverPhoto(eventId, picture, { coverPath: null, coverPhotoId: null });
+    await applyCoverPhoto(eventId, picture, null);
   } catch (cause) {
     await v2().from('events').delete().eq('id', eventId);
     throw cause;
@@ -86,11 +86,11 @@ export async function updateEvent(event: Event, changes: Partial<EventFields>, p
     const { data, error } = await v2().from('events').update(toUpdate(changes)).eq('id', event.id).select('id');
     if (error || data.length === 0) throw saveFailure("Your changes couldn't be saved.", error);
   }
-  await applyCoverPhoto(event.id, picture, event);
+  await applyCoverPhoto(event.id, picture, event.coverPath);
 }
 
 /**
- * Deletes an event (its cover photo row goes with it), then the file in storage when it is ours.
+ * Deletes an event, then its cover photo's file in storage.
  * @throws UnavailableError when the event could not be deleted (Supabase down, or the delete was refused).
  */
 export async function deleteEvent(event: Event): Promise<void> {
@@ -119,30 +119,33 @@ export async function importEvents({ added, changed }: ImportRows<EventFields>):
   }
 }
 
-async function applyCoverPhoto(
-  eventId: string,
-  picture: PictureChange,
-  current: Readonly<Pick<Event, 'coverPath' | 'coverPhotoId'>>,
-): Promise<void> {
+/**
+ * Points the event's poster at a newly uploaded file, or at nothing, then deletes the file it pointed at before.
+ * `currentPath` is that file, or null when there was none.
+ */
+async function applyCoverPhoto(eventId: string, picture: PictureChange, currentPath: string | null): Promise<void> {
   if (picture.kind === 'keep') return;
-  const folder = `${eventId}/photos`;
   if (picture.kind === 'replace') {
-    const path = await uploadImage(BUCKETS.events, picture.image, folder);
-    const { error } = current.coverPhotoId
-      ? await v2().from('event_photos').update({ path, is_cover: true }).eq('id', current.coverPhotoId)
-      : await v2().from('event_photos').insert({ event_id: eventId, path, is_cover: true, sort_order: 0 });
-    if (error) {
+    const path = await uploadImage(BUCKETS.events, picture.image, `${eventId}/photos`);
+    try {
+      await savePosterPath(eventId, path, "The picture couldn't be saved.");
+    } catch (cause) {
       await removeImage(BUCKETS.events, path);
-      throw new UnavailableError("The picture couldn't be saved.", { cause: error });
+      throw cause;
     }
-    if (current.coverPath) await removeImage(BUCKETS.events, current.coverPath);
-    return;
+  } else {
+    await savePosterPath(eventId, null, "The picture couldn't be removed.");
   }
-  if (current.coverPhotoId) {
-    const { error } = await v2().from('event_photos').delete().eq('id', current.coverPhotoId);
-    if (error) throw new UnavailableError("The picture couldn't be removed.", { cause: error });
-  }
-  if (current.coverPath) await removeImage(BUCKETS.events, current.coverPath);
+  if (currentPath) await removeImage(BUCKETS.events, currentPath);
+}
+
+/**
+ * Saves the poster's path on the event.
+ * @throws UnavailableError with `failure` when Supabase refuses it or no event was changed.
+ */
+async function savePosterPath(eventId: string, path: string | null, failure: string): Promise<void> {
+  const { data, error } = await v2().from('events').update({ poster_path: path }).eq('id', eventId).select('id');
+  if (error || data.length === 0) throw new UnavailableError(failure, { cause: error });
 }
 
 function toInsert(fields: EventFields): EventInsert {
@@ -190,7 +193,7 @@ function toUpdate(fields: Partial<EventFields>): EventUpdate {
   };
 }
 
-type EventRowWithPhotos = Pick<
+type EventReadRow = Pick<
   EventRow,
   | 'id'
   | 'title'
@@ -210,11 +213,11 @@ type EventRowWithPhotos = Pick<
   | 'dress_code'
   | 'primary_colour'
   | 'secondary_colour'
-> & { event_photos: readonly PhotoRow[] | null };
+  | 'poster_path'
+>;
 
-function toEvent(row: EventRowWithPhotos): Event | null {
-  const cover = (row.event_photos ?? []).find((photo) => photo.is_cover) ?? row.event_photos?.[0];
-  const coverPath = cover?.path ?? null;
+function toEvent(row: EventReadRow): Event | null {
+  const coverPath = row.poster_path;
   const parsed = EventSchema.safeParse({
     id: row.id,
     title: row.title,
@@ -235,7 +238,6 @@ function toEvent(row: EventRowWithPhotos): Event | null {
     primaryColour: row.primary_colour,
     secondaryColour: row.secondary_colour,
     coverPath,
-    coverPhotoId: cover?.id ?? null,
     pictureUrl: coverPath ? publicUrl(BUCKETS.events, coverPath) : null,
   });
   if (parsed.success) return parsed.data;
