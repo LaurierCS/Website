@@ -3,14 +3,18 @@
  * phone menu both read these lists, so adding a page or an account is one entry here.
  */
 
-/** A section of the home page, linked from the header. */
-export type PageLink = Readonly<{ label: string; href: `#${string}` }>;
+/**
+ * A section of the home page, linked from the header and from the page for an address that doesn't exist. The
+ * link names the home page too (`/#events`), so it works from any page, like an event's; on the home page it just
+ * scrolls to the section. `icon` is a Lucide icon's name, shown where the link has room for one.
+ */
+export type PageLink = Readonly<{ label: string; href: `/#${string}`; icon: string }>;
 
 export const PAGE_LINKS: readonly PageLink[] = [
-  { label: 'Events', href: '#events' },
-  { label: 'What we host', href: '#what-we-host' },
-  { label: 'Resources', href: '#resources' },
-  { label: 'Team', href: '#team' },
+  { label: 'Events', href: '/#events', icon: 'calendar' },
+  { label: 'What we host', href: '/#what-we-host', icon: 'mic' },
+  { label: 'Resources', href: '/#resources', icon: 'folder-open' },
+  { label: 'Team', href: '/#team', icon: 'users' },
 ];
 
 /** The accounts we link to. Each one has an icon of the same name in `components/ui/social-icons.ts`. */

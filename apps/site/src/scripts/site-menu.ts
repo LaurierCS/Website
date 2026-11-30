@@ -14,7 +14,7 @@ class SiteMenu extends HTMLElement {
 
     dialog.addEventListener('click', (event) => {
       // A click on the dialog itself, not on anything in it, is a tap on the dimmed page around the menu.
-      const followedPageLink = event.target instanceof Element && event.target.closest('a[href^="#"]');
+      const followedPageLink = event.target instanceof Element && event.target.closest('a[href^="/#"]');
       if (event.target === dialog || followedPageLink) dialog.close();
     });
   }
