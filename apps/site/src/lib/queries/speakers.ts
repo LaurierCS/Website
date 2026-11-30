@@ -3,12 +3,13 @@
  * that has guests hosting it, with each guest's company and the photos they're tagged in. Anyone may read these.
  */
 import { UnavailableError } from '../errors';
+import { PLACE_COLUMNS } from '../places';
 import { toEditionEvent, toSpeaker, type MtpEdition, type SpeakerUrls } from '../speakers';
 import { BUCKETS, publicUrl } from '../storage';
 import { getSupabase } from '../supabase';
 
 // `!inner` keeps only events with guest hosts, and only the hosts who are guests.
-const COLUMNS = `date, location, poster_path,
+const COLUMNS = `date, ${PLACE_COLUMNS}, poster_path,
   event_hosts!inner(sort_order,
     guests!inner(name, title, picture_path, link_url,
       companies(name, colour, logo_path, card_logo_path),
