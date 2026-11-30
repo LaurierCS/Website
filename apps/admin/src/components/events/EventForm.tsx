@@ -106,7 +106,7 @@ export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, sav
 
             <PictureField
               id="event-picture"
-              label="Cover picture"
+              label="Poster"
               currentUrl={pictureUrl}
               shownUrl={shownPicture}
               value={picture}

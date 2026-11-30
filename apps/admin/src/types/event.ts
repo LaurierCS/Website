@@ -55,8 +55,8 @@ export const EventSchema = z.object({
   /** The event's own colours; null uses the LCS default (yellow and pink). */
   primaryColour: HexColourSchema.nullable(),
   secondaryColour: HexColourSchema.nullable(),
-  /** Path in the `event-media` bucket for the cover photo (the event's poster), when there is one. */
-  coverPath: z.string().nullable(),
+  /** Path in the `event-media` bucket for the event's poster, when there is one. */
+  posterPath: z.string().nullable(),
   pictureUrl: z.url().nullable(),
 });
 export type Event = Readonly<z.infer<typeof EventSchema>>;

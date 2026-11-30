@@ -51,7 +51,7 @@ Notion) and sign in again; nothing you saved is lost.
    - **Live stream or recording:** the YouTube link, if it's streamed.
    - **Colours:** the event's main and second colour, like `#ff9770` (paste them from the poster). Leave them
      empty to use the LCS yellow and pink. The small preview shows how they look together.
-   - **Cover picture:** press **Choose a picture** (or drag one in). JPG, PNG, WebP or GIF, up to 5 MB.
+   - **Poster:** press **Choose a picture** (or drag one in). JPG, PNG, WebP or GIF, up to 5 MB.
 3. The ticket on the right shows how the event will look as you type.
 4. Press **Create event**. The ticket is stamped **Issued** and you're back on Events, which says
    `Saved "<your title>".`
