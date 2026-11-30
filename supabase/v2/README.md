@@ -15,7 +15,7 @@ The current `events` table is one picture and a blurb. The redesign needs more:
 | --- | --- |
 | Calendar, upcoming and past events | A real `start_time` / `end_time` instead of text like `"7:30 PM - 9:00 PM"` |
 | Archive filters, What We Host | `events.category`: `review`, `social`, `career`, `workshop`, `hackathon`, `meet_the_pros` |
-| Photo gallery with a cover for cards | `event_photos`, many per event, exactly one `is_cover` |
+| Event posters and photo galleries | `events.poster_path` for the poster; `photos` for the gallery |
 | Slides, review packages and other files on an event | `event_documents` plus files in storage (all public) |
 | Who's running an event, on or off the team | `event_hosts`, each a team member **or** a guest; `guests` for people outside LCS |
 | Similar past events on an event page | `event_related`, hand-picked in the admin |
@@ -97,12 +97,14 @@ erDiagram
   }
 ```
 
+Update this diagram in any PR that changes the v2 schema.
+
 ## How the pieces fit
 
 - **An event** owns its photos, documents, hosts and related-event picks. Deleting an event deletes all of those
   (`on delete cascade`). It doesn't delete the team members, guests or other events they pointed at.
-- **Cover photo:** a unique index allows only one `is_cover` photo per event. Cards on the home page and the
-  archive use it; the event page shows every photo in `sort_order`.
+- **Poster:** `events.poster_path` points to the event's card image in `event-media`. Gallery photos are separate
+  rows in `photos` and live in `event-photos`.
 - **Hosts:** a check constraint makes every `event_hosts` row point at exactly one person, a team member or a
   guest. The same person can't be added to the same event twice. Removing a member or guest takes them off
   their events. A team member who isn't public (`is_public = false`) is hidden from the public by the team read
@@ -143,7 +145,7 @@ write rules match `events-images` and `team-images`.
 | `events.id`, `title`, `description`, `date`, `location`, `created_at` | Same, same ids; a location of `"TBD"` becomes null |
 | `events.kind` | `category`, plus a few events placed by hand (see `03_populate.sql`). Re-runs keep whatever the admin set |
 | `events.time` (text) | `start_time` and `end_time`. `"7:30PM"`, `"7:30 PM"` and `"7:30 PM - 9:00 PM"` are read; anything else (like `"TBD"`) becomes null and is listed by `05_verify.sql` |
-| `events.picture_url` (full URL in `events-images`) | A cover row in `event_photos`; the file is copied to `event-media/<event_id>/photos/` |
+| `events.picture_url` (full URL in `events-images`) | `events.poster_path`; the file is copied to `event-media/<event_id>/photos/` |
 | `team.*` | Same, same ids; `role` drops the department ("VP of Marketing" becomes "VP"); `picture_url` becomes `picture_path` (the file stays in `team-images`); blank links become null |
 | (new) | `will_stream` starts as false; hosts, documents and related events start empty; set them in the admin |
 
@@ -155,12 +157,12 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | --- | --- | --- | --- |
 | 1 | `01_schema.sql` | Creates the `v2` schema, its tables, indexes and access rules | No |
 | 2 | `02_storage.sql` | Creates the `event-media` and `guest-photos` buckets and their write rules | No |
-| 3 | `03_populate.sql` | Copies events and team from `public` into `v2`; safe to re-run | No (reads only) |
-| 4 | `04_copy_event_photos.mjs` | Copies each event's picture into `event-media` (run locally with the service role key; `--dry-run` first) | No (copies only) |
-| 5 | `05_verify.sql` | Read-only: row counts, unreadable times, rows deleted since, photos not copied yet | No |
+| 3 | `03_populate.sql` | Copies events and team from `public` into `v2`, including `poster_path`; safe to re-run | No (reads only) |
+| 4 | `04_copy_event_photos.mjs` | Historical one-time helper to copy event poster files into `event-media`; `--dry-run` first | No (copies only) |
+| 5 | `05_verify.sql` | Read-only: row counts, unreadable times, rows deleted since, poster files not copied yet | No |
 | 6 | Dashboard | Integrations → Data API → Settings → Exposed schemas: add `v2`, so the site can call `supabase.schema('v2')` with the same publishable key | No |
 | 7 | `06_categories_and_roles.sql` | Only for a database set up before 2026-11-25: new category list, shorter roles | No |
-| 8 | `07_companies_photos_posters.sql` | Adds `companies`, `guests.company_id`, `photos`, `photo_guests` and `events.poster_path` (filled from the covers), and the `event-photos` and `company-logos` buckets | No |
+| 8 | `07_companies_photos_posters.sql` | Adds `companies`, `guests.company_id`, `photos`, `photo_guests`, and backfills empty `events.poster_path` values from old covers; adds the `event-photos` and `company-logos` buckets | No |
 | 9 | `08_fall_2026_speakers.sql` | The Fall 2026 Meet the Professionals speakers and their companies, as the event's hosts (upload their headshots and logos first) | No |
 | 10 | `09_site_data_versions.sql` | `v2.site_data_versions`: a version number per area (events, team, speakers, photos) that goes up on any change to its tables, so the site reads an area again only once it has changed | No |
 | 11 | `10_photo_library.sql` | Each photo's size in pixels and its focus point, so photos of any shape can be laid out before they load and cropped around what matters (run while `photos` is still empty) | No |
@@ -169,6 +171,7 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 14 | `13_event_details.sql` | What an event's page shows: `buildings` (code and name), and on events a unique link name (`slug`, filled in from the title and year when missing), building and room (copied from `location`), in person or online with a meeting link, highlights (food, snacks, drinks, speaker series), dress code and two colours; `event_topics` ("What they'll cover", with Lucide icon names), `event_partners` ("In collaboration with") and documents that are a file or a link, with a kind | No |
 | 15 | `14_drop_will_stream.sql` | Drops `events.will_stream`: an event is streamed when it has a `stream_url`. Stops if an event is marked streamed with no link | No |
 | 16 | `15_photos_on_event_page.sql` | `photos.on_event_page`: the photos an exec picks for their event's page (off until picked), with an index for reading them in order | No |
+| 17 | `16_drop_event_photos.sql` | Checks every old cover matches `events.poster_path`, stops if non-cover rows remain, then drops the obsolete table | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
@@ -189,5 +192,4 @@ rollback leaving `public` as it was.
 ## Later
 
 - Moving the admin to v2, then retiring `public.events`, `public.team` and `events-images`.
-- Once the admin and the site read posters from `events.poster_path` and photos from `v2.photos`: dropping
-  `v2.event_photos`, and making `03_populate.sql` write `poster_path` instead of cover rows.
+- Dropping `events.location` remains a separate follow-up after the live unmapped-location check is empty.

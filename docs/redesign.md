@@ -36,7 +36,7 @@ Each app is its own Vercel project (Root Directory set to `apps/site` or `apps/a
 ### Home
 
 - **Hero.** Needs a full rethink. It should say who LCS is right away. Ideas: the next event, a few headline stats (events per year, members, students reached) and the mascots.
-- **Events.** A calendar marking the days with events, next to the three upcoming events. Each card has the cover photo, title, date, time and location. "View details" goes to the event page, "Archive" goes to the events archive. Needs a state for when nothing is upcoming.
+- **Events.** A calendar marking the days with events, next to the three upcoming events. Each card has the poster, title, date, time and location. "View details" goes to the event page, "Archive" goes to the events archive. Needs a state for when nothing is upcoming.
 - **What We Host.** A short overview of each kind of event: midterm and exam reviews, Meet the Professionals, hackathons, workshops (starting this winter) and socials. Each links to its filtered archive.
 - **YouTube.** A note about the next event and whether it'll be streamed, plus our three latest videos pulled from the channel.
 - **Meet the Team.** Photo, name and role, grouped by department. GitHub and LinkedIn icons, and a person can have neither, one or both. Photos come in every size and ratio, so they have to crop cleanly (`object-fit: cover`), which they don't right now.
@@ -48,8 +48,8 @@ Each app is its own Vercel project (Root Directory set to `apps/site` or `apps/a
 
 ### Event detail
 
-- Everything on the event: title, cover image, description, date, time, location and category.
-- A photo gallery. An event can have many photos, and one is picked as the cover used on cards.
+- Everything on the event: title, poster, description, date, time, location and category.
+- A photo gallery, separate from the poster used on event cards.
 - A series section showing other events in the same series, past and upcoming (for example every CP312 review). This replaces the preview's "earlier in the series" and "similar past events" blocks.
 - Has to look fine with or without photos, since older events may only have one.
 
@@ -68,7 +68,7 @@ These are proposals. Nothing has been changed in the database yet. Each change g
 | Change | Why |
 | --- | --- |
 | `events.category`, one of `reviews`, `meet_the_pros`, `workshops`, `hackathons`, `socials_other` | Archive filters and the What We Host links |
-| `event_photos` table (`id`, `event_id`, `path`, `is_cover`, `sort_order`, `created_at`) | Multiple photos per event, plus a cover pick. Replaces `events.picture_url` once data is moved over |
+| `events.poster_path` and `photos` table | One poster per event plus a separate photo library for event galleries, team photos and speaker photos |
 | `series` table (`id`, `name`) and `events.series_id` | The series section on the detail page |
 | `events.will_stream` (boolean) | The "will this be streamed" note in the YouTube section |
 

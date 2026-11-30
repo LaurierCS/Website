@@ -5,9 +5,9 @@ select 'events' as area, (select count(*) from public.events) as public, (select
 union all
 select 'team', (select count(*) from public.team), (select count(*) from v2.team)
 union all
-select 'events with a picture / covers',
+select 'events with a picture / posters',
   (select count(*) from public.events where picture_url is not null),
-  (select count(*) from v2.event_photos where is_cover);
+  (select count(*) from v2.events where poster_path is not null);
 
 -- Events whose time couldn't be read (null start_time but public had a time). Fix these in v2 by hand.
 select e.id, e.title, p.time as public_time
@@ -20,7 +20,8 @@ select 'event' as kind, id, title as name from v2.events where id not in (select
 union all
 select 'team', id, name from v2.team where id not in (select id from public.team);
 
--- Cover rows whose file hasn't been copied into event-media yet (run 04_copy_event_photos.mjs).
-select ph.event_id, ph.path
-from v2.event_photos as ph
-where not exists (select 1 from storage.objects as o where o.bucket_id = 'event-media' and o.name = ph.path);
+-- Posters whose file hasn't been copied into event-media yet (run 04_copy_event_photos.mjs).
+select e.id as event_id, e.title, e.poster_path
+from v2.events as e
+where e.poster_path is not null
+  and not exists (select 1 from storage.objects as o where o.bucket_id = 'event-media' and o.name = e.poster_path);

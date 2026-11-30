@@ -5,11 +5,10 @@
 --   photos              photos from the camera: taken at an event (event_id), of the team (is_team_photo), or
 --                       both. Files live in the new `event-photos` bucket
 --   photo_guests        which guests are in which photos, so a speaker shows their own photos
---   events.poster_path  each event's poster, in `event-media`, filled from today's cover rows
+--   events.poster_path  each event's poster, in `event-media`, filled from any remaining cover rows
 --
--- v2.event_photos stays for now, because the admin and the site still read covers from it. A later step drops
--- it once both read events.poster_path and v2.photos instead. Run once; 99_rollback.sql undoes it with the rest
--- of v2.
+-- Historical setup step: poster_path is defined in 01_schema.sql and populated by 03_populate.sql. This step
+-- retains its backfill for an existing setup where poster_path is empty. Run once; 99_rollback.sql undoes v2.
 
 begin;
 
@@ -55,13 +54,13 @@ create index photo_guests_guest_idx on v2.photo_guests (guest_id, sort_order);
 
 -- Posters --------------------------------------------------------------------------------------------------------
 
-alter table v2.events add column poster_path text;  -- path in the `event-media` bucket
+alter table v2.events add column if not exists poster_path text;  -- path in the `event-media` bucket
 
--- Every cover today is a poster copied from `events-images`, so each event's cover becomes its poster.
+-- Fill only empty poster paths, preserving any poster chosen in v2 or populated directly from public.
 update v2.events as e
 set poster_path = p.path
 from v2.event_photos as p
-where p.event_id = e.id and p.is_cover;
+where p.event_id = e.id and p.is_cover and e.poster_path is null;
 
 -- Access ---------------------------------------------------------------------------------------------------------
 -- Same rules as the rest of v2: anyone reads, only admins insert, update and delete, nobody truncates.
