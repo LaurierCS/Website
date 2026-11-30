@@ -96,6 +96,42 @@ export function dbTimeToStored(dbTime: string): string {
   return toStoredTime(picker);
 }
 
+/** Minutes into the day of a time picker's `19:30`, or of PostgreSQL's `19:30:00`. Null when it isn't a time. */
+function minutesOfDay(time: string): number | null {
+  const picker = dbTimeToPicker(time);
+  if (!picker) return null;
+  const [hours = 0, minutes = 0] = picker.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+/** How many minutes an event runs, from its start and end times. Null when either isn't a time or the end isn't later. */
+export function minutesBetween(startTime: string, endTime: string): number | null {
+  const start = minutesOfDay(startTime);
+  const end = minutesOfDay(endTime);
+  return start === null || end === null || end <= start ? null : end - start;
+}
+
+/**
+ * The PostgreSQL `time` an event ends at, from a time picker's start (`19:30`) and its length in minutes. Null
+ * when it would end at or after midnight, since an event's end must be later the same day.
+ */
+export function endTimeFor(pickerTime: string, minutes: number): string | null {
+  const start = minutesOfDay(pickerTime);
+  if (start === null) return null;
+  const end = start + minutes;
+  if (end >= 24 * 60) return null;
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}:00`;
+}
+
+/** A length in minutes as the event form says it: "30 min", "1 hour", "1 h 30 min", "2 hours". */
+export function formatLength(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  if (rest === 0) return hours === 1 ? '1 hour' : `${hours} hours`;
+  return `${hours} h ${rest} min`;
+}
+
 /** Start and end times for a ticket line; null when the start isn't set. */
 export function formatEventWhen(startTime: string | null, endTime: string | null): string | null {
   if (!startTime) return null;
