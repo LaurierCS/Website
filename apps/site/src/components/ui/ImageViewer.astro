@@ -1,0 +1,41 @@
+---
+/**
+ * A picture, big enough to see properly, over a dimmed page: a poster from "Everything else we do", or a photo from
+ * an event. It is a modal <dialog>, so the browser handles Escape, keeps focus inside and gives focus back to what
+ * opened it; clicking the dimmed page around it closes it too. It fades in where it will stay, so nothing in it
+ * moves while it opens. `scripts/image-viewer.ts` puts the picture in and opens it. It comes in two widths: `poster`
+ * (tall pictures) and `photo` (wider, since most photos are landscape); either way it never gets taller than the
+ * screen.
+ */
+type Props = { size: keyof typeof WIDTHS };
+
+const WIDTHS = { poster: 'max-w-(--viewer-width)', photo: 'max-w-(--viewer-width-photo)' } as const;
+const { size } = Astro.props;
+---
+
+<dialog
+  data-image-viewer
+  aria-labelledby="image-viewer-title"
+  class:list={[WIDTHS[size], 'm-auto w-full bg-transparent p-4 text-white opacity-0 transition-[opacity,display,overlay] transition-discrete duration-(--dur-base) ease-(--ease-out) backdrop:bg-(--backdrop) open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none']}
+>
+  <figure class="flex flex-col gap-4">
+    <img
+      data-viewer-image
+      alt=""
+      class="mx-auto max-h-[80dvh] w-auto max-w-full rounded-2xl bg-window shadow-(--shadow-float)"
+    />
+    <figcaption class="flex items-center justify-between gap-4">
+      <p id="image-viewer-title" data-viewer-title class="font-display text-xl font-extrabold"></p>
+      <button
+        type="button"
+        data-viewer-close
+        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-yellow px-4 font-display text-base font-bold text-ink transition-[scale] duration-(--dur-fast) ease-(--ease-spring) active:scale-95"
+      >
+        Close
+        <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
+    </figcaption>
+  </figure>
+</dialog>

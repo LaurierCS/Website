@@ -1,0 +1,13 @@
+---
+/**
+ * A Lucide icon by name ("calendar", "map-pin"), drawn on the server. Decorative: whatever it sits beside says the
+ * same in words.
+ */
+import { iconSvg } from '../../lib/icons';
+
+type Props = { name: string | null; class: string };
+
+const { name, class: className } = Astro.props;
+---
+
+<Fragment set:html={iconSvg(name, className)} />

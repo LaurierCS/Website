@@ -11,7 +11,7 @@ import { MASCOTS } from '../../assets/brand';
 import type { EVERYTHING_ELSE, KIND_NAMES } from '../../content/everything-else';
 import type { PosterRow as Row } from '../../lib/posters';
 import PosterRow from './PosterRow.astro';
-import PosterViewer from './PosterViewer.astro';
+import ImageViewer from '../ui/ImageViewer.astro';
 import { DOODLE_SPOTS } from '../ui/doodle-spots';
 import Doodles from '../ui/Doodles.astro';
 
@@ -63,7 +63,7 @@ const { copy, names, rows } = Astro.props;
     />
   </div>
 
-  <PosterViewer />
+  <ImageViewer size="poster" />
 </poster-rows>
 
 <script>
