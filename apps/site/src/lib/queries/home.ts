@@ -14,8 +14,8 @@ import { latestMtpEdition } from './speakers';
 import { listPublicTeam } from './team';
 
 // Each piece, and the areas of data it comes from. The calendar and tickets get every event and the page picks the
-// ones still to come on each visit, so the list never goes stale at midnight. Meet the Professionals takes its date, room and poster from the
-// event, its speakers from the guests, and their photos from the photos.
+// ones still to come on each visit, so the list never goes stale at midnight. Meet the Professionals takes its date,
+// room and poster from the event, its speakers from the guests, and their photos from the photos.
 const events = keptUntilChanged(['events'], listClubEvents);
 const posterRows = keptUntilChanged(['events'], () => listEventPosters().then(postersByKind));
 const mtpEdition = keptUntilChanged(['events', 'speakers', 'photos'], latestMtpEdition);
@@ -33,8 +33,8 @@ async function readVersions(): Promise<SiteVersions> {
 }
 
 /**
- * Every event, the event posters by kind, the latest Meet the Professionals, the public team by department and the team photos,
- * each read from Supabase only if it changed since it was last read.
+ * Every event, the event posters by kind, the latest Meet the Professionals, the public team by department and the
+ * team photos, each read from Supabase only if it changed since it was last read.
  * @throws UnavailableError when Supabase cannot be reached or refuses a read.
  */
 export async function readHomeData() {
