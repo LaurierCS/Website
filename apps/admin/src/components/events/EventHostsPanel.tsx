@@ -1,4 +1,4 @@
-/** 'Speakers and hosts' for an event, held locally until the exec saves. */
+/** "Speakers and hosts" for an event, held locally until the exec saves. */
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
