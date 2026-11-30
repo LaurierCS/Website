@@ -1,6 +1,14 @@
 /** Event documents loaded and cached by TanStack Query, and the changes that refresh them. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { addDocument, deleteDocument, getDocument, listDocuments, reorderDocuments, updateDocument } from '../lib/data/event-documents';
+import {
+  addFileDocument,
+  addLinkDocument,
+  deleteDocument,
+  getDocument,
+  listDocuments,
+  reorderDocuments,
+  updateDocument,
+} from '../lib/data/event-documents';
 import type { CheckedImage } from '../lib/ui/images';
 import type { EventDocument, DocumentFields } from '../types/event-document';
 
@@ -22,10 +30,16 @@ function useRefreshDocuments(eventId: string) {
   return () => queryClient.invalidateQueries({ queryKey: makeDocumentsKey(eventId) });
 }
 
+/** A document to add: a file to upload, or a link. */
+export type NewDocument = Readonly<{ fields: DocumentFields } & ({ file: CheckedImage } | { url: string })>;
+
 export function useAddDocument(eventId: string) {
   const refresh = useRefreshDocuments(eventId);
   return useMutation({
-    mutationFn: ({ title, file }: { title: string; file: CheckedImage }) => addDocument(eventId, title, file),
+    mutationFn: (document: NewDocument) =>
+      'file' in document
+        ? addFileDocument(eventId, document.fields, document.file)
+        : addLinkDocument(eventId, document.fields, document.url),
     onSuccess: refresh,
   });
 }
@@ -33,7 +47,7 @@ export function useAddDocument(eventId: string) {
 export function useUpdateDocument(document: EventDocument) {
   const refresh = useRefreshDocuments(document.eventId);
   return useMutation({
-    mutationFn: (changes: Partial<DocumentFields>) => updateDocument(document, changes),
+    mutationFn: (changes: Partial<DocumentFields & { url: string }>) => updateDocument(document, changes),
     onSuccess: refresh,
   });
 }
