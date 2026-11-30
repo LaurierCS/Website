@@ -8,6 +8,7 @@
  */
 import { gsap } from 'gsap';
 import { requiredData, requiredElement } from '../lib/dom';
+import { imageViewer } from './image-viewer';
 import { rideAlong } from './poster-rider';
 
 /** How fast a row drifts, in pixels a second, and how long it takes to slow to a stop or get going again. */
@@ -38,7 +39,7 @@ class PosterRows extends HTMLElement {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.toggleAttribute('data-drifting', true);
-    const viewer = requiredElement<HTMLDialogElement>(this, '[data-poster-viewer]');
+    const viewer = requiredElement<HTMLDialogElement>(this, '[data-image-viewer]');
     let onScreen = false;
     // The row whose poster is open big, if one is.
     let viewing: HTMLElement | null = null;
@@ -192,29 +193,13 @@ class PosterRows extends HTMLElement {
 
   /** Any poster, original or copy, opens big in the viewer. */
   private openPostersBig(): void {
-    const viewer = requiredElement<HTMLDialogElement>(this, '[data-poster-viewer]');
-    const image = requiredElement<HTMLImageElement>(viewer, '[data-viewer-image]');
-    const title = requiredElement<HTMLElement>(viewer, '[data-viewer-title]');
-
-    this.addEventListener('click', async (event) => {
+    const viewer = imageViewer(this);
+    this.addEventListener('click', (event) => {
       const tile = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tile]') : null;
       if (!tile) return;
       const name = requiredData(tile, 'event');
-      const src = requiredData(tile, 'large');
-      image.src = src;
-      image.alt = `${name} poster`;
-      title.textContent = name;
-      // Open once the new poster is ready, so the last one opened never flashes up first. A poster that fails to
-      // load still opens, showing its name.
-      await image.decode().catch(() => undefined);
-      // Another poster was clicked while this one loaded: that one opens instead.
-      if (image.getAttribute('src') !== src) return;
-      viewer.showModal();
-    });
-    requiredElement(viewer, '[data-viewer-close]').addEventListener('click', () => viewer.close());
-    // A click on the dimmed page around the poster lands on the dialog itself.
-    viewer.addEventListener('click', (event) => {
-      if (event.target === viewer) viewer.close();
+      // Nothing waits on it: the viewer opens itself once the poster is ready.
+      void viewer.show({ src: requiredData(tile, 'large'), alt: `${name} poster`, caption: name });
     });
   }
 }

@@ -13,6 +13,11 @@
   --border: #475569;
   --border-quiet: #344250;
   --bg-print: #fff8ec; /* the cream border of an instant print, like the MTP event photo */
+  /* The lost and found box on the page for an address that doesn't exist: cardboard, its shadowed back, its lid. */
+  --cardboard: #b98552;
+  --cardboard-back: #8a5a30;
+  --cardboard-lid: #c99560;
+  --cardboard-ink: #5b3a1c; /* marker scribbled on the box */
   /* The clubroom laptop: its screen, and GitHub's own dark page open on it. */
   --bg-screen: #0b1220;
   --bg-repo: #0d1117;
@@ -37,6 +42,8 @@
   --brand-linkedin: #0a66c2;
   --brand-linkedin-ink: #064584; /* the solid edge under a LinkedIn button */
   --brand-youtube: #ff0000;
+  --brand-zoom: #0b5cff; /* Zoom's blue, on its Join button */
+  --brand-meet: #00832d; /* Google Meet's green, on its Join button */
   --brand-github-action: #238636; /* GitHub's green button, on the laptop's GitHub tab */
 
   /* Text */
@@ -91,6 +98,8 @@
   --faces-beside-card: 12rem;
   --card-pattern-tile: 9rem; /* one repeat of the icon pattern on the back of a speaker card */
   --viewer-width: 34rem; /* a poster opened big */
+  --viewer-width-photo: 72rem; /* an event photo opened big: most are landscape, so wider */
+  --lost-box-width: 26rem; /* the lost and found box on a computer; on a phone it fits the screen */
   /* The clubroom laptop on a wide screen: the open lid's width and its rounded corners. */
   --laptop-width: 42.5rem;
   /*

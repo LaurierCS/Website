@@ -19,6 +19,10 @@
   --color-line: var(--border);
   --color-line-quiet: var(--border-quiet);
   --color-print: var(--bg-print);
+  --color-cardboard: var(--cardboard);
+  --color-cardboard-back: var(--cardboard-back);
+  --color-cardboard-lid: var(--cardboard-lid);
+  --color-cardboard-ink: var(--cardboard-ink);
   --color-screen: var(--bg-screen);
   --color-repo: var(--bg-repo);
   --color-github-action: var(--brand-github-action);
@@ -36,6 +40,8 @@
   --color-linkedin: var(--brand-linkedin);
   --color-linkedin-ink: var(--brand-linkedin-ink);
   --color-youtube: var(--brand-youtube);
+  --color-zoom: var(--brand-zoom);
+  --color-meet: var(--brand-meet);
   --color-text-2: var(--text-2);
   --color-muted: var(--muted);
   --color-ink: var(--ink);
@@ -101,6 +107,19 @@
    * follows the ticket's own width.
    */
   --container-ticket: 34rem;
+  /* A speaker card wide enough for its full-size headshot and logo plate (Figma's 224px card). */
+  --container-speaker: 13.5rem;
+}
+
+/*
+ * Moving between pages, the browser fades one into the next, and anything carrying the same
+ * `view-transition-name` on both pages moves and grows from one to the other: a ticket's picture into its event's
+ * poster (`lib/transitions.ts`). With reduced motion the new page simply shows.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
 @layer base {
