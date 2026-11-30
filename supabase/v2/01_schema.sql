@@ -46,6 +46,7 @@ create table v2.events (
   start_time time,           -- null when the time isn't set yet ("TBD")
   end_time time,
   location text,
+  poster_path text,          -- path in event-media for the event's poster
   category text not null
     check (category in ('review', 'social', 'career', 'workshop', 'hackathon', 'meet_the_pros')),
   will_stream boolean not null default false,
@@ -57,8 +58,8 @@ create table v2.events (
 create index events_date_idx on v2.events (date desc);
 create index events_category_date_idx on v2.events (category, date desc);
 
--- Photos: many per event, one of them the cover used on cards. Files live in the `event-media` bucket under
--- <event_id>/photos/.
+-- Historical cover rows. New galleries use v2.photos; step 16 removes this table after checking poster parity.
+-- Files live in event-media under <event_id>/photos/.
 create table v2.event_photos (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references v2.events (id) on delete cascade,

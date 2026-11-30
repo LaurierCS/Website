@@ -1,6 +1,6 @@
 -- v2 step 2: the new storage buckets and who can write to them.
 --
---   event-media/<event_id>/photos/<random>.<ext>   event photos (v2.event_photos.path)
+--   event-media/<event_id>/photos/<random>.<ext>   event posters (v2.events.poster_path)
 --   event-media/<event_id>/docs/<random>.<ext>     event documents (v2.event_documents.path)
 --   guest-photos/<guest_id>/<random>.<ext>         guest pictures (v2.guests.picture_path)
 --

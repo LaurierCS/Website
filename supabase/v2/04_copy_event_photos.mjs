@@ -5,13 +5,13 @@
 //   SUPABASE_URL=https://<project>.supabase.co SUPABASE_ANON_KEY=... SUPABASE_SERVICE_ROLE_KEY=... \
 //     node supabase/v2/04_copy_event_photos.mjs
 //
-// The event list is read with the anon key (events are public, and service_role has no grant on public.events);
+// Historical one-time copy helper: the event list is read with the anon key (events are public, and service_role has no grant on public.events);
 // the files are copied with the service role key. Without SUPABASE_ANON_KEY it tries the service role key.
 //
 // Add --dry-run to only print what it would copy. Needs Node 18+ and no packages.
 //
 // Copies, never moves: `events-images` stays exactly as it is for the live site. Safe to run again; files that
-// are already in event-media are skipped. The paths match the ones 03_populate.sql wrote to v2.event_photos:
+// are already in event-media are skipped. The paths match the ones 03_populate.sql writes to poster_path:
 // spaces in a file name become dashes ("meet%20the%20pros.png" is copied as "meet-the-pros.png").
 
 const url = process.env.SUPABASE_URL?.replace(/\/$/, '');

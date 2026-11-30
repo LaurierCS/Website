@@ -5,7 +5,7 @@
 -- exist are updated from `public`, and fields that only exist in v2 (category after the first copy, stream_url, hosts,
 -- documents, related events, extra photos) are left as they are.
 --
--- Run 04_copy_event_photos.mjs after this to copy the picture files themselves.
+-- Run 04_copy_event_photos.mjs after this to copy the poster files themselves.
 
 begin;
 
@@ -41,7 +41,7 @@ with parsed as (
       '^\s*(\d{1,2}):(\d{2})\s*(AM|PM)(?:\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM))?\s*$') as m
   from public.events as e
 )
-insert into v2.events (id, title, description, date, start_time, end_time, location, category, created_at)
+insert into v2.events (id, title, description, date, start_time, end_time, location, category, poster_path, created_at)
 select
   p.id,
   p.title,
@@ -60,6 +60,9 @@ select
     when p.kind in ('review', 'social', 'career', 'workshop', 'hackathon') then p.kind
     else 'social'
   end,
+  case when substring(p.picture_url from '/events-images/(.+)$') is not null then
+    p.id || '/photos/' || replace(substring(p.picture_url from '/events-images/(.+)$'), '%20', '-')
+  end,
   coalesce(p.created_at at time zone 'America/Toronto', now())
 from parsed as p
 on conflict (id) do update set
@@ -68,19 +71,7 @@ on conflict (id) do update set
   date = excluded.date,
   start_time = excluded.start_time,
   end_time = excluded.end_time,
-  location = excluded.location;
-
--- Cover photos: each event's picture_url becomes its cover, at <event_id>/photos/<original file name> in the
--- event-media bucket ("%20" in a name becomes "-", as 04 does). Only for events that don't have a cover in v2 yet, so a re-run never adds a second one.
-insert into v2.event_photos (event_id, path, is_cover, sort_order)
-select
-  e.id,
-  e.id || '/photos/' || replace(substring(e.picture_url from '/events-images/(.+)$'), '%20', '-'),
-  true,
-  0
-from public.events as e
-where substring(e.picture_url from '/events-images/(.+)$') is not null
-  and not exists (select 1 from v2.event_photos as ph where ph.event_id = e.id and ph.is_cover)
-on conflict (path) do nothing;
+  location = excluded.location,
+  poster_path = coalesce(v2.events.poster_path, excluded.poster_path);
 
 commit;
