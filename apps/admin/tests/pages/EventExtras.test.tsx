@@ -118,11 +118,57 @@ describe('in collaboration with', () => {
 });
 
 describe('speakers and hosts', () => {
+  it('searches guests and team members, adds them in order, and saves them', async () => {
+    vi.mocked(listHosts).mockResolvedValue([]);
+    renderApp(`/events/${FINAL_REVIEW.id}`);
+    const hosts = await panel('Speakers and hosts');
+    expect(hosts.getAllByText('Start typing to search.')).toHaveLength(2);
+
+    const search = hosts.getByLabelText('Add a speaker or host');
+    await userEvent.type(search, 'grace');
+    await userEvent.click(await hosts.findByRole('button', { name: 'Grace Hopper' }));
+    expect(hosts.getByText('LWICS')).toBeInTheDocument();
+    await userEvent.type(search, 'ada');
+    await userEvent.click(await hosts.findByRole('button', { name: 'Ada Lovelace' }));
+    expect(hosts.getByText(/hidden from the site/)).toBeInTheDocument();
+    await userEvent.click(hosts.getByRole('button', { name: 'Save speakers and hosts' }));
+
+    expect(saveHosts).toHaveBeenCalledWith(FINAL_REVIEW.id, [{ kind: 'guest', guestId: GUEST.id }, { kind: 'team', teamId: MEMBER.id }]);
+  });
+
+  it('shows loading, failed and empty guest choices', async () => {
+    vi.mocked(listHosts).mockResolvedValue([]);
+    vi.mocked(listGuests).mockReturnValue(new Promise(() => {}));
+    renderApp(`/events/${FINAL_REVIEW.id}`);
+    const hosts = await panel('Speakers and hosts');
+    await userEvent.type(hosts.getByLabelText('Add a speaker or host'), 'grace');
+    expect(await hosts.findByText('Loading guests…')).toBeInTheDocument();
+  });
+
+  it('shows a failed message when guests cannot be loaded', async () => {
+    vi.mocked(listHosts).mockResolvedValue([]);
+    vi.mocked(listGuests).mockRejectedValue(new UnavailableError('Guests could not be loaded.'));
+    renderApp(`/events/${FINAL_REVIEW.id}`);
+    const hosts = await panel('Speakers and hosts');
+    await userEvent.type(hosts.getByLabelText('Add a speaker or host'), 'grace');
+    expect(await hosts.findByText("Guests couldn't be loaded.")).toBeInTheDocument();
+  });
+
+  it('shows when there are no matching guests', async () => {
+    vi.mocked(listHosts).mockResolvedValue([]);
+    vi.mocked(listGuests).mockResolvedValue([]);
+    renderApp(`/events/${FINAL_REVIEW.id}`);
+    const hosts = await panel('Speakers and hosts');
+    await userEvent.type(hosts.getByLabelText('Add a speaker or host'), 'grace');
+    expect(await hosts.findByText('No guests found.')).toBeInTheDocument();
+  });
+
   it('saves a reordered guest host', async () => {
-    vi.mocked(listHosts).mockResolvedValue([{ id: '6b2f5c8a-3d1e-4f0a-9b7c-2d3e4f5a6b7c', eventId: FINAL_REVIEW.id, sortOrder: 0, kind: 'team', personId: MEMBER.id, name: MEMBER.name, subtitle: MEMBER.role, pictureUrl: null, company: null, isPublic: false }, { id: '7c3e6d9b-4f2a-4b1c-8d9e-3f4a5b6c7d8e', eventId: FINAL_REVIEW.id, sortOrder: 1, kind: 'guest', personId: GUEST.id, name: GUEST.name, subtitle: GUEST.title, pictureUrl: null, company: null, isPublic: true }]);
+    vi.mocked(listHosts).mockResolvedValue([{ id: '6b2f5c8a-3d1e-4f0a-9b7c-2d3e4f5a6b7c', eventId: FINAL_REVIEW.id, sortOrder: 0, kind: 'team', personId: MEMBER.id, name: MEMBER.name, subtitle: MEMBER.role, pictureUrl: null, company: null, isPublic: false }, { id: '7c3e6d9b-4f2a-4b1c-8d9e-3f4a5b6c7d8e', eventId: FINAL_REVIEW.id, sortOrder: 1, kind: 'guest', personId: GUEST.id, name: GUEST.name, subtitle: GUEST.title, pictureUrl: null, company: { name: LWICS.name, colour: LWICS.colour, logoUrl: null }, isPublic: true }]);
     renderApp(`/events/${FINAL_REVIEW.id}`);
     const hosts = await panel('Speakers and hosts');
     await userEvent.click(hosts.getByRole('button', { name: 'Move Grace Hopper up' }));
+    expect(hosts.getByText(/hidden from the site/)).toBeInTheDocument();
     await userEvent.click(hosts.getByRole('button', { name: 'Remove Ada Lovelace' }));
     await userEvent.click(hosts.getByRole('button', { name: 'Save speakers and hosts' }));
     expect(saveHosts).toHaveBeenCalledWith(FINAL_REVIEW.id, [{ kind: 'guest', guestId: GUEST.id }]);
