@@ -1,0 +1,10 @@
+---
+// Built ahead of time: it reads nothing, and the host sends it, with a 404, for any address the site doesn't have.
+import NotFound from '../components/not-found/NotFound.astro';
+import { NOT_FOUND } from '../content/not-found';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title={NOT_FOUND.pageTitle} description={NOT_FOUND.description}>
+  <NotFound />
+</BaseLayout>
