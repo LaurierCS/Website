@@ -1,4 +1,13 @@
-import { clubToday, shortEventDay, stubDay, toPickerTime, toStoredTime } from '../../../src/lib/time/dates';
+import {
+  clubToday,
+  endTimeFor,
+  formatLength,
+  minutesBetween,
+  shortEventDay,
+  stubDay,
+  toPickerTime,
+  toStoredTime,
+} from '../../../src/lib/time/dates';
 
 describe('stubDay', () => {
   it('splits a day into the weekday, the day of the month and the month with its year', () => {
@@ -53,5 +62,32 @@ describe('toPickerTime', () => {
 
   it.each(['TBD', '13:00PM', '7:75PM', '19:30', ''])('gives up on %j instead of guessing', (stored) => {
     expect(toPickerTime(stored)).toBeNull();
+  });
+});
+
+describe('event lengths', () => {
+  it('counts the minutes between a start and an end', () => {
+    expect(minutesBetween('19:30:00', '21:00:00')).toBe(90);
+  });
+
+  it.each([['21:00:00', '19:30:00'], ['19:30:00', '19:30:00'], ['TBD', '21:00:00']])(
+    'has no length from %j to %j',
+    (start, end) => {
+      expect(minutesBetween(start, end)).toBeNull();
+    },
+  );
+
+  it('finds the end time from a start and a length', () => {
+    expect(endTimeFor('19:30', 90)).toBe('21:00:00');
+    expect(endTimeFor('09:05', 30)).toBe('09:35:00');
+  });
+
+  it('has no end time at or after midnight', () => {
+    expect(endTimeFor('23:00', 60)).toBeNull();
+    expect(endTimeFor('23:00', 59)).toBe('23:59:00');
+  });
+
+  it.each([[30, '30 min'], [60, '1 hour'], [90, '1 h 30 min'], [120, '2 hours']])('writes %i minutes as %j', (minutes, label) => {
+    expect(formatLength(minutes)).toBe(label);
   });
 });
