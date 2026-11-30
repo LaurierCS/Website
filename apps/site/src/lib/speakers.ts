@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { termOf } from './dates';
+import { PlaceRowSchema, placeLabel } from './places';
 
 /** One speaker, as the spotlight shows them. Their links can be missing; then the button is left out. */
 export type Speaker = Readonly<{
@@ -51,9 +52,8 @@ const optionalText = z
   .nullable()
   .transform((value) => value || null);
 
-const EventRowSchema = z.object({
+const EventRowSchema = PlaceRowSchema.extend({
   date: z.iso.date(),
-  location: optionalText,
   poster_path: optionalText,
   event_hosts: z.array(z.unknown()),
 });
@@ -82,8 +82,8 @@ const HostRowSchema = z.object({
 export function toEditionEvent(row: unknown): EditionEvent | null {
   const parsed = EventRowSchema.safeParse(row);
   if (!parsed.success) return null;
-  const { date, location, poster_path, event_hosts } = parsed.data;
-  return { edition: termOf(date), room: location, posterPath: poster_path, hosts: event_hosts };
+  const { date, poster_path, event_hosts } = parsed.data;
+  return { edition: termOf(date), room: placeLabel(parsed.data), posterPath: poster_path, hosts: event_hosts };
 }
 
 /**

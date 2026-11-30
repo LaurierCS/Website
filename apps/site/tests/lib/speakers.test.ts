@@ -34,12 +34,14 @@ const EVENT: EditionEvent = { edition: 'Fall 2026', room: 'LH3094', posterPath: 
 describe('toEditionEvent', () => {
   it('reads the event into its term and room, keeping its hosts for toSpeaker', () => {
     const hosts = [host()];
-    const row = { date: '2026-11-19', location: 'LH3094', poster_path: 'mtp/poster.png', event_hosts: hosts };
+    const place = { format: 'in_person', building_code: 'LH', room: '3094', location: null };
+    const row = { date: '2026-11-19', ...place, poster_path: 'mtp/poster.png', event_hosts: hosts };
     expect(toEditionEvent(row)).toEqual({ ...EVENT, hosts });
   });
 
   it('has no room when the event has none, and is null without a date', () => {
-    const row = { date: '2026-11-19', location: '  ', poster_path: null, event_hosts: [] };
+    const place = { format: 'in_person', building_code: null, room: null, location: '  ' };
+    const row = { date: '2026-11-19', ...place, poster_path: null, event_hosts: [] };
     expect(toEditionEvent(row)?.room).toBeNull();
     expect(toEditionEvent({ ...row, date: 'soon' })).toBeNull();
   });
