@@ -311,44 +311,6 @@ export type Database = {
           },
         ]
       }
-      event_photos: {
-        Row: {
-          alt: string | null
-          created_at: string
-          event_id: string
-          id: string
-          is_cover: boolean
-          path: string
-          sort_order: number
-        }
-        Insert: {
-          alt?: string | null
-          created_at?: string
-          event_id: string
-          id?: string
-          is_cover?: boolean
-          path: string
-          sort_order?: number
-        }
-        Update: {
-          alt?: string | null
-          created_at?: string
-          event_id?: string
-          id?: string
-          is_cover?: boolean
-          path?: string
-          sort_order?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "event_photos_event_id_fkey"
-            columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       event_related: {
         Row: {
           event_id: string
