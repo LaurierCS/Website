@@ -166,11 +166,15 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 11 | `10_photo_library.sql` | Each photo's size in pixels and its focus point, so photos of any shape can be laid out before they load and cropped around what matters (run while `photos` is still empty) | No |
 | 12 | `11_photo_order.sql` | `photos.team_sort_order`, and functions that save a new order in one go for an event's gallery, the team credits and a speaker's photos | No |
 | 13 | `12_company_card_logo.sql` | `companies.card_logo_path`: each company's logo framed wide for the back of a speaker's card (`logo_path` stays the round one for their face); empty means the card uses `logo_path` | No |
+| 14 | `13_event_details.sql` | What an event's page shows: `buildings` (code and name), and on events a unique link name (`slug`, filled in from the title and year when missing), building and room (copied from `location`), in person or online with a meeting link, highlights (food, snacks, drinks, speaker series), dress code and two colours; `event_topics` ("What they'll cover", with Lucide icon names), `event_partners` ("In collaboration with") and documents that are a file or a link, with a kind | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
 launch** to bring v2 up to date. Re-running updates existing rows from `public` but never overwrites
-v2-only fields (category, streaming, hosts, documents, related events, extra photos). Events deleted from
+v2-only fields (category, streaming, hosts, documents, related events, extra photos, and from step 14 the link
+name, building, room, format, highlights, colours, topics and partners). A newly copied event gets its link name
+from the title and year; its building and room stay empty until an exec picks them, and the site shows its old
+`location` text until then. Events deleted from
 `public` aren't deleted from v2 automatically; `05_verify.sql` lists them.
 
 Once it's been reviewed and applied, the SQL files can be turned into dated files in `migrations/` so the
