@@ -1,5 +1,5 @@
 /**
- * A line of "What they'll cover" on an event's page, matching the v2 `event_topics` table: its text and the name
+ * A line of "What's in store" on an event's page, matching the v2 `event_topics` table: its text and the name
  * of a Lucide icon.
  */
 import { z } from 'zod';
