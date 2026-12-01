@@ -1,5 +1,5 @@
 /**
- * Editing an event, in tabs: Details (the form), Speakers, and On the page (what to expect, partners, resources,
+ * Editing an event, in tabs: Details (the form), Speakers, and On the page (what's in store, partners, resources,
  * last time). It loads the event from the URL's id. Details saves only the fields the exec changed, stamps the
  * ticket "Reissued" and goes back to the list, which says what was saved; the other tabs each save on their own.
  * Every tab stays on the page while another is shown, so switching never loses what's been typed.

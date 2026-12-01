@@ -1,6 +1,6 @@
 /**
- * The "On the page" tab of an event's edit page: the lists its page on the site shows besides the speakers (what
- * to expect, partners, resources and last time). Each panel saves by itself, so it is only shown once the event
+ * The "On the page" tab of an event's edit page: the lists its page on the site shows besides the speakers (what's
+ * in store, partners, resources and last time). Each panel saves by itself, so it is only shown once the event
  * exists.
  */
 import type { Event } from '../../types/event';
