@@ -9,8 +9,8 @@ export const URLS: EventPageUrls = {
   photo: (path) => `https://cdn.test/photos/${path}`,
 };
 
-const STRIPE = { name: 'Stripe', colour: '#635bff', logo_path: 'stripe.png', card_logo_path: 'stripe-wide.png' };
-const RBC = { name: 'RBC', colour: '#005daa', logo_path: 'rbc.png', card_logo_path: null };
+const STRIPE = { name: 'Stripe', colour: '#635bff', logo_path: 'stripe.png', card_logo_path: 'stripe-wide.png', link: null };
+const RBC = { name: 'RBC', colour: '#005daa', logo_path: 'rbc.png', card_logo_path: null, link: null };
 
 /** A row of the photos table, chosen for its event's page unless the overrides say otherwise. */
 export function photoRow(path: string, sortOrder: number, overrides: Record<string, unknown> = {}) {
@@ -44,7 +44,12 @@ export function eventRow(overrides: Record<string, unknown> = {}) {
       { text: 'Standing out in the job market', icon: null, sort_order: 1 },
       { text: 'Breaking into tech', icon: 'door-open', sort_order: 0 },
     ],
-    event_partners: [{ sort_order: 0, companies: { name: 'LWICS', colour: '#ff9fc4', logo_path: null, card_logo_path: null } }],
+    event_partners: [
+      {
+        sort_order: 0,
+        companies: { name: 'LWICS', colour: '#ff9fc4', logo_path: null, card_logo_path: null, link: 'https://linktr.ee/LWiCS' },
+      },
+    ],
     event_documents: [
       { title: 'Speaker slides', kind: 'slides', path: 'mtp/slides.pdf', url: null, sort_order: 1 },
       { title: 'Sign up', kind: 'form', path: null, url: 'https://forms.gle/abc', sort_order: 0 },
