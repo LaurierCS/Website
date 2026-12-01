@@ -1,9 +1,10 @@
 /**
- * The companies guests work at: each one's logo as it shows in a speaker's face on the site, its name, and how
- * many guests work there. Adding one or editing one (name, colour, logo and how it's framed) opens a sheet.
+ * The companies guests work at, one row each (`CompanyRow`) with Edit and Delete. Adding one or editing one (name,
+ * colour, link, logo and how it's framed) opens a sheet.
  */
-import { Pencil, Plus, RotateCw } from 'lucide-react';
+import { Plus, RotateCw } from 'lucide-react';
 import { useState } from 'react';
+import { CompanyRow } from '../components/guests/CompanyRow';
 import { CompanySheet } from '../components/guests/CompanySheet';
 import { Button } from '../components/ui/Button';
 import { FormPageHeading } from '../components/ui/FormPageHeading';
@@ -96,29 +97,14 @@ function CompanyList({ onAdd, onEdit }: CompanyListProps) {
       }
       return (
         <ul className="grid gap-3">
-          {companies.data.map((company) => {
-            const count = guests.data?.filter((guest) => guest.companyId === company.id).length;
-            return (
-              <li key={company.id} className="flex items-center gap-4 rounded-card bg-card px-4 py-3 sm:px-5">
-                <CompanyFace company={company} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-display text-xl font-extrabold">{company.name}</p>
-                  {count !== undefined && (
-                    <p className="text-sm text-text-2">{`${count} ${count === 1 ? 'guest' : 'guests'}`}</p>
-                  )}
-                </div>
-                <Button
-                  variant="quiet"
-                  size="small"
-                  icon={<Pencil aria-hidden="true" className="size-4" />}
-                  aria-label={`Edit ${company.name}`}
-                  onClick={() => onEdit(company)}
-                >
-                  Edit
-                </Button>
-              </li>
-            );
-          })}
+          {companies.data.map((company) => (
+            <CompanyRow
+              key={company.id}
+              company={company}
+              guestCount={guests.data?.filter((guest) => guest.companyId === company.id).length}
+              onEdit={() => onEdit(company)}
+            />
+          ))}
         </ul>
       );
   }
@@ -129,23 +115,5 @@ function AddCompanyButton({ onClick }: { onClick: () => void }) {
     <Button variant="primary" size="small" icon={<Plus aria-hidden="true" className="size-4" />} onClick={onClick}>
       Add company
     </Button>
-  );
-}
-
-/** The company's logo filling a white circle with a dashed ring in its colour, as a picked speaker's face shows it. */
-function CompanyFace({ company }: { company: Company }) {
-  return (
-    <span className="relative m-1.5 grid size-14 shrink-0 place-items-center rounded-full bg-white">
-      <span
-        aria-hidden="true"
-        style={{ borderColor: company.colour }}
-        className="absolute -inset-1.5 rounded-full border-3 border-dashed"
-      />
-      {company.logoUrl ? (
-        <img src={company.logoUrl} alt="" className="size-full rounded-full object-contain" />
-      ) : (
-        <span className="font-display text-xl font-extrabold text-ink">{company.name.charAt(0)}</span>
-      )}
-    </span>
   );
 }

@@ -1,6 +1,6 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createCompany, listCompanies, updateCompany } from '../../src/lib/data/companies';
+import { createCompany, deleteCompany, listCompanies, updateCompany } from '../../src/lib/data/companies';
 import { listGuestBook, listGuests } from '../../src/lib/data/guests';
 import { UnavailableError } from '../../src/lib/server/errors';
 import { cropLogo } from '../../src/lib/ui/crop-image';
@@ -46,6 +46,7 @@ const GOOGLE: Company = {
   logoUrl: 'https://lcs.supabase.co/storage/v1/object/public/company-logos/logo-google.png',
   cardLogoPath: null,
   cardLogoUrl: null,
+  link: null,
 };
 const RIPPLING: Company = {
   id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
@@ -55,6 +56,7 @@ const RIPPLING: Company = {
   logoUrl: null,
   cardLogoPath: null,
   cardLogoUrl: null,
+  link: null,
 };
 const ALEX: Guest = {
   id: '6e5d4c3b-2a1f-4e0d-9c8b-7a6f5e4d3c2b',
@@ -101,7 +103,7 @@ describe('CompaniesPage', () => {
 
     expect(updateCompany).toHaveBeenCalledWith(
       GOOGLE,
-      { name: 'Alphabet', colour: '#4285f4' },
+      { name: 'Alphabet', colour: '#4285f4', link: null },
       { face: { kind: 'keep' }, card: { kind: 'keep' } },
     );
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -129,7 +131,7 @@ describe('CompaniesPage', () => {
     expect(screen.queryByRole('dialog', { name: /Frame the logo/ })).not.toBeInTheDocument();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Add company' }));
 
-    expect(createCompany).toHaveBeenCalledWith({ name: 'RBC', colour: '#268af9' }, { face: FRAMED, card: null });
+    expect(createCompany).toHaveBeenCalledWith({ name: 'RBC', colour: '#268af9', link: null }, { face: FRAMED, card: null });
   });
 
   it('frames the card logo from the saved face logo, wide for the back of the card', async () => {
@@ -167,6 +169,65 @@ describe('CompaniesPage', () => {
     await userEvent.click(within(sheet).getByRole('button', { name: 'Save company' }));
 
     expect(await within(sheet).findByRole('alert')).toHaveTextContent("There's already a company called Rippling.");
+  });
+
+  it("saves a link to the company's own page", async () => {
+    vi.mocked(updateCompany).mockResolvedValue();
+    renderApp('/guests/companies');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Rippling' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit Rippling' });
+    await userEvent.type(within(sheet).getByLabelText('Link'), 'https://linktr.ee/rippling');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save company' }));
+
+    expect(updateCompany).toHaveBeenCalledWith(
+      RIPPLING,
+      { name: 'Rippling', colour: '#502d3c', link: 'https://linktr.ee/rippling' },
+      { face: { kind: 'keep' }, card: { kind: 'keep' } },
+    );
+  });
+
+  it("won't save a link that isn't a whole https address", async () => {
+    renderApp('/guests/companies');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Rippling' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit Rippling' });
+    await userEvent.type(within(sheet).getByLabelText('Link'), 'linktr.ee/rippling');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Save company' }));
+
+    expect(await within(sheet).findByText(/isn't a whole link/)).toBeInTheDocument();
+    expect(updateCompany).not.toHaveBeenCalled();
+  });
+
+  it('deletes a company from its row after asking, naming it', async () => {
+    vi.mocked(deleteCompany).mockResolvedValue();
+    renderApp('/guests/companies');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Google' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete Google?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
+
+    expect(deleteCompany).toHaveBeenCalledWith(GOOGLE);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('keeps Delete out of the edit sheet', async () => {
+    renderApp('/guests/companies');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Google' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Edit Google' });
+    expect(within(sheet).queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument();
+  });
+
+  it("says why a company couldn't be deleted, and keeps asking", async () => {
+    vi.mocked(deleteCompany).mockRejectedValue(new UnavailableError("Google couldn't be deleted."));
+    renderApp('/guests/companies');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Google' }));
+    const confirm = await screen.findByRole('dialog', { name: 'Delete Google?' });
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Delete' }));
+
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent("Google couldn't be deleted.");
   });
 
   it('shows no companies as none yet, not as a failure', async () => {

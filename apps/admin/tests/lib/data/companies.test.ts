@@ -1,4 +1,4 @@
-import { createCompany, listCompanies, updateCompany } from '../../../src/lib/data/companies';
+import { createCompany, deleteCompany, listCompanies, updateCompany } from '../../../src/lib/data/companies';
 import { UnavailableError } from '../../../src/lib/server/errors';
 import { BUCKETS, removeImage, uploadImage } from '../../../src/lib/server/storage';
 import type { CheckedImage } from '../../../src/lib/ui/images';
@@ -18,6 +18,7 @@ const ROW = {
   colour: '#95bf47',
   logo_path: 'shopify.png',
   card_logo_path: null,
+  link: null,
 };
 const SHOPIFY: Company = {
   id: ROW.id,
@@ -27,10 +28,11 @@ const SHOPIFY: Company = {
   logoUrl: `${STORAGE_BASE}/${BUCKETS.logos}/shopify.png`,
   cardLogoPath: null,
   cardLogoUrl: null,
+  link: null,
 };
 const NO_LOGOS = { face: null, card: null };
 const KEEP_BOTH = { face: { kind: 'keep' }, card: { kind: 'keep' } } as const;
-const FIELDS = { name: 'Shopify', colour: '#95BF47' };
+const FIELDS = { name: 'Shopify', colour: '#95BF47', link: null };
 const LOGO: CheckedImage = { file: new File(['x'], 'shopify.png', { type: 'image/png' }), extension: 'png' };
 const NEW_PATH = 'new-logo.png';
 
@@ -54,6 +56,13 @@ describe('listCompanies', () => {
     expect(await listCompanies()).toEqual([
       { ...SHOPIFY, cardLogoPath: 'shopify-wide.png', cardLogoUrl: `${STORAGE_BASE}/${BUCKETS.logos}/shopify-wide.png` },
     ]);
+  });
+
+  it('reads the link to their own page', async () => {
+    const order = vi.fn().mockResolvedValue({ data: [{ ...ROW, link: 'https://linktr.ee/shopify' }], error: null });
+    installV2Supabase({ companies: { select: vi.fn(() => ({ order })) } });
+
+    expect(await listCompanies()).toEqual([{ ...SHOPIFY, link: 'https://linktr.ee/shopify' }]);
   });
 
   it('gives a company with no logo no logo address', async () => {
@@ -91,7 +100,7 @@ describe('createCompany', () => {
     const insert = inserting({ data: { ...ROW, logo_path: null }, error: null });
 
     expect(await createCompany(FIELDS, NO_LOGOS)).toEqual({ ...SHOPIFY, logoPath: null, logoUrl: null });
-    expect(insert).toHaveBeenCalledWith({ name: 'Shopify', colour: '#95bf47', logo_path: null, card_logo_path: null });
+    expect(insert).toHaveBeenCalledWith({ name: 'Shopify', colour: '#95bf47', link: null, logo_path: null, card_logo_path: null });
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
@@ -129,12 +138,12 @@ describe('updateCompany', () => {
   };
   const SAVED = { data: [{ id: ROW.id }], error: null };
 
-  it('saves the name and colour and leaves the logo alone', async () => {
+  it('saves the name, colour and link and leaves the logo alone', async () => {
     const update = updating(SAVED);
 
-    await updateCompany(SHOPIFY, { name: 'Shopify Inc', colour: '#95bf47' }, KEEP_BOTH);
+    await updateCompany(SHOPIFY, { name: 'Shopify Inc', colour: '#95bf47', link: 'https://shopify.com' }, KEEP_BOTH);
 
-    expect(update).toHaveBeenCalledWith({ name: 'Shopify Inc', colour: '#95bf47' });
+    expect(update).toHaveBeenCalledWith({ name: 'Shopify Inc', colour: '#95bf47', link: 'https://shopify.com' });
     expect(uploadImage).not.toHaveBeenCalled();
     expect(removeImage).not.toHaveBeenCalled();
   });
@@ -154,7 +163,7 @@ describe('updateCompany', () => {
 
     await updateCompany(SHOPIFY, FIELDS, { ...KEEP_BOTH, card: { kind: 'replace', image: LOGO } });
 
-    expect(update).toHaveBeenCalledWith({ name: 'Shopify', colour: '#95bf47', card_logo_path: NEW_PATH });
+    expect(update).toHaveBeenCalledWith({ name: 'Shopify', colour: '#95bf47', link: null, card_logo_path: NEW_PATH });
     expect(removeImage).not.toHaveBeenCalled();
   });
 
@@ -175,5 +184,30 @@ describe('updateCompany', () => {
     );
     expect(removeImage).toHaveBeenCalledWith(BUCKETS.logos, NEW_PATH);
     expect(removeImage).not.toHaveBeenCalledWith(BUCKETS.logos, 'shopify.png');
+  });
+});
+
+describe('deleteCompany', () => {
+  const deleting = (result: unknown) => {
+    const remove = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(result) })) }));
+    installV2Supabase({ companies: { delete: remove } });
+    return remove;
+  };
+
+  it('deletes the company, then its logo files', async () => {
+    const remove = deleting({ data: [{ id: ROW.id }], error: null });
+
+    await deleteCompany({ ...SHOPIFY, cardLogoPath: 'shopify-wide.png' });
+
+    expect(remove).toHaveBeenCalled();
+    expect(removeImage).toHaveBeenCalledWith(BUCKETS.logos, 'shopify.png');
+    expect(removeImage).toHaveBeenCalledWith(BUCKETS.logos, 'shopify-wide.png');
+  });
+
+  it('keeps the logos and says so when the delete is refused', async () => {
+    deleting({ data: [], error: null });
+
+    await expect(deleteCompany(SHOPIFY)).rejects.toThrow("Shopify couldn't be deleted.");
+    expect(removeImage).not.toHaveBeenCalled();
   });
 });

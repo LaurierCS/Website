@@ -1,7 +1,8 @@
 /**
- * Adding a company or changing one, from Companies, in a sheet: its name, its brand colour and its two logos, each
- * framed for where it shows on the site (a speaker's face, the back of their card) and shown there in that colour.
- * If it can't be saved (a name already taken, Supabase down) it says why and stays open.
+ * Adding a company or changing one, from Companies, in a sheet: its name, its brand colour, its link and its two
+ * logos, each framed for where it shows on the site (a speaker's face, the back of their card) and shown there in
+ * that colour. If it can't be saved (a name already taken, Supabase down) it says why and stays open. Deleting a
+ * company is on its row on Companies, like deleting an event.
  */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
@@ -10,14 +11,23 @@ import { z } from 'zod';
 import { useCreateCompany, useUpdateCompany } from '../../hooks/useCompanies';
 import { messageFor } from '../../lib/server/errors';
 import type { PictureChange } from '../../lib/ui/images';
-import { type Company, CompanySchema, type LogoChanges } from '../../types/company';
+import { type Company, COMPANY_LINK, CompanySchema, type LogoChanges } from '../../types/company';
 import { Button } from '../ui/Button';
 import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
 import { Sheet } from '../ui/Sheet';
 import { LogoField } from './LogoField';
 
-const CompanyFormSchema = CompanySchema.pick({ name: true, colour: true });
+const CompanyFormSchema = CompanySchema.pick({ name: true, colour: true }).extend({
+  // Empty means no link.
+  link: z
+    .string()
+    .trim()
+    .refine(
+      (value) => value === '' || COMPANY_LINK.safeParse(value).success,
+      "That isn't a whole link. Paste the full address, like https://linktr.ee/their-club.",
+    ),
+});
 
 const KEEP_BOTH: LogoChanges<PictureChange> = { face: { kind: 'keep' }, card: { kind: 'keep' } };
 
@@ -39,13 +49,17 @@ export function CompanySheet({ company, onDone, onClose }: CompanySheetProps) {
   const failed = create.isError ? create.error : update.isError ? update.error : null;
   const { register, handleSubmit, control, formState } = useForm<z.input<typeof CompanyFormSchema>>({
     resolver: zodResolver(CompanyFormSchema),
-    defaultValues: { name: company?.name ?? '', colour: company?.colour ?? START_COLOUR },
+    defaultValues: {
+      name: company?.name ?? '',
+      colour: company?.colour ?? START_COLOUR,
+      link: company?.link ?? '',
+    },
   });
   const colour = useWatch({ control, name: 'colour' });
   const [logos, setLogos] = useState<LogoChanges<PictureChange>>(KEEP_BOTH);
 
-  const save = handleSubmit(({ name, colour: chosen }) => {
-    const fields = { name: name.trim(), colour: chosen };
+  const save = handleSubmit(({ name, colour: chosen, link }) => {
+    const fields = { name: name.trim(), colour: chosen, link: link || null };
     if (company) {
       update.mutate({ company, fields, logos }, { onSuccess: onDone });
     } else {
@@ -79,6 +93,24 @@ export function CompanySheet({ company, onDone, onClose }: CompanySheetProps) {
               {...register('colour')}
               type="color"
               className="block h-12 w-24 cursor-pointer rounded-field border-2 border-line bg-deep p-1"
+            />
+          )}
+        </FormField>
+        <FormField
+          id="company-link"
+          label="Link"
+          hint="Their Instagram, Linktree or website. Their chip on an event's page opens it."
+          error={formState.errors.link?.message}
+        >
+          {(input) => (
+            <input
+              {...input}
+              {...register('link')}
+              type="url"
+              inputMode="url"
+              autoComplete="off"
+              className={FIELD_INPUT}
+              placeholder="https://linktr.ee/…"
             />
           )}
         </FormField>

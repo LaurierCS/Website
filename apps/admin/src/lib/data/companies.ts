@@ -1,6 +1,7 @@
 /**
- * Reading, adding and changing the companies guests work at, in Supabase v2, with their two logos (framed for a
- * speaker's face and for the back of their card). Rows are checked and turned into `Company`s here, once.
+ * Reading, adding, changing and deleting the companies guests work at, in Supabase v2, with their two logos
+ * (framed for a speaker's face and for the back of their card) and their link. Rows are checked and turned into
+ * `Company`s here, once.
  */
 import { z } from 'zod';
 import {
@@ -16,7 +17,7 @@ import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage'
 import { getSupabase } from '../server/supabase';
 import type { CheckedImage, PictureChange } from '../ui/images';
 
-const COLUMNS = 'id, name, colour, logo_path, card_logo_path';
+const COLUMNS = 'id, name, colour, logo_path, card_logo_path, link';
 // Postgres's code for a unique rule broken, here a company name that's already taken.
 const NAME_TAKEN = '23505';
 
@@ -28,6 +29,7 @@ const CompanyRowSchema = z.object({
   colour: z.string(),
   logo_path: z.string().nullable(),
   card_logo_path: z.string().nullable(),
+  link: z.string().nullable(),
 });
 
 /** Where each logo's file is now, on a saved company. */
@@ -60,7 +62,7 @@ export async function createCompany(
   const card = logos.card ? await uploadImage(BUCKETS.logos, logos.card) : null;
   const { data, error } = await v2()
     .from('companies')
-    .insert({ name: fields.name, colour: fields.colour.toLowerCase(), logo_path: face, card_logo_path: card })
+    .insert({ ...toRow(fields), logo_path: face, card_logo_path: card })
     .select(COLUMNS)
     .maybeSingle();
   const company = error ? null : toCompany(data);
@@ -72,9 +74,9 @@ export async function createCompany(
 }
 
 /**
- * Saves a company's name and colour, and the change to each logo: a new one, none, or the one it has. A replaced or
- * removed logo's file is deleted once the company stops using it; if saving fails, the new uploads are deleted
- * instead.
+ * Saves a company's name, colour and link, and the change to each logo: a new one, none, or the one it has. A
+ * replaced or removed logo's file is deleted once the company stops using it; if saving fails, the new uploads are
+ * deleted instead.
  * @throws UnavailableError when it could not be saved (Supabase down, the name taken, or the update refused).
  */
 export async function updateCompany(
@@ -85,8 +87,7 @@ export async function updateCompany(
   const face = await newPathFor(logos.face);
   const card = await newPathFor(logos.card);
   const row = {
-    name: fields.name,
-    colour: fields.colour.toLowerCase(),
+    ...toRow(fields),
     ...(logos.face.kind === 'keep' ? {} : { logo_path: face }),
     ...(logos.card.kind === 'keep' ? {} : { card_logo_path: card }),
   };
@@ -97,6 +98,24 @@ export async function updateCompany(
   }
   const replaced = LOGO_PLACES.filter((place) => logos[place].kind !== 'keep');
   await removeAll(replaced.map((place) => SAVED_PATH[place](company)));
+}
+
+/**
+ * Deletes a company and then its logo files. Its guests stay, with no company, and it comes off every event it
+ * was a partner on.
+ * @throws UnavailableError when it could not be deleted (Supabase down, or the delete refused).
+ */
+export async function deleteCompany(company: Company): Promise<void> {
+  const { data, error } = await v2().from('companies').delete().eq('id', company.id).select('id');
+  if (error || data.length === 0) {
+    throw new UnavailableError(`${company.name} couldn't be deleted.`, { cause: error });
+  }
+  await removeAll([company.logoPath, company.cardLogoPath]);
+}
+
+/** The columns for a company's own fields. */
+function toRow(fields: CompanyFields) {
+  return { name: fields.name, colour: fields.colour.toLowerCase(), link: fields.link };
 }
 
 /** Uploads a new logo and returns where it is; null when the logo is kept or taken off. */
@@ -119,7 +138,7 @@ function failureFor(fields: CompanyFields, error: { code?: string } | null): str
 function toCompany(row: unknown): Company | null {
   const columns = CompanyRowSchema.safeParse(row);
   if (!columns.success) return skipped(row, columns.error);
-  const { id, name, colour, logo_path, card_logo_path } = columns.data;
+  const { id, name, colour, logo_path, card_logo_path, link } = columns.data;
   const parsed = CompanySchema.safeParse({
     id,
     name,
@@ -128,6 +147,7 @@ function toCompany(row: unknown): Company | null {
     logoUrl: logo_path ? publicUrl(BUCKETS.logos, logo_path) : null,
     cardLogoPath: card_logo_path,
     cardLogoUrl: card_logo_path ? publicUrl(BUCKETS.logos, card_logo_path) : null,
+    link,
   });
   return parsed.success ? parsed.data : skipped(row, parsed.error);
 }
