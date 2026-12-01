@@ -1,5 +1,5 @@
 /**
- * Reading and saving an event's "What they'll cover" topics in Supabase v2. Rows are checked and turned into
+ * Reading and saving an event's "What's in store" points (its topics) in Supabase v2. Rows are checked and turned into
  * `EventTopic`s here, once.
  */
 import { z } from 'zod';

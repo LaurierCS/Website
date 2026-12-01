@@ -1,5 +1,6 @@
 /**
- * "What they'll cover" for an event: a list of topics, each a line of text with an icon, put in order with the
+ * "What's in store" for an event: a list of points (what a talk covers, what a review goes over, what's planned at a
+ * social), each a line of text with an icon, put in order with the
  * arrows and saved as a whole.
  */
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
@@ -18,7 +19,11 @@ export function EventTopicsPanel({ eventId }: { eventId: string }) {
   // Here rather than in the editor, which starts over from each fresh load, so "Saved." outlives the reload.
   const save = useSaveTopics(eventId);
   return (
-    <ExtraPanel title="What they'll cover" intro="A few lines on what the night is about, each with an icon." query={topics}>
+    <ExtraPanel
+      title="What's in store"
+      intro="A few lines on what this event has in store, each with an icon: what a talk covers, what a review goes over, what's planned at a social. The site's heading changes with the kind of event."
+      query={topics}
+    >
       {(saved) => <TopicsEditor key={topics.dataUpdatedAt} save={save} saved={saved} />}
     </ExtraPanel>
   );
@@ -64,7 +69,7 @@ function TopicsEditor({ save, saved }: TopicsEditorProps) {
               value={row.text}
               onChange={(event) => update(row.key, { text: event.target.value })}
               className={FIELD_INPUT}
-              placeholder="e.g. Breaking into the tech industry"
+              placeholder="e.g. Breaking into the tech industry, Linked lists, Hot chocolate"
             />
             <button type="button" aria-label={`Move topic ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)} className={ICON_BUTTON}>
               <ArrowUp aria-hidden="true" className="size-4.5" />
