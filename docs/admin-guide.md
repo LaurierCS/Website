@@ -62,19 +62,18 @@ Notion) and sign in again; nothing you saved is lost.
 
 1. On **Events**, find the event (the search box looks through titles) and press **Edit**. The page has three
    tabs, and each saves on its own. Switching tabs keeps what you've typed.
-2. **Details**: change what you need and press **Save changes**. Only what you changed is saved.
-   - To swap the picture, press **Choose a different picture**. To take it off, press **Remove picture**.
-   - **Speakers**: who speaks at the event, in the order the site shows them. Move someone with the arrows, take
-     them off with ×, or press **Add a speaker** to search the guests and the team. Then press **Save speakers**.
-     Someone who isn't a guest yet is added in **Guests** first. A guest's **Speaks at** changes the same list.
-     Team members can be added too, but the site's speaker cards only show guests for now.
-   - **On the page** has four parts, each with its own save button:
-     **What's in store** (a few points on what the event has, each with an icon you can search for: what a talk covers,
-     what a review goes over, what's planned at a social), **In collaboration with** (clubs and
-     companies running it with us, picked from Companies), **Resources** (slides, recordings, practice exams:
-     a link or a PDF/PowerPoint file, added and deleted straight away) and **Last time** (the earlier event it
-     follows on from).
-3. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
+2. **Details**: change what you need and press **Save changes**. Only what you changed is saved. To swap the
+   picture, press **Choose a different picture**. To take it off, press **Remove picture**.
+3. **Speakers**: who speaks at the event, in the order the site shows them. Move someone with the arrows, take
+   them off with ×, or press **Add a speaker** to search the guests and the team. Then press **Save speakers**.
+   Someone who isn't a guest yet is added in **Guests** first. A guest's **Speaks at** changes the same list.
+   Team members can be added too, but the site's speaker cards only show guests for now.
+4. **On the page** has four parts, each with its own save button: **What's in store** (a few points on what the
+   event has, each with an icon you can search for: what a talk covers, what a review goes over, what's planned at
+   a social), **In collaboration with** (clubs and companies running it with us, picked from Companies),
+   **Resources** (slides, recordings, practice exams: a link or a PDF/PowerPoint file, added and deleted straight
+   away) and **Last time** (the earlier event it follows on from).
+5. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
    site straight away and can't be undone.
 
 ![The events list with Edit and Delete on each event](admin-guide/04-events-list.png)

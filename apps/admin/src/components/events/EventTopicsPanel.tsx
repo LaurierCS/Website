@@ -1,7 +1,6 @@
 /**
- * "What's in store" for an event: a list of points (what a talk covers, what a review goes over, what's planned at a
- * social), each a line of text with an icon, put in order with the
- * arrows and saved as a whole.
+ * "What's in store" for an event: a list of points (what a talk covers, what a review goes over, what's planned
+ * at a social), each a line of text with an icon, put in order with the arrows and saved as a whole.
  */
 import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react';
 import { useState } from 'react';
