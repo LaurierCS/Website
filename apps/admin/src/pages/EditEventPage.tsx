@@ -1,14 +1,19 @@
 /**
- * Editing an event. It loads the event from the URL's id, then saves only the fields the exec changed, stamps
- * the ticket "Reissued" and goes back to the list, which says what was saved. Under the form, the event's topics,
- * partners, resources and last time are edited and saved on their own.
+ * Editing an event, in tabs: Details (the form), Speakers, and On the page (what to expect, partners, resources,
+ * last time). It loads the event from the URL's id. Details saves only the fields the exec changed, stamps the
+ * ticket "Reissued" and goes back to the list, which says what was saved; the other tabs each save on their own.
+ * Every tab stays on the page while another is shown, so switching never loses what's been typed.
  */
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { type ReactNode, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { EditTabs } from '../components/events/EditTabs';
+import { type EditTab, editTabFrom, editTabSearch, panelId, tabId } from '../components/events/edit-tabs';
 import { EventExtras } from '../components/events/EventExtras';
 import { EventForm } from '../components/events/EventForm';
+import { EventSpeakersPanel } from '../components/events/EventSpeakersPanel';
 import { Button } from '../components/ui/Button';
 import { FormPageHeading } from '../components/ui/FormPageHeading';
+import { useEventHosts } from '../hooks/useEventHosts';
 import { useEvent, useUpdateEvent } from '../hooks/useEvents';
 import { messageFor, saveErrorFor } from '../lib/server/errors';
 import { changedEventFields, formValuesFor, unreadableTime } from '../lib/form/event-form';
@@ -58,26 +63,49 @@ function EditForm({ event }: { event: Event }) {
   const update = useUpdateEvent(event);
   // The saved title, once saving has worked, for the list's "Saved" notice.
   const [savedTitle, setSavedTitle] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const tab = editTabFrom(params.get('tab'));
+  const hosts = useEventHosts(event.id);
 
   return (
     <>
-      <EventForm
-        kind="edit"
-        defaultValues={formValuesFor(event)}
-        unreadableTime={unreadableTime(event)}
-        pictureUrl={event.pictureUrl}
-        saving={update.isPending}
-        error={update.isError ? saveErrorFor(update.error) : null}
-        onSave={(values, changed, picture) =>
-          update.mutate(
-            { changes: changedEventFields(values, changed), picture },
-            { onSuccess: () => setSavedTitle(values.title) },
-          )
-        }
-        whenStamped={savedTitle === null ? null : () => navigate(PATHS.events, { state: savedNotice(savedTitle) })}
-      />
-      <EventExtras event={event} />
+      <EditTabs current={tab} speakerCount={hosts.data?.length} onSelect={(next) => setParams(editTabSearch(next), { replace: true })} />
+      <TabPanel tab="details" current={tab}>
+        <EventForm
+          kind="edit"
+          defaultValues={formValuesFor(event)}
+          unreadableTime={unreadableTime(event)}
+          pictureUrl={event.pictureUrl}
+          saving={update.isPending}
+          error={update.isError ? saveErrorFor(update.error) : null}
+          onSave={(values, changed, picture) =>
+            update.mutate(
+              { changes: changedEventFields(values, changed), picture },
+              { onSuccess: () => setSavedTitle(values.title) },
+            )
+          }
+          whenStamped={savedTitle === null ? null : () => navigate(PATHS.events, { state: savedNotice(savedTitle) })}
+        />
+      </TabPanel>
+      <TabPanel tab="speakers" current={tab}>
+        {/* The same columns as the form on Details, so the panel is as wide as its sheet. */}
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <EventSpeakersPanel eventId={event.id} />
+        </div>
+      </TabPanel>
+      <TabPanel tab="page" current={tab}>
+        <EventExtras event={event} />
+      </TabPanel>
     </>
+  );
+}
+
+/** One tab's part of the page: hidden, not removed, while another tab is shown. */
+function TabPanel({ tab, current, children }: { tab: EditTab; current: EditTab; children: ReactNode }) {
+  return (
+    <div role="tabpanel" id={panelId(tab)} aria-labelledby={tabId(tab)} hidden={tab !== current} className="mt-8">
+      {children}
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import { ConflictError, UnavailableError } from '../../src/lib/server/errors';
 import { listBuildings } from '../../src/lib/data/buildings';
 import { listCompanies } from '../../src/lib/data/companies';
 import { listDocuments } from '../../src/lib/data/event-documents';
+import { listHosts } from '../../src/lib/data/event-hosts';
 import { listPartners } from '../../src/lib/data/event-partners';
 import { listRelated } from '../../src/lib/data/event-related';
 import { listTopics } from '../../src/lib/data/event-topics';
@@ -20,6 +21,7 @@ vi.mock('../../src/lib/data/event-partners');
 vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/event-documents');
 vi.mock('../../src/lib/data/event-related');
+vi.mock('../../src/lib/data/event-hosts');
 
 import { sampleEvent } from '../fixtures/events';
 
@@ -50,6 +52,7 @@ beforeEach(() => {
   vi.mocked(listCompanies).mockResolvedValue([]);
   vi.mocked(listDocuments).mockResolvedValue([]);
   vi.mocked(listRelated).mockResolvedValue([]);
+  vi.mocked(listHosts).mockResolvedValue([]);
 });
 
 /** The building picker, once the buildings have loaded into it. */
