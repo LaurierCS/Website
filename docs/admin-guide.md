@@ -32,10 +32,6 @@ Notion) and sign in again; nothing you saved is lost.
 
 ## Events
 
-### Speakers and hosts
-
-On an existing event, use **Speakers and hosts** to add guests or team members, put them in order, and save the whole list. Guests can also be linked to events from their guest page's **Speaks at** field. Only guest speakers appear on the public event page for now; team hosts are saved but marked as not shown there.
-
 ### Post an event
 
 1. On **Events**, press **New event**.
@@ -64,11 +60,17 @@ On an existing event, use **Speakers and hosts** to add guests or team members, 
 
 ### Change or delete an event
 
-1. On **Events**, find the event (the search box looks through titles) and press **Edit**.
-2. Change what you need and press **Save changes**. Only what you changed is saved.
+1. On **Events**, find the event (the search box looks through titles) and press **Edit**. The page has three
+   tabs, and each saves on its own. Switching tabs keeps what you've typed.
+2. **Details**: change what you need and press **Save changes**. Only what you changed is saved.
    - To swap the picture, press **Choose a different picture**. To take it off, press **Remove picture**.
-   - Under the form, **On the event's page** has four parts, each with its own save button:
-     **What they'll cover** (topics, each with an icon you can search for), **In collaboration with** (clubs and
+   - **Speakers**: who speaks at the event, in the order the site shows them. Move someone with the arrows, take
+     them off with ×, or press **Add a speaker** to search the guests and the team. Then press **Save speakers**.
+     Someone who isn't a guest yet is added in **Guests** first. A guest's **Speaks at** changes the same list.
+     Team members can be added too, but the site's speaker cards only show guests for now.
+   - **On the page** has four parts, each with its own save button:
+     **What's in store** (a few points on what the event has, each with an icon you can search for: what a talk covers,
+     what a review goes over, what's planned at a social), **In collaboration with** (clubs and
      companies running it with us, picked from Companies), **Resources** (slides, recordings, practice exams:
      a link or a PDF/PowerPoint file, added and deleted straight away) and **Last time** (the earlier event it
      follows on from).
@@ -140,7 +142,7 @@ On **Photos**, point at the photo and press the yellow pencil. On a phone, press
 Press **Save photo**. **Delete photo** asks first, then goes back to Photos.
 
 When you tag guests on a photo, only the speakers of its event are offered. If a photo has no event yet, set it
-first. If its event has no speakers, add them in **Guests**, under **Speaks at**.
+first. If its event has no speakers, add them on the event's **Speakers** tab, or in **Guests**, under **Speaks at**.
 
 ### Change many photos at once
 
@@ -194,7 +196,12 @@ first and says what they come off; on a computer the bin on their line does the 
 ### Companies and their logos
 
 **Companies** (top of Guests) lists every company with its logo and how many guests work there. **Add company**
-or **Edit** opens the company's name, brand colour and logo.
+or **Edit** opens the company's name, brand colour, link and logo.
+
+- **Link** is their Instagram, Linktree or website, as a whole address starting `https://`. When they partner on
+  an event, their chip under "In collaboration with" on the event's page opens it.
+- **Delete**, on the company's row next to **Edit**, asks first. Its guests stay, with no company, and it comes
+  off every event it was a partner on.
 
 - Each company has two logos, one for each place it shows on the site: **Logo in a speaker's face** (framed round,
   filling the circle) and **Logo on the back of their card** (wide). Until the card has its own, it uses the face
