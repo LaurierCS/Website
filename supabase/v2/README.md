@@ -147,11 +147,11 @@ erDiagram
   team {
     uuid id PK
     text name
-    text role
+    text role "nullable"
     text department "one of the 7"
-    text picture_path "team-images: file"
-    text github_url
-    text linkedin_url
+    text picture_path "nullable; team-images: file"
+    text github_url "nullable"
+    text linkedin_url "nullable"
     boolean is_public
     timestamptz created_at
   }
@@ -224,7 +224,9 @@ check the current admin uses) can insert, update or delete. Nobody can truncate 
 
 ## Running it
 
-Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked before the next.
+Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked before the next. Each file's
+header names its step in this table, which runs one ahead of the file's number from step 7 on, because step 6 is
+done in the dashboard (`16_drop_event_photos.sql` is step 17).
 
 | Step | File | What it does | Changes `public`? |
 | --- | --- | --- | --- |
@@ -245,6 +247,7 @@ Run in the Supabase SQL editor (or `psql`), in order. Each step can be checked b
 | 15 | `14_drop_will_stream.sql` | Drops `events.will_stream`: an event is streamed when it has a `stream_url`. Stops if an event is marked streamed with no link | No |
 | 16 | `15_photos_on_event_page.sql` | `photos.on_event_page`: the photos an exec picks for their event's page (off until picked), with an index for reading them in order | No |
 | 17 | `16_drop_event_photos.sql` | Checked every old cover against `events.poster_path`, confirmed no non-cover rows remained, then dropped the obsolete table on 2026-11-30 | No |
+| 18 | `17_company_links.sql` | `companies.link`: a company's own page (Instagram, Linktree, website), opened from its chip in "In collaboration with"; empty means the chip isn't a link. Already applied on the live project; safe to run again | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
