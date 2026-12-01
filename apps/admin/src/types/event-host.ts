@@ -1,30 +1,27 @@
-/** The person and company details needed to draw a saved event host. */
+/**
+ * An event's speakers and hosts as the admin works with them, from the v2 `event_hosts` table with each person
+ * joined in. A host is a guest or a team member, never both.
+ */
 import { z } from 'zod';
 
-const HostCompanySchema = z.object({
-  name: z.string().trim().min(1),
-  colour: z.string(),
-  logoUrl: z.url().nullable(),
-});
+export const HOST_KINDS = ['guest', 'team'] as const;
+export type HostKind = (typeof HOST_KINDS)[number];
 
-export const HostCardSchema = z.object({
-  id: z.uuid(),
-  eventId: z.uuid(),
-  sortOrder: z.number().int().nonnegative(),
-  kind: z.enum(['team', 'guest']),
+/** Who a host is: a guest or a team member, by their own id. The event's list is saved as these, in order. */
+export type HostRef = Readonly<{ kind: HostKind; personId: string }>;
+
+/** One of an event's hosts, ready to show: who they are and what the list says about them. */
+export const EventHostSchema = z.object({
+  kind: z.enum(HOST_KINDS),
   personId: z.uuid(),
   name: z.string().trim().min(1),
+  /** The line under their name: a guest's title and company, or a team member's role. */
   subtitle: z.string().nullable(),
   pictureUrl: z.url().nullable(),
-  company: HostCompanySchema.nullable(),
-  isPublic: z.boolean(),
+  /** A guest's company colour, for the ring round their face; null for a team member or a guest with no company. */
+  colour: z.string().nullable(),
 });
+export type EventHost = Readonly<z.infer<typeof EventHostSchema>>;
 
-/** A host ready to show in the event editor. */
-export type HostCard = Readonly<z.infer<typeof HostCardSchema>>;
-
-/** One person in the order the editor wants to save. */
-export type HostFields = Readonly<{ kind: 'team'; teamId: string } | { kind: 'guest'; guestId: string }>;
-
-/** A guest speaking at an event, without their display details. */
+/** A guest speaking at an event: one guest host row, without its place in the running order. */
 export type SpeakerLink = Readonly<{ eventId: string; guestId: string }>;
