@@ -1,45 +1,58 @@
 ---
 /**
- * How to be there: an online event gets "Joining online", a card with the platform's own button (Zoom blue, Meet
- * green) or a note that the link is coming; an in-person event gets the "Scan in" note, always in LCS blue,
- * whatever the event's colours, since it's the same at every event.
+ * How to be there: an online event gets "Joining online", a card with the platform's logo and its own button (Zoom
+ * blue, Meet green), or a note that the link is coming. The button sits beside the words when the card has room
+ * and drops below them on a phone. An in-person event gets the "Scan in" note, always in LCS blue, whatever the
+ * event's colours, since it's the same at every event.
  */
-import { EVENT_PAGE, PLATFORM_NAMES } from '../../content/event-page';
+import { EVENT_PAGE, PLATFORM_HINTS, PLATFORM_JOIN_LABELS, PLATFORM_NAMES } from '../../content/event-page';
 import type { EventPage } from '../../lib/event-page';
 import { linkTarget } from '../../lib/links';
 import Icon from '../ui/Icon.astro';
-import { FACT_ICONS, PLATFORM_BUTTONS } from './event-looks';
+import { FACT_ICONS, PLATFORM_BUTTONS, PLATFORM_LOGOS } from './event-looks';
 
 type Props = { event: EventPage; class?: string };
 
 const { event, class: className } = Astro.props;
+const online = event.place.kind === 'online' ? event.place : null;
+const platform = online?.platform ?? 'other';
+const Logo = PLATFORM_LOGOS[platform];
+const hint = online?.meetingUrl ? PLATFORM_HINTS[platform] : EVENT_PAGE.joinLinkSoon;
 ---
 
 {
-  event.place.kind === 'online' ? (
-    <section aria-labelledby="join-online" class:list={['grid grid-cols-1 gap-4', className]}>
+  online ? (
+    <section aria-labelledby="join-online" class:list={['grid grid-cols-1 gap-3', className]}>
       <h2 id="join-online" class="font-display text-3xl font-extrabold">{EVENT_PAGE.joinOnline}</h2>
-      <div class="flex flex-wrap items-center gap-4 rounded-(--radius-ticket) border-2 border-line-quiet bg-raised p-5">
-        <span class="grid size-14 shrink-0 place-items-center rounded-2xl bg-white text-zoom">
-          <Icon name={FACT_ICONS.online} class="size-7" />
-        </span>
-        <div class="grid min-w-0 flex-1 gap-1">
-          <p class="font-display text-xl font-extrabold">{EVENT_PAGE.joinFrom(PLATFORM_NAMES[event.place.platform ?? 'other'])}</p>
-          {!event.place.meetingUrl && <p class="text-sm text-text-2">{EVENT_PAGE.joinLinkSoon}</p>}
+      <div class="@container rounded-(--radius-ticket) border-2 border-line-quiet bg-raised">
+        <div class="grid grid-cols-[auto_1fr] items-center gap-3 p-4 @lg:grid-cols-[auto_1fr_auto] @lg:gap-5 @lg:p-5">
+          {Logo ? (
+            <span class="grid size-11 place-items-center rounded-xl bg-white @lg:size-14 @lg:rounded-2xl">
+              <Logo class="size-7 @lg:size-8.5" aria-hidden="true" />
+            </span>
+          ) : (
+            <span class="grid size-11 place-items-center rounded-xl bg-window text-sky @lg:size-14 @lg:rounded-2xl">
+              <Icon name={FACT_ICONS.online} class="size-6 @lg:size-7" />
+            </span>
+          )}
+          <div class="grid min-w-0 gap-0.5 @lg:gap-1">
+            <p class="font-display text-lg font-extrabold @lg:text-xl">{EVENT_PAGE.joinFrom(PLATFORM_NAMES[platform])}</p>
+            {hint && <p class="text-xs text-text-2 @lg:text-sm">{hint}</p>}
+          </div>
+          {online.meetingUrl && (
+            <a
+              href={online.meetingUrl}
+              {...linkTarget(online.meetingUrl)}
+              class:list={[
+                'col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-display text-lg font-extrabold shadow-key shadow-ink transition-[translate,box-shadow] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-key-lifted active:translate-y-1 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0 @lg:col-span-1',
+                PLATFORM_BUTTONS[platform],
+              ]}
+            >
+              <Icon name={FACT_ICONS.online} class="size-5" />
+              {PLATFORM_JOIN_LABELS[platform]}
+            </a>
+          )}
         </div>
-        {event.place.meetingUrl && (
-          <a
-            href={event.place.meetingUrl}
-            {...linkTarget(event.place.meetingUrl)}
-            class:list={[
-              'inline-flex min-h-12 items-center gap-2 rounded-full px-6 font-display text-lg font-extrabold shadow-key shadow-ink transition-[translate,box-shadow] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:shadow-key-lifted active:translate-y-1 active:shadow-none motion-reduce:transition-none motion-reduce:hover:translate-y-0',
-              PLATFORM_BUTTONS[event.place.platform ?? 'other'],
-            ]}
-          >
-            <Icon name={FACT_ICONS.online} class="size-5" />
-            Join on {PLATFORM_NAMES[event.place.platform ?? 'other']}
-          </a>
-        )}
       </div>
     </section>
   ) : (

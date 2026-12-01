@@ -1,9 +1,10 @@
 ---
 /**
- * "What they'll cover": each topic as a tile with the icon an exec picked for it in the admin, two across on a
- * computer. Left out when the event has no topics.
+ * The event's points, what it has in store (what a talk covers, what a review goes over, what's planned at a
+ * social), each as a tile with the icon an exec picked for it in the admin, two across on a computer. The heading
+ * follows the kind of event. Left out when the event has none.
  */
-import { EVENT_PAGE } from '../../content/event-page';
+import { POINTS_HEADINGS } from '../../content/event-page';
 import type { EventPage } from '../../lib/event-page';
 import Icon from '../ui/Icon.astro';
 
@@ -15,7 +16,7 @@ const { event, class: className } = Astro.props;
 {
   event.topics.length > 0 && (
     <section aria-labelledby="topics" class:list={['grid grid-cols-1 gap-4', className]}>
-      <h2 id="topics" class="font-display text-3xl font-extrabold">{EVENT_PAGE.topics}</h2>
+      <h2 id="topics" class="font-display text-3xl font-extrabold">{POINTS_HEADINGS[event.category]}</h2>
       <ul class="grid gap-3 sm:grid-cols-2">
         {event.topics.map((topic) => (
           <li class="flex items-center gap-3.5 rounded-(--radius-ticket) border-2 border-line-quiet bg-raised px-4 py-3.5">

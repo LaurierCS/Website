@@ -4,7 +4,7 @@
  * the dress code and how many speakers there are, each with its icon and a small label. At the bottom, the live
  * stream when there is one, or the meeting link for an online event.
  */
-import { EVENT_PAGE, PLATFORM_NAMES } from '../../content/event-page';
+import { EVENT_PAGE, PLATFORM_JOIN_LABELS, PLATFORM_NAMES } from '../../content/event-page';
 import { longDate, posterTime, type IsoDate } from '../../lib/dates';
 import { countdown, type EventPage } from '../../lib/event-page';
 import { linkTarget } from '../../lib/links';
@@ -38,7 +38,7 @@ const watch =
   event.streamUrl !== null
     ? { href: event.streamUrl, title: EVENT_PAGE.watchLive, note: EVENT_PAGE.watchLiveNote }
     : event.place.kind === 'online' && event.place.meetingUrl
-      ? { href: event.place.meetingUrl, title: `Join on ${PLATFORM_NAMES[event.place.platform ?? 'other']}`, note: null }
+      ? { href: event.place.meetingUrl, title: PLATFORM_JOIN_LABELS[event.place.platform ?? 'other'], note: null }
       : null;
 ---
 

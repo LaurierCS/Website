@@ -13,6 +13,7 @@
 import { CATEGORY_NAMES, EVENT_PAGE, HIGHLIGHT_NAMES, PLATFORM_NAMES } from '../../content/event-page';
 import type { IsoDate } from '../../lib/dates';
 import type { EventPage } from '../../lib/event-page';
+import { linkTarget } from '../../lib/links';
 import Icon from '../ui/Icon.astro';
 import EventActions from './EventActions.astro';
 import EventAtAGlance from './EventAtAGlance.astro';
@@ -37,6 +38,8 @@ const pills = [
   ...event.highlights.map((highlight) => ({ label: HIGHLIGHT_NAMES[highlight], icon: HIGHLIGHT_ICONS[highlight] })),
 ];
 const chip = 'flex items-center gap-2 rounded-full border-2 border-line-quiet bg-raised py-1 pr-3.5 pl-1.5 font-display text-sm font-bold';
+const chipLink =
+  'transition-[translate,border-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 hover:border-(--event-on-dark) active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0';
 const label = 'font-display text-xs font-bold tracking-label text-muted uppercase';
 ---
 
@@ -98,22 +101,33 @@ const label = 'font-display text-xs font-bold tracking-label text-muted uppercas
             <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
               <p class={label}>{EVENT_PAGE.partners}</p>
               <ul class="flex flex-wrap gap-2">
-                {event.partners.map((partner) => (
-                  <li class={chip}>
-                    {partner.logoUrl ? (
-                      <img src={partner.logoUrl} alt="" class="size-7 rounded-full bg-white object-contain p-0.5" />
-                    ) : (
-                      <span
-                        class="grid size-7 place-items-center rounded-full font-display text-sm font-extrabold text-ink"
-                        style={{ backgroundColor: partner.colour }}
-                        aria-hidden="true"
+                {event.partners.map((partner) => {
+                  // A partner with its own page is a link to it; one without is just its name.
+                  const Chip = partner.link ? 'a' : 'span';
+                  return (
+                    <li>
+                      <Chip
+                        href={partner.link ?? undefined}
+                        {...(partner.link ? linkTarget(partner.link) : {})}
+                        class:list={[chip, partner.link && chipLink]}
                       >
-                        {partner.name.charAt(0)}
-                      </span>
-                    )}
-                    {partner.name}
-                  </li>
-                ))}
+                        {partner.logoUrl ? (
+                          <img src={partner.logoUrl} alt="" class="size-7 rounded-full bg-white object-contain p-0.5" />
+                        ) : (
+                          <span
+                            class="grid size-7 place-items-center rounded-full font-display text-sm font-extrabold text-ink"
+                            style={{ backgroundColor: partner.colour }}
+                            aria-hidden="true"
+                          >
+                            {partner.name.charAt(0)}
+                          </span>
+                        )}
+                        {partner.name}
+                        {partner.link && <Icon name={FACT_ICONS.external} class="size-3.5 text-muted" />}
+                      </Chip>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )

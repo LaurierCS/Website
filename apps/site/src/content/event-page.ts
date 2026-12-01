@@ -14,6 +14,19 @@ export const CATEGORY_NAMES: Readonly<Record<EventCategory, string>> = {
   meet_the_pros: 'Meet the Pros',
 };
 
+/**
+ * The heading over an event's list of points (what it has in store), by kind of event: what a talk covers, what a
+ * review goes over, what's planned at a social.
+ */
+export const POINTS_HEADINGS: Readonly<Record<EventCategory, string>> = {
+  review: "What we'll go over",
+  social: "What's planned",
+  career: "What they'll cover",
+  workshop: "What you'll learn",
+  hackathon: "What's happening",
+  meet_the_pros: "What they'll cover",
+};
+
 export const HIGHLIGHT_NAMES: Readonly<Record<EventHighlight, string>> = {
   food: 'Food',
   snacks: 'Snacks',
@@ -32,6 +45,19 @@ export const DOCUMENT_KIND_NAMES: Readonly<Record<DocumentKind, string>> = {
 };
 
 export const PLATFORM_NAMES: Readonly<Record<MeetingPlatform, string>> = { zoom: 'Zoom', meet: 'Google Meet', other: 'Online' };
+
+export const PLATFORM_JOIN_LABELS: Readonly<Record<MeetingPlatform, string>> = {
+  zoom: 'Join on Zoom',
+  meet: 'Join on Google Meet',
+  other: 'Join online',
+};
+
+/** The line under "Zoom, from any device", once the link is up. Any other link has nothing to add. */
+export const PLATFORM_HINTS: Readonly<Record<MeetingPlatform, string | null>> = {
+  zoom: "Zoom runs in your browser, so you don't need the app.",
+  meet: "Meet runs in your browser, so you don't need the app.",
+  other: null,
+};
 
 export const EVENT_PAGE = {
   back: "Back to what's on",
@@ -59,7 +85,6 @@ export const EVENT_PAGE = {
   gettingThere: 'Getting there',
   room: (room: string) => `Room ${room}`,
   openInMaps: 'Open in Google Maps',
-  topics: "What they'll cover",
   partners: 'In collaboration with',
   speakers: 'Speakers',
   speakersFrom: 'Speakers from',

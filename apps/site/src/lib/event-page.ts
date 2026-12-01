@@ -39,9 +39,16 @@ export type EventPlace =
 
 /**
  * A company or club. `logoUrl` is its round logo, for small chips; `wideLogoUrl` is its logo framed wide for a
- * speaker's card, or the round one when it has no wide one.
+ * speaker's card, or the round one when it has no wide one. `link` is its own page (Instagram, Linktree, a
+ * website), when it has one.
  */
-export type PageCompany = Readonly<{ name: string; colour: string; logoUrl: string | null; wideLogoUrl: string | null }>;
+export type PageCompany = Readonly<{
+  name: string;
+  colour: string;
+  logoUrl: string | null;
+  wideLogoUrl: string | null;
+  link: string | null;
+}>;
 
 export type PageSpeaker = Readonly<{
   name: string;
@@ -122,9 +129,9 @@ export const EVENT_PAGE_COLUMNS = `slug, title, description, date, start_time, e
   buildings(name),
   ${PHOTO_COLUMNS},
   event_topics(text, icon, sort_order),
-  event_partners(sort_order, companies(name, colour, logo_path, card_logo_path)),
+  event_partners(sort_order, companies(name, colour, logo_path, card_logo_path, link)),
   event_documents(title, kind, path, url, sort_order),
-  event_hosts(sort_order, guests(name, title, picture_path, link_url, companies(name, colour, logo_path, card_logo_path))),
+  event_hosts(sort_order, guests(name, title, picture_path, link_url, companies(name, colour, logo_path, card_logo_path, link))),
   event_related!event_related_event_id_fkey(sort_order,
     related:events!event_related_related_id_fkey(slug, title, date, ${PHOTO_COLUMNS}))`;
 
@@ -145,6 +152,7 @@ const CompanyRowSchema = z.object({
   colour: hex,
   logo_path: optionalText,
   card_logo_path: optionalText,
+  link: z.url().nullable().catch(null),
 });
 
 const EventPageRowSchema = PlaceRowSchema.extend({
@@ -304,6 +312,7 @@ function toCompany(company: z.infer<typeof CompanyRowSchema>, urls: EventPageUrl
     colour: company.colour,
     logoUrl: company.logo_path ? urls.logo(company.logo_path) : null,
     wideLogoUrl: wide ? urls.logo(wide) : null,
+    link: company.link,
   };
 }
 
