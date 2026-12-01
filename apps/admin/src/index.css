@@ -68,10 +68,17 @@
     background: var(--bg-deep);
     color: var(--text);
     -webkit-font-smoothing: antialiased;
+    /* The scrollbar's space stays even while a dialog hides the scrollbar, so the page doesn't widen and shift. */
+    scrollbar-gutter: stable;
   }
 
   body {
     min-height: 100dvh;
+  }
+
+  /* While a sheet or a confirm step is open, only it scrolls; the page behind keeps still and shows no scrollbar. */
+  html:has(dialog:modal) {
+    overflow: hidden;
   }
 
   /* The site's tilted icon pattern, faint, behind everything. */

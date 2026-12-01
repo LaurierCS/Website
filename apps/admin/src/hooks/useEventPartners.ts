@@ -2,7 +2,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { listPartners, savePartners } from '../lib/data/event-partners';
 
-const makePartnersKey = (eventId: string) => ['partners', eventId] as const;
+/** Every event's partners start with this key, so a change to a company can refresh them all at once. */
+export const PARTNERS_KEY = ['partners'] as const;
+const makePartnersKey = (eventId: string) => [...PARTNERS_KEY, eventId] as const;
 
 export function useEventPartners(eventId: string) {
   return useQuery({ queryKey: makePartnersKey(eventId), queryFn: () => listPartners(eventId) });

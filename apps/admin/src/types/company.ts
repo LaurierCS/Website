@@ -8,6 +8,9 @@ import { z } from 'zod';
 /** A colour as `#rrggbb`, the only form the database accepts. */
 export const COMPANY_COLOUR = z.string().regex(/^#[0-9a-f]{6}$/i, 'Pick a colour for the company.');
 
+/** A whole `https://` address, the only kind the database accepts for a company's link. */
+export const COMPANY_LINK = z.url({ protocol: /^https$/ });
+
 export const CompanySchema = z.object({
   id: z.uuid(),
   name: z.string().trim().min(1, 'Give the company a name.'),
@@ -18,6 +21,8 @@ export const CompanySchema = z.object({
   /** The logo framed for the back of a speaker's card; without one, the card uses the face logo. */
   cardLogoPath: z.string().nullable(),
   cardLogoUrl: z.url().nullable(),
+  /** Their own page (Instagram, Linktree, a website), opened from their chip when they partner on an event. */
+  link: COMPANY_LINK.nullable(),
 });
 export type Company = Readonly<z.infer<typeof CompanySchema>>;
 
@@ -26,7 +31,7 @@ export const CompanyBadgeSchema = CompanySchema.pick({ id: true, name: true, col
 export type CompanyBadge = Readonly<z.infer<typeof CompanyBadgeSchema>>;
 
 /** What an exec fills in for a company; the logos are files, saved beside these. */
-export type CompanyFields = Readonly<Pick<Company, 'name' | 'colour'>>;
+export type CompanyFields = Readonly<Pick<Company, 'name' | 'colour' | 'link'>>;
 
 /** The places a company's logo shows on the site, each with its own framing. */
 export const LOGO_PLACES = ['face', 'card'] as const;

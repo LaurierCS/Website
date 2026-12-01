@@ -37,9 +37,12 @@ export function Sheet({ kicker, title, children, closeLabel, onClose }: SheetPro
         event.preventDefault();
         onClose();
       }}
-      className="mx-auto mt-auto mb-0 w-full max-w-none border-0 bg-transparent p-0 text-white backdrop:bg-deep/70 sm:mb-auto sm:max-w-xl"
+      // The dialog is the sheet's one scroll area; the panel inside grows with its content. A browser dialog
+      // already scrolls itself, so a panel scrolling inside it too made two scrollbars. While a dialog the sheet
+      // opened (framing a logo) sits on top, only that one scrolls.
+      className="mx-auto mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-transparent p-0 text-white backdrop:bg-deep/70 has-[dialog:modal]:overflow-hidden sm:mb-auto sm:max-w-xl"
     >
-      <div className="grid max-h-[85dvh] gap-4 overflow-y-auto rounded-t-card border border-line bg-slate px-5 pt-3 pb-7 shadow-(--shadow-float) sm:rounded-card sm:px-8 sm:pt-7">
+      <div className="grid gap-4 rounded-t-card border border-line bg-slate px-5 pt-3 pb-7 shadow-(--shadow-float) sm:rounded-card sm:px-8 sm:pt-7">
         {/* The grab handle tells phone users this is a sheet over the page. */}
         <span aria-hidden="true" className="mx-auto h-1 w-10 rounded-full bg-line sm:hidden" />
         <div className="flex items-start gap-3">

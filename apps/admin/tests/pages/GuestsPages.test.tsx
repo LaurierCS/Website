@@ -27,7 +27,7 @@ vi.mock('../../src/lib/data/event-hosts');
 const MTP = sampleEvent({ id: '0b6f4c1e-3a2d-4e5f-8a9b-1c2d3e4f5a6b', title: 'Meet the Professionals', date: '2026-11-19' });
 const HACK_NIGHT = sampleEvent({ id: '7e8f9a0b-1c2d-4e3f-9a4b-5c6d7e8f9a0b', title: 'Hack Night', date: '2026-10-30' });
 
-const NO_LOGO = { logoPath: null, logoUrl: null, cardLogoPath: null, cardLogoUrl: null };
+const NO_LOGO = { logoPath: null, logoUrl: null, cardLogoPath: null, cardLogoUrl: null, link: null };
 const ACCENTURE: Company = { id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d', name: 'Accenture', colour: '#a100ff', ...NO_LOGO };
 const GOOGLE: Company = { id: '8b7c6d5e-4f3a-4b2c-9d1e-0f9a8b7c6d5e', name: 'Google', colour: '#4285f4', ...NO_LOGO };
 
