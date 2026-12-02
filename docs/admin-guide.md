@@ -214,17 +214,23 @@ or **Edit** opens the company's name, brand colour, link and logo.
 
 ## Spreadsheets: export and import
 
-Handy for adding a whole term of events or a new exec team at once.
+Handy for adding a whole term of events, a new exec team or a batch of speakers at once. It works the same on
+**Events**, **Team**, **Guests** and **Companies**.
 
-1. On **Events** or **Team**, press **Export CSV**. You get a spreadsheet of everything there, hidden team
-   members included. Pictures aren't in it.
+1. On the list, press **Export CSV**. You get a spreadsheet of everything there, hidden team members included.
+   Pictures, posters and logos aren't in it.
 2. Open it in Google Sheets or Excel and edit it:
    - **Change a row** to change that event or member. Leave its **id** as it is.
    - **Add a row with the id left empty** to add a new one.
    - Deleting a row does nothing: the event or member stays. Delete them in the admin instead.
-   - Write dates as year-month-day, like `2026-11-20`, times like `7:30PM`, and `is_public` as `true` or `false`.
-     Excel may change dates to `11/20/2026` when it saves. Use Google Sheets, or in Excel set the date column
-     to **Text** before you type in it.
+   - Write dates as year-month-day, like `2026-11-20`, times like `7:30PM` or `19:30`, and `is_public` as `true`
+     or `false`. Excel may change dates to `11/20/2026` when it saves. Use Google Sheets, or in Excel set the date
+     column to **Text** before you type in it.
+   - For events, write the **category** as its code or its name (`meet_the_pros` or `Meet the Pros`), the
+     **format** as `in_person` or `online`, the **building_code** as a building the admin knows (like `BA`), and
+     **highlights** with commas between them (`food, drinks`). Leave **slug** empty on a new event and one is made
+     from its title and year.
+   - For guests, write the **company** as its name on Companies. Add a new company there first.
 3. Save it as a CSV file. Back in the admin, press **Import CSV**, then **Choose a CSV file**.
 4. Check what it will do. The print order lists every new and updated row, with what changes under each one,
    and the tickets or badges they'll be come out beside it. Click or tap one to see all its fields: what stays
