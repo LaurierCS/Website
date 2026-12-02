@@ -33,7 +33,8 @@ on conflict (id) do update set
   is_public = excluded.is_public;
 
 -- Events: the free-text `time` ("7:30PM", "7:30 PM - 9:00 PM", "TBD") becomes start_time and end_time. A time
--- that can't be read is left null; 05_verify.sql lists those so someone can fill them in.
+-- that can't be read is left null; 05_verify.sql lists those so someone can fill them in. The old free-text
+-- `location` isn't copied: v2 keeps a building and room instead, picked in the admin.
 with parsed as (
   select
     e.*,
@@ -41,7 +42,7 @@ with parsed as (
       '^\s*(\d{1,2}):(\d{2})\s*(AM|PM)(?:\s*-\s*(\d{1,2}):(\d{2})\s*(AM|PM))?\s*$') as m
   from public.events as e
 )
-insert into v2.events (id, title, description, date, start_time, end_time, location, category, poster_path, created_at)
+insert into v2.events (id, title, description, date, start_time, end_time, category, poster_path, created_at)
 select
   p.id,
   p.title,
@@ -49,7 +50,6 @@ select
   p.date,
   case when p.m is not null then to_timestamp(p.m[1] || ':' || p.m[2] || ' ' || p.m[3], 'HH12:MI AM')::time end,
   case when p.m[4] is not null then to_timestamp(p.m[4] || ':' || p.m[5] || ' ' || p.m[6], 'HH12:MI AM')::time end,
-  nullif(nullif(trim(p.location), ''), 'TBD'),
   -- Category from the old `kind`, with the calls made on 2026-11-25 for events it doesn't cover. Anything new
   -- that still doesn't match falls back to social; fix it in the admin.
   case
@@ -71,7 +71,6 @@ on conflict (id) do update set
   date = excluded.date,
   start_time = excluded.start_time,
   end_time = excluded.end_time,
-  location = excluded.location,
   poster_path = coalesce(v2.events.poster_path, excluded.poster_path);
 
 commit;

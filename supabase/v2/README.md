@@ -52,7 +52,6 @@ erDiagram
     date date
     time start_time "null = TBD"
     time end_time "nullable"
-    text location "nullable"
     text category "review | social | career | workshop | hackathon | meet_the_pros"
     text stream_url "nullable"
     timestamptz created_at
@@ -215,7 +214,8 @@ check the current admin uses) can insert, update or delete. Nobody can truncate 
 
 | Today (`public`) | v2 |
 | --- | --- |
-| `events.id`, `title`, `description`, `date`, `location`, `created_at` | Same, same ids; a location of `"TBD"` becomes null |
+| `events.id`, `title`, `description`, `date`, `created_at` | Same, same ids |
+| `events.location` | Not copied; each event gets a building and room (or goes online) in the admin |
 | `events.kind` | `category`, plus a few events placed by hand (see `03_populate.sql`). Re-runs keep whatever the admin set |
 | `events.time` (text) | `start_time` and `end_time`. `"7:30PM"`, `"7:30 PM"` and `"7:30 PM - 9:00 PM"` are read; anything else (like `"TBD"`) becomes null and is listed by `05_verify.sql` |
 | `events.picture_url` (full URL in `events-images`) | `events.poster_path`; the file is copied to `event-media/<event_id>/photos/` |
@@ -248,14 +248,16 @@ done in the dashboard (`16_drop_event_photos.sql` is step 17).
 | 16 | `15_photos_on_event_page.sql` | `photos.on_event_page`: the photos an exec picks for their event's page (off until picked), with an index for reading them in order | No |
 | 17 | `16_drop_event_photos.sql` | Checked every old cover against `events.poster_path`, confirmed no non-cover rows remained, then dropped the obsolete table on 2026-11-30 | No |
 | 18 | `17_company_links.sql` | `companies.link`: a company's own page (Instagram, Linktree, website), opened from its chip in "In collaboration with"; empty means the chip isn't a link. Already applied on the live project; safe to run again | No |
+| 19 | `18_csv_imports.sql` | `import_events`, `import_team`, `import_guests` and `import_companies`: the admin's CSV imports, each saved all or nothing as the person importing (so the access rules still decide). Files are never touched | No |
+| 20 | `19_drop_event_location.sql` | Drops the old free-text `events.location` once the admin and site that don't read it are deployed. Stops if an in-person event has only that text and no building | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
 launch** to bring v2 up to date. Re-running updates existing rows from `public` but never overwrites
 v2-only fields (category, streaming, hosts, documents, related events, extra photos, and from step 14 the link
 name, building, room, format, highlights, colours, topics and partners). A newly copied event gets its link name
-from the title and year; its building and room stay empty until an exec picks them, and the site shows its old
-`location` text until then. Events deleted from
+from the title and year; its building and room stay empty until an exec picks them, and the site shows "Location
+TBA" until then. Events deleted from
 `public` aren't deleted from v2 automatically; `05_verify.sql` lists them.
 
 Once it's been reviewed and applied, the SQL files can be turned into dated files in `migrations/` so the
@@ -268,4 +270,3 @@ rollback leaving `public` as it was.
 ## Later
 
 - Moving the admin to v2, then retiring `public.events`, `public.team` and `events-images`.
-- Dropping `events.location` remains a separate follow-up after the live unmapped-location check is empty.
