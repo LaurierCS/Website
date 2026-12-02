@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type Event, type EventFields, EventSchema } from '../../types/event';
-import type { ImportRows } from '../csv/csv-import';
+import { IMPORT_FAILED, type ImportRows } from '../csv/csv-import';
 import { ConflictError, UnavailableError } from '../server/errors';
 import type { PictureChange } from '../ui/images';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
@@ -18,7 +18,7 @@ type EventUpdate = Database['v2']['Tables']['events']['Update'];
 
 // One literal, not joined pieces: supabase-js reads the row's type from this exact text.
 const COLUMNS =
-  'id, title, description, date, start_time, end_time, category, slug, format, building_code, room, location, meeting_url, stream_url, highlights, dress_code, primary_colour, secondary_colour, poster_path';
+  'id, title, description, date, start_time, end_time, category, slug, format, building_code, room, meeting_url, stream_url, highlights, dress_code, primary_colour, secondary_colour, poster_path';
 
 // Postgres' code for a broken unique rule. On events the only unique column we write is the slug.
 const UNIQUE_VIOLATION = '23505';
@@ -102,21 +102,20 @@ export async function deleteEvent(event: Event): Promise<void> {
 }
 
 /**
- * Saves a checked CSV import: new events first, then every field of the changed ones (by `id`).
- * @throws UnavailableError when nothing could be saved (Supabase down, the import refused, or a changed event gone).
+ * Saves a checked CSV import in one go, all or nothing: the new events, then every field of the changed ones (by
+ * `id`). Posters are never touched.
+ * @throws UnavailableError when nothing could be saved (Supabase down, the import refused, a changed event gone, or
+ * a slug another event already uses).
  */
 export async function importEvents({ added, changed }: ImportRows<EventFields>): Promise<void> {
-  const db = v2();
-  if (added.length > 0) {
-    const { error } = await db.from('events').insert(added.map((fields) => toInsert(fields)));
-    if (error) throw new UnavailableError("The import couldn't be saved, so nothing was changed.", { cause: error });
+  const { error } = await v2().rpc('import_events', {
+    new_rows: added.map(toInsert),
+    changed_rows: changed.map(({ id, fields }) => ({ id, ...toInsert(fields) })),
+  });
+  if (error?.code === UNIQUE_VIOLATION) {
+    throw new UnavailableError('Two events would have the same slug, so nothing was changed. Give each its own.', { cause: error });
   }
-  if (changed.length === 0) return;
-  for (const { id, fields } of changed) {
-    const { data, error } = await db.from('events').update(toUpdate(fields)).eq('id', id).select('id');
-    if (error) throw new UnavailableError("The import couldn't be saved, so nothing was changed.", { cause: error });
-    if (data.length === 0) throw new UnavailableError("The import couldn't be saved, so nothing was changed.");
-  }
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
 
 /**
@@ -160,7 +159,6 @@ function toInsert(fields: EventFields): EventInsert {
     format: fields.format,
     building_code: fields.buildingCode,
     room: fields.room,
-    location: fields.location,
     meeting_url: fields.meetingUrl,
     stream_url: fields.streamUrl,
     highlights: [...fields.highlights],
@@ -183,7 +181,6 @@ function toUpdate(fields: Partial<EventFields>): EventUpdate {
     format: fields.format,
     building_code: fields.buildingCode,
     room: fields.room,
-    location: fields.location,
     meeting_url: fields.meetingUrl,
     stream_url: fields.streamUrl,
     highlights: fields.highlights && [...fields.highlights],
@@ -206,7 +203,6 @@ type EventReadRow = Pick<
   | 'format'
   | 'building_code'
   | 'room'
-  | 'location'
   | 'meeting_url'
   | 'stream_url'
   | 'highlights'
@@ -230,7 +226,6 @@ function toEvent(row: EventReadRow): Event | null {
     format: row.format,
     buildingCode: row.building_code,
     room: row.room,
-    location: row.location,
     meetingUrl: row.meeting_url,
     streamUrl: row.stream_url === '' ? null : row.stream_url,
     highlights: row.highlights,

@@ -11,7 +11,6 @@ export function sampleEvent(overrides: Partial<Event> & Pick<Event, 'id' | 'titl
     format: 'in_person',
     buildingCode: null,
     room: null,
-    location: null,
     meetingUrl: null,
     streamUrl: null,
     highlights: [],

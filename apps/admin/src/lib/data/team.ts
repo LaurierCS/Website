@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type MemberFields, type TeamMember, TeamMemberSchema } from '../../types/team';
-import type { ImportRows } from '../csv/csv-import';
+import { IMPORT_FAILED, type ImportRows } from '../csv/csv-import';
 import { UnavailableError } from '../server/errors';
 import type { PictureChange } from '../ui/images';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
@@ -100,23 +100,16 @@ export async function deleteMember(member: TeamMember): Promise<void> {
 }
 
 /**
- * Saves a checked CSV import in one go: the new members first, then every field of the changed ones (by `id`).
+ * Saves a checked CSV import in one go, all or nothing: the new members, then every field of the changed ones (by
+ * `id`). Photos are never touched.
  * @throws UnavailableError when nothing could be saved (Supabase down, the import refused, or a changed member gone).
  */
 export async function importTeam({ added, changed }: ImportRows<MemberFields>): Promise<void> {
-  const db = v2();
-  if (added.length > 0) {
-    const { error } = await db.from('team').insert(
-      added.map((fields) => ({ name: fields.name, department: fields.department, ...toColumns(fields) })),
-    );
-    if (error) throw new UnavailableError("The import couldn't be saved, so nothing was changed.", { cause: error });
-  }
-  if (changed.length === 0) return;
-  for (const { id, fields } of changed) {
-    const { data, error } = await db.from('team').update({ ...toColumns(fields), name: fields.name }).eq('id', id).select('id');
-    if (error) throw new UnavailableError("The import couldn't be saved, so nothing was changed.", { cause: error });
-    if (data.length === 0) throw new UnavailableError("The import couldn't be saved, so nothing was changed.");
-  }
+  const { error } = await v2().rpc('import_team', {
+    new_rows: added.map(toColumns),
+    changed_rows: changed.map(({ id, fields }) => ({ id, ...toColumns(fields) })),
+  });
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
 
 function toColumns(fields: Partial<MemberFields>): TeamUpdate {

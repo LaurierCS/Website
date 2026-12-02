@@ -4,7 +4,7 @@ import type { PictureChange } from '../../../src/lib/ui/images';
 import { BUCKETS, removeImage, uploadImage } from '../../../src/lib/server/storage';
 import type { Event, EventFields } from '../../../src/types/event';
 import { sampleEvent } from '../../fixtures/events';
-import { installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
+import { installV2Rpc, installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
 
 vi.mock('../../../src/lib/server/supabase');
 vi.mock('../../../src/lib/server/storage', async (importOriginal) => ({
@@ -25,7 +25,6 @@ const GOOD_ROW = {
   format: 'in_person',
   building_code: 'BA',
   room: '110',
-  location: 'BA110',
   meeting_url: null,
   stream_url: null,
   highlights: ['food'],
@@ -44,7 +43,6 @@ const EVENT: Event = sampleEvent({
   startTime: '17:30:00',
   buildingCode: 'BA',
   room: '110',
-  location: 'BA110',
   highlights: ['food'],
 });
 
@@ -65,7 +63,6 @@ const FIELDS: EventFields = {
   format: 'in_person',
   buildingCode: 'BA',
   room: '110',
-  location: null,
   meetingUrl: null,
   description: null,
   streamUrl: null,
@@ -235,7 +232,6 @@ describe('createEvent', () => {
       format: 'in_person',
       building_code: 'BA',
       room: '110',
-      location: null,
       meeting_url: null,
       stream_url: null,
       highlights: ['food', 'drinks'],
@@ -296,9 +292,9 @@ describe('updateEvent', () => {
     const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
     installV2Supabase({ events: { update } });
 
-    await updateEvent(withPicture, { location: 'BA201' }, KEEP);
+    await updateEvent(withPicture, { room: '201' }, KEEP);
 
-    expect(update).toHaveBeenCalledWith({ location: 'BA201' });
+    expect(update).toHaveBeenCalledWith({ room: '201' });
     expect(uploadImage).not.toHaveBeenCalled();
   });
 
@@ -369,24 +365,49 @@ describe('deleteEvent', () => {
 });
 
 describe('importEvents', () => {
-  it('inserts new rows and updates changed ones in v2', async () => {
-    const insert = vi.fn().mockResolvedValue({ error: null });
-    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
-    installV2Supabase({ events: { insert, update } });
+  const ROW = {
+    title: 'Hack Night',
+    date: '2026-12-01',
+    description: null,
+    category: 'social',
+    slug: undefined,
+    start_time: '19:30:00',
+    end_time: null,
+    format: 'in_person',
+    building_code: 'BA',
+    room: '110',
+    meeting_url: null,
+    stream_url: null,
+    highlights: ['food', 'drinks'],
+    dress_code: null,
+    primary_colour: '#ff9770',
+    secondary_colour: '#b794ff',
+  };
 
-    await importEvents({ added: [FIELDS], changed: [{ id: EVENT.id, fields: { ...FIELDS, title: 'Hack Night 2' } }] });
+  it('saves the new and changed events in one call, all or nothing', async () => {
+    const rpc = installV2Rpc({ error: null });
 
-    expect(insert).toHaveBeenCalled();
-    expect(update).toHaveBeenCalled();
+    await importEvents({ added: [FIELDS], changed: [{ id: EVENT.id, fields: { ...FIELDS, slug: 'hack-night-2026' } }] });
+
+    expect(rpc).toHaveBeenCalledWith('import_events', {
+      new_rows: [ROW],
+      changed_rows: [{ id: EVENT.id, ...ROW, slug: 'hack-night-2026' }],
+    });
   });
 
-  it('says nothing was changed when a changed row is gone', async () => {
-    installV2Supabase({
-      events: { update: vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(NOTHING_SAVED) })) })) },
-    });
+  it('says nothing was changed when the import is refused', async () => {
+    installV2Rpc({ error: { message: 'Only 0 of 1 changed events could be saved.' } });
 
     await expect(importEvents({ added: [], changed: [{ id: EVENT.id, fields: FIELDS }] })).rejects.toThrow(
       new UnavailableError("The import couldn't be saved, so nothing was changed."),
+    );
+  });
+
+  it('says two events would share a slug when the database refuses one', async () => {
+    installV2Rpc(SLUG_TAKEN);
+
+    await expect(importEvents({ added: [FIELDS], changed: [] })).rejects.toThrow(
+      new UnavailableError('Two events would have the same slug, so nothing was changed. Give each its own.'),
     );
   });
 });

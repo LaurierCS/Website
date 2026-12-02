@@ -5,6 +5,7 @@ import {
   deleteGuest,
   getGuest,
   getGuestUses,
+  importGuests,
   listGuestBook,
   listGuests,
   updateGuest,
@@ -12,7 +13,7 @@ import {
 import type { PictureChange } from '../../../src/lib/ui/images';
 import { BUCKETS, removeImage, uploadImage } from '../../../src/lib/server/storage';
 import type { Guest } from '../../../src/types/guest';
-import { installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
+import { installV2Rpc, installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
 
 vi.mock('../../../src/lib/server/supabase');
 vi.mock('../../../src/lib/data/event-hosts');
@@ -311,5 +312,27 @@ describe('deleteGuest', () => {
     installV2Supabase({ guests: { delete: vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(FAILED) })) })) } });
 
     await expect(deleteGuest(GUEST)).rejects.toThrow("Jordan Smith couldn't be deleted.");
+  });
+});
+
+describe('importGuests', () => {
+  it('saves the new and changed guests in one call, all or nothing, and never their headshots', async () => {
+    const rpc = installV2Rpc({ error: null });
+
+    await importGuests({ added: [FIELDS], changed: [{ id: GUEST.id, fields: { ...FIELDS, companyId: SHOPIFY.id } }] });
+
+    const row = { name: 'Jordan Smith', title: 'Guest Speaker', company_id: null, link_url: 'https://example.com/jordan' };
+    expect(rpc).toHaveBeenCalledWith('import_guests', {
+      new_rows: [row],
+      changed_rows: [{ id: GUEST.id, ...row, company_id: SHOPIFY.id }],
+    });
+  });
+
+  it('says nothing was changed when the database refuses the import', async () => {
+    installV2Rpc({ error: { message: 'Only 0 of 1 changed guests could be saved.' } });
+
+    await expect(importGuests({ added: [], changed: [{ id: GUEST.id, fields: FIELDS }] })).rejects.toThrow(
+      new UnavailableError("The import couldn't be saved, so nothing was changed."),
+    );
   });
 });

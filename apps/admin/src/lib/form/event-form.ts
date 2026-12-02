@@ -26,7 +26,6 @@ import {
   formatLength,
   minutesBetween,
   pickerTimeToDbTime,
-  toPickerTime,
 } from '../time/dates';
 
 /** How long an event can be picked to run, in minutes, for the Length dropdown. */
@@ -49,8 +48,6 @@ export const EventFormSchema = z
     buildingCode: z.string().catch(''),
     room: z.string().catch(''),
     meetingUrl: z.string().catch(''),
-    /** The old free-text place, kept for events that don't have a building yet and for CSV files. */
-    location: z.string(),
     description: z.string(),
     /** The live stream or recording, or empty for none. */
     streamUrl: z.string(),
@@ -88,7 +85,7 @@ function isChanged(change: ChangedFields[keyof EventFormValues]): boolean {
 }
 
 /** The form fields that together say where the event is. */
-const PLACE_FIELDS = ['format', 'buildingCode', 'room', 'meetingUrl', 'location'] as const;
+const PLACE_FIELDS = ['format', 'buildingCode', 'room', 'meetingUrl'] as const;
 
 /** An empty form for a new event. */
 export const EMPTY_EVENT_FORM: EventFormValues = {
@@ -102,7 +99,6 @@ export const EMPTY_EVENT_FORM: EventFormValues = {
   buildingCode: '',
   room: '',
   meetingUrl: '',
-  location: '',
   description: '',
   streamUrl: '',
   highlights: [],
@@ -125,7 +121,6 @@ export function formValuesFor(event: Event): EventFormValues {
     buildingCode: event.buildingCode ?? '',
     room: event.room ?? '',
     meetingUrl: event.meetingUrl ?? '',
-    location: event.location ?? '',
     description: event.description ?? '',
     streamUrl: event.streamUrl ?? '',
     highlights: [...event.highlights],
@@ -165,8 +160,7 @@ export function unreadableTime(event: Event): string | null {
 
 /**
  * The form's values as they are saved: empty text as no value, and an empty link name left out. An online event
- * has no building or room, an in-person one no meeting link, and once a building is picked (or the event goes
- * online) the old free-text location is cleared so it can't go stale.
+ * has no building or room, and an in-person one no meeting link.
  */
 export function toEventFields(values: EventFormValues): EventFields {
   const online = values.format === 'online';
@@ -182,7 +176,6 @@ export function toEventFields(values: EventFormValues): EventFields {
     format: values.format,
     buildingCode,
     room: buildingCode === null ? null : values.room.trim() || null,
-    location: online || buildingCode !== null ? null : values.location.trim() || null,
     meetingUrl: online ? values.meetingUrl.trim() || null : null,
     description: values.description.trim() || null,
     streamUrl: values.streamUrl.trim() || null,
@@ -205,7 +198,6 @@ export function eventFieldsOf(event: Event): EventFields {
     format: event.format,
     buildingCode: event.buildingCode,
     room: event.room,
-    location: event.location,
     meetingUrl: event.meetingUrl,
     description: event.description,
     streamUrl: event.streamUrl,
@@ -231,6 +223,7 @@ export function ticketPreview(
   return {
     face: {
       title: fields.title || 'Untitled event',
+      category: fields.category,
       date,
       time: formatEventWhen(fields.startTime, fields.endTime) ?? savedTime,
       location: placeLabel(fields),
@@ -242,7 +235,7 @@ export function ticketPreview(
 
 /**
  * Only the fields the exec changed, so saving an edit leaves everything else exactly as it was. The place is
- * saved as a whole when any part of it changed, so the building, room, link and old location always agree.
+ * saved as a whole when any part of it changed, so the building, room and link always agree.
  */
 export function changedEventFields(values: EventFormValues, changed: ChangedFields): Partial<EventFields> {
   const fields = toEventFields(values);
@@ -259,7 +252,6 @@ export function changedEventFields(values: EventFormValues, changed: ChangedFiel
       buildingCode: fields.buildingCode,
       room: fields.room,
       meetingUrl: fields.meetingUrl,
-      location: fields.location,
     }),
     ...(was('description') && { description: fields.description }),
     ...(was('streamUrl') && { streamUrl: fields.streamUrl }),
@@ -277,17 +269,14 @@ export function eventTimeLabel(event: Pick<Event, 'startTime' | 'endTime'>): str
 
 /** What a ticket draws from a saved or previewed event. */
 export function toTicketFace(
-  event: Pick<Event, 'title' | 'date' | 'startTime' | 'endTime' | 'format' | 'buildingCode' | 'room' | 'location' | 'pictureUrl'>,
+  event: Pick<Event, 'title' | 'category' | 'date' | 'startTime' | 'endTime' | 'format' | 'buildingCode' | 'room' | 'pictureUrl'>,
 ): TicketFace {
   return {
     title: event.title,
+    category: event.category,
     date: event.date,
     time: formatEventWhen(event.startTime, event.endTime),
     location: placeLabel(event),
     pictureUrl: event.pictureUrl,
   };
 }
-
-// Re-export for CSV parsing of free-text times in a spreadsheet.
-export { toPickerTime };
-export { EVENT_CATEGORIES };

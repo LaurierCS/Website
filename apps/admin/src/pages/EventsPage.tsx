@@ -16,7 +16,8 @@ import { SavedNotice } from '../components/ui/SavedNotice';
 import { ScrapbookWord } from '../components/ui/ScrapbookWord';
 import { StateBlock } from '../components/ui/StateBlock';
 import { useEvents } from '../hooks/useEvents';
-import { csvFile, EVENTS_CSV } from '../lib/csv/csv-formats';
+import { csvFile } from '../lib/csv/csv-formats';
+import { EVENTS_EXPORT } from '../lib/csv/events-csv';
 import { clubToday } from '../lib/time/dates';
 import { messageFor } from '../lib/server/errors';
 import { savedNameFrom } from '../lib/ui/saved-notice';
@@ -101,7 +102,7 @@ function EventResults() {
 /** Saves every loaded event as a CSV file. */
 function ExportEventsButton() {
   const events = useEvents();
-  return <ExportCsvButton getFile={events.status === 'success' ? () => csvFile(EVENTS_CSV, events.data, clubToday()) : null} />;
+  return <ExportCsvButton getFile={events.status === 'success' ? () => csvFile(EVENTS_EXPORT, events.data, clubToday()) : null} />;
 }
 
 function NewEventLink() {

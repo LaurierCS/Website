@@ -1,5 +1,5 @@
 /**
- * An LCS event as the admin works with it, matching the v2 `events` table and its cover photo.
+ * An LCS event as the admin works with it, matching the v2 `events` table and its poster.
  */
 import { z } from 'zod';
 
@@ -44,8 +44,6 @@ export const EventSchema = z.object({
   /** A code from `buildings`, for an in-person event. */
   buildingCode: z.string().nullable(),
   room: z.string().nullable(),
-  /** The old free-text place, kept until every event has a building and room. */
-  location: z.string().nullable(),
   /** The Zoom, Google Meet or Discord link of an online event. */
   meetingUrl: z.url().nullable(),
   /** The live stream or recording. An event is streamed when it has one. */
@@ -76,7 +74,6 @@ export type EventFields = Readonly<
     | 'format'
     | 'buildingCode'
     | 'room'
-    | 'location'
     | 'meetingUrl'
     | 'description'
     | 'streamUrl'
@@ -94,18 +91,23 @@ export function isStreamed(event: Pick<Event, 'streamUrl'>): boolean {
 
 /**
  * Where an event is, in a few characters for a ticket: "N2085", "LH · 3rd floor staircase", "AC" or "Online".
- * Before a building is picked it is the old free-text location; null when nothing is known yet.
+ * Null while no building is picked yet.
  */
-export function placeLabel(event: Pick<Event, 'format' | 'buildingCode' | 'room' | 'location'>): string | null {
+export function placeLabel(event: Pick<Event, 'format' | 'buildingCode' | 'room'>): string | null {
   if (event.format === 'online') return 'Online';
-  if (event.buildingCode === null) return event.location;
+  if (event.buildingCode === null) return null;
   if (event.room === null) return event.buildingCode;
   // A room number joins its building the way students write it ("BA201", "P110A/B"); words get a dot.
   return /^\d\S*$/.test(event.room) ? `${event.buildingCode}${event.room}` : `${event.buildingCode} · ${event.room}`;
 }
 
-/** What an event's ticket shows. A ticket for an event still being filled in may not have a day yet. */
-export type TicketFace = Readonly<Pick<Event, 'title' | 'location' | 'pictureUrl'> & { date: string | null; time: string | null }>;
+/**
+ * What an event's ticket shows: `location` is its place as `placeLabel` says it. A ticket for an event still being
+ * filled in may not have a day yet.
+ */
+export type TicketFace = Readonly<
+  Pick<Event, 'title' | 'category' | 'pictureUrl'> & { date: string | null; time: string | null; location: string | null }
+>;
 
 /**
  * Whether an event, saved or about to be, is today or later. `today` is `YYYY-MM-DD` in the club's zone

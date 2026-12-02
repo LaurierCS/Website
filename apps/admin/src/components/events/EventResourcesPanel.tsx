@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
 import { Tag } from '../ui/Tag';
-import { DOCUMENT_KIND_NAMES } from './event-labels';
+import { DOCUMENT_KIND_NAMES } from '../../lib/ui/event-labels';
 import { ExtraPanel } from './ExtraPanel';
 
 export function EventResourcesPanel({ eventId }: { eventId: string }) {

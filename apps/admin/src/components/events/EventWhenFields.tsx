@@ -6,7 +6,7 @@ import { type EventFormValues, lengthOptions } from '../../lib/form/event-form';
 import { EVENT_CATEGORIES } from '../../types/event';
 import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
-import { CATEGORY_NAMES } from './event-labels';
+import { CATEGORY_NAMES } from '../../lib/ui/event-labels';
 
 type EventWhenFieldsProps = {
   register: UseFormRegister<EventFormValues>;

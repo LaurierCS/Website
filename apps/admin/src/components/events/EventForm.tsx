@@ -80,7 +80,6 @@ export function EventForm({ kind, defaultValues, unreadableTime, pictureUrl, sav
               register={register}
               errors={errors}
               format={values.format}
-              oldLocation={defaultValues.buildingCode === '' ? defaultValues.location : ''}
               onFormatChange={(next) => setValue('format', next, { shouldDirty: true })}
             />
 

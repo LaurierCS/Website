@@ -8,7 +8,7 @@ import type { EventFormValues } from '../../lib/form/event-form';
 import { EVENT_HIGHLIGHTS } from '../../types/event';
 import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
-import { HIGHLIGHT_NAMES } from './event-labels';
+import { HIGHLIGHT_NAMES } from '../../lib/ui/event-labels';
 
 type EventExpectFieldsProps = {
   register: UseFormRegister<EventFormValues>;

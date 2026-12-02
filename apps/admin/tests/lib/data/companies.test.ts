@@ -1,9 +1,9 @@
-import { createCompany, deleteCompany, listCompanies, updateCompany } from '../../../src/lib/data/companies';
+import { createCompany, deleteCompany, importCompanies, listCompanies, updateCompany } from '../../../src/lib/data/companies';
 import { UnavailableError } from '../../../src/lib/server/errors';
 import { BUCKETS, removeImage, uploadImage } from '../../../src/lib/server/storage';
 import type { CheckedImage } from '../../../src/lib/ui/images';
 import type { Company } from '../../../src/types/company';
-import { installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
+import { installV2Rpc, installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
 
 vi.mock('../../../src/lib/server/supabase');
 vi.mock('../../../src/lib/server/storage', async (importOriginal) => ({
@@ -209,5 +209,34 @@ describe('deleteCompany', () => {
 
     await expect(deleteCompany(SHOPIFY)).rejects.toThrow("Shopify couldn't be deleted.");
     expect(removeImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('importCompanies', () => {
+  it('saves the new and changed companies in one call, all or nothing, and never their logos', async () => {
+    const rpc = installV2Rpc({ error: null });
+
+    await importCompanies({ added: [FIELDS], changed: [{ id: SHOPIFY.id, fields: { ...FIELDS, link: 'https://shopify.com' } }] });
+
+    expect(rpc).toHaveBeenCalledWith('import_companies', {
+      new_rows: [{ name: 'Shopify', colour: '#95bf47', link: null }],
+      changed_rows: [{ id: SHOPIFY.id, name: 'Shopify', colour: '#95bf47', link: 'https://shopify.com' }],
+    });
+  });
+
+  it('says two companies would share a name when the database refuses one', async () => {
+    installV2Rpc({ error: { code: '23505', message: 'duplicate key value violates unique constraint "companies_name_key"' } });
+
+    await expect(importCompanies({ added: [FIELDS], changed: [] })).rejects.toThrow(
+      new UnavailableError('Two companies would have the same name, so nothing was changed. Give each its own.'),
+    );
+  });
+
+  it('says nothing was changed when the database refuses the import', async () => {
+    installV2Rpc({ error: { message: 'Only 0 of 1 changed companies could be saved.' } });
+
+    await expect(importCompanies({ added: [], changed: [{ id: SHOPIFY.id, fields: FIELDS }] })).rejects.toThrow(
+      new UnavailableError("The import couldn't be saved, so nothing was changed."),
+    );
   });
 });

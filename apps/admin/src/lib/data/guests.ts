@@ -1,10 +1,11 @@
 /**
- * Reading, adding, changing, and deleting guests in Supabase v2, with their headshots. Rows are checked and turned
- * into `Guest`s here, once, so pages get typed data.
+ * Reading, adding, changing, importing and deleting guests in Supabase v2, with their headshots. Rows are checked
+ * and turned into `Guest`s here, once, so pages get typed data.
  */
 import { z } from 'zod';
 import { CompanyBadgeSchema } from '../../types/company';
 import { type Guest, type GuestBookLine, type GuestFields, GuestSchema, type GuestUses } from '../../types/guest';
+import { IMPORT_FAILED, type ImportRows } from '../csv/csv-import';
 import { UnavailableError } from '../server/errors';
 import { setGuestEvents } from './event-hosts';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
@@ -178,6 +179,19 @@ export async function deleteGuest(guest: Guest): Promise<void> {
     throw new UnavailableError(`${guest.name} couldn't be deleted.`, { cause: error });
   }
   if (guest.picturePath) await removeImage(BUCKETS.guests, guest.picturePath);
+}
+
+/**
+ * Saves a checked CSV import in one go, all or nothing: the new guests, then every field of the changed ones (by
+ * `id`). Headshots and the events they speak at are never touched.
+ * @throws UnavailableError when nothing could be saved (Supabase down, the import refused, or a changed guest gone).
+ */
+export async function importGuests({ added, changed }: ImportRows<GuestFields>): Promise<void> {
+  const { error } = await v2().rpc('import_guests', {
+    new_rows: added.map(toRow),
+    changed_rows: changed.map(({ id, fields }) => ({ id, ...toRow(fields) })),
+  });
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
 
 /** The columns for the fields given, and only those, so a save never clears a field nobody changed. */

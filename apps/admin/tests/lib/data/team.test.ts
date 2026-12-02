@@ -2,7 +2,7 @@ import { UnavailableError } from '../../../src/lib/server/errors';
 import { BUCKETS, removeImage, uploadImage } from '../../../src/lib/server/storage';
 import { createMember, deleteMember, getMember, importTeam, listTeam, setMemberPublic, updateMember } from '../../../src/lib/data/team';
 import type { MemberFields, TeamMember } from '../../../src/types/team';
-import { installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
+import { installV2Rpc, installV2Supabase, STORAGE_BASE } from '../server/supabase-v2-mock';
 
 vi.mock('../../../src/lib/server/supabase');
 vi.mock('../../../src/lib/server/storage', async (importOriginal) => ({
@@ -285,19 +285,28 @@ describe('importTeam', () => {
     isPublic: false,
   };
 
-  it('inserts new rows and updates changed ones in v2', async () => {
-    const insert = vi.fn().mockResolvedValue({ error: null });
-    const update = vi.fn(() => ({ eq: vi.fn(() => ({ select: vi.fn().mockResolvedValue(SAVED) })) }));
-    installV2Supabase({ team: { insert, update } });
+  const ROW = {
+    name: 'Alex Chen',
+    role: null,
+    department: 'Academics',
+    github_url: null,
+    linkedin_url: 'https://www.linkedin.com/in/alexchen',
+    is_public: false,
+  };
+
+  it('saves the new and changed members in one call, all or nothing', async () => {
+    const rpc = installV2Rpc({ error: null });
 
     await importTeam({ added: [FIELDS], changed: [{ id: SAM.id, fields: { ...FIELDS, name: 'Sam Rivera', isPublic: true } }] });
 
-    expect(insert).toHaveBeenCalled();
-    expect(update).toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith('import_team', {
+      new_rows: [ROW],
+      changed_rows: [{ id: SAM.id, ...ROW, name: 'Sam Rivera', is_public: true }],
+    });
   });
 
   it('says nothing was changed when the database refuses the import', async () => {
-    installV2Supabase({ team: { insert: vi.fn().mockResolvedValue({ error: { message: 'rls' } }) } });
+    installV2Rpc({ error: { message: 'rls' } });
 
     await expect(importTeam({ added: [FIELDS], changed: [] })).rejects.toThrow(new UnavailableError("The import couldn't be saved, so nothing was changed."));
   });
