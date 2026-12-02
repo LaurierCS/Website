@@ -30,7 +30,6 @@ export function eventRow(overrides: Record<string, unknown> = {}) {
     format: 'in_person',
     building_code: 'LH',
     room: '3094',
-    location: null,
     meeting_url: null,
     stream_url: 'https://youtube.com/live/abc',
     highlights: ['food', 'speaker_series'],
