@@ -17,7 +17,9 @@ export const PATHS = {
   editPhoto: '/photos/:id',
   guests: '/guests',
   newGuest: '/guests/new',
+  importGuests: '/guests/import',
   companies: '/guests/companies',
+  importCompanies: '/guests/companies/import',
   /** Fill in with React Router's `generatePath(PATHS.editGuest, { id })`. */
   editGuest: '/guests/:id',
 } as const;

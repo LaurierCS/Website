@@ -1,7 +1,8 @@
 /**
  * The Guests section: every guest speaker in one guest book, newest first, with their company and how many events
  * and photos they're in. It searches by name, role or company, links to adding a guest and to the companies (and
- * their logos), and after a save says who was saved and marks their line.
+ * their logos), exports and imports the guests as a CSV file, and after a save says who was saved and marks their
+ * line.
  */
 import { Building2, Plus, RotateCw } from 'lucide-react';
 import { useState } from 'react';
@@ -11,12 +12,18 @@ import { findGuests } from '../components/guests/find-guests';
 import { GuestBook } from '../components/guests/GuestBook';
 import { Button } from '../components/ui/Button';
 import { ButtonLink } from '../components/ui/ButtonLink';
+import { ExportCsvButton } from '../components/ui/ExportCsvButton';
+import { ImportCsvLink } from '../components/ui/ImportCsvLink';
 import { SavedNotice } from '../components/ui/SavedNotice';
 import { ScrapbookWord } from '../components/ui/ScrapbookWord';
 import { SearchField } from '../components/ui/SearchField';
 import { StateBlock } from '../components/ui/StateBlock';
-import { useGuestBook } from '../hooks/useGuests';
+import { useCompanies } from '../hooks/useCompanies';
+import { useGuestBook, useGuests } from '../hooks/useGuests';
+import { csvFile } from '../lib/csv/csv-formats';
+import { guestsCsv } from '../lib/csv/guests-csv';
 import { messageFor } from '../lib/server/errors';
+import { clubToday } from '../lib/time/dates';
 import { savedNameFrom } from '../lib/ui/saved-notice';
 import { PATHS } from '../paths';
 
@@ -37,6 +44,8 @@ export function GuestsPage() {
           <ButtonLink to={PATHS.companies} variant="quiet" size="small" icon={<Building2 aria-hidden="true" className="size-4" />}>
             Companies
           </ButtonLink>
+          <ExportGuestsButton />
+          <ImportCsvLink to={PATHS.importGuests} />
           <AddGuestLink />
         </div>
       </div>
@@ -117,6 +126,17 @@ function GuestBookResults({ savedName }: { savedName: string | null }) {
       );
     }
   }
+}
+
+/** Saves every guest as a CSV file, with each one's company by name. */
+function ExportGuestsButton() {
+  const guests = useGuests();
+  const companies = useCompanies();
+  const getFile =
+    guests.status === 'success' && companies.status === 'success'
+      ? () => csvFile(guestsCsv(companies.data), guests.data, clubToday())
+      : null;
+  return <ExportCsvButton getFile={getFile} />;
 }
 
 /** Grey lines in the shape of the guest book's, shown while it loads. */

@@ -9,8 +9,10 @@ import {
   getGuest,
   getGuestUses,
   listGuestBook,
+  listGuests,
   updateGuest,
 } from '../../src/lib/data/guests';
+import { downloadFile } from '../../src/lib/other/download';
 import { UnavailableError } from '../../src/lib/server/errors';
 import type { Company } from '../../src/types/company';
 import type { Guest, GuestBookLine } from '../../src/types/guest';
@@ -23,6 +25,7 @@ vi.mock('../../src/lib/data/guests');
 vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/events');
 vi.mock('../../src/lib/data/event-hosts');
+vi.mock('../../src/lib/other/download');
 
 const MTP = sampleEvent({ id: '0b6f4c1e-3a2d-4e5f-8a9b-1c2d3e4f5a6b', title: 'Meet the Professionals', date: '2026-11-19' });
 const HACK_NIGHT = sampleEvent({ id: '7e8f9a0b-1c2d-4e3f-9a4b-5c6d7e8f9a0b', title: 'Hack Night', date: '2026-10-30' });
@@ -56,6 +59,7 @@ const BOOK: readonly GuestBookLine[] = [
 beforeEach(() => {
   mockAccess(SAM_ADMIN);
   vi.mocked(listGuestBook).mockResolvedValue(BOOK);
+  vi.mocked(listGuests).mockResolvedValue([STEPHANIE, ALEX]);
   vi.mocked(listCompanies).mockResolvedValue([ACCENTURE, GOOGLE]);
   vi.mocked(listEvents).mockResolvedValue([MTP, HACK_NIGHT]);
 });
@@ -112,6 +116,19 @@ describe('GuestsPage', () => {
     expect(screen.getByText('Nobody matches "shopify".')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Clear the search' }));
     expect(namesInBook()).toEqual(['Stephanie Yee', 'Alex Astrum']);
+  });
+
+  it('exports every guest as a CSV file, with their company by name', async () => {
+    renderApp('/guests');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Export CSV' }));
+
+    expect(downloadFile).toHaveBeenCalledWith({
+      name: expect.stringMatching(/^lcs-guests-\d{4}-\d{2}-\d{2}\.csv$/),
+      text: expect.stringContaining(
+        `${STEPHANIE.id},Stephanie Yee,Infra Transformation Senior Manager,Accenture,https://www.linkedin.com/in/stephanie-yee`,
+      ),
+    });
   });
 
   it('shows an empty guest book as empty, with a way to add the first guest', async () => {

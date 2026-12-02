@@ -12,6 +12,7 @@ import { PATHS } from '../../paths';
 import type { GuestBookLine } from '../../types/guest';
 import { BOOK_COLUMNS } from './book-columns';
 import { CompanyMark } from './CompanyMark';
+import { GuestHeadshot } from './GuestHeadshot';
 import { spokeLine, usesLine } from './guest-words';
 
 const ROUND_ACTION =
@@ -44,7 +45,7 @@ export function GuestLine({ line, justSaved, onDelete }: GuestLineProps) {
           transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
         />
       )}
-      <Headshot url={guest.pictureUrl} name={guest.name} />
+      <GuestHeadshot url={guest.pictureUrl} name={guest.name} />
       <div className="relative min-w-0">
         <p className="font-display text-xl font-extrabold break-words sm:text-2xl">{guest.name}</p>
         {guest.title && <p className="text-sm break-words text-text-2">{guest.title}</p>}
@@ -89,16 +90,5 @@ export function GuestLine({ line, justSaved, onDelete }: GuestLineProps) {
         </button>
       </div>
     </li>
-  );
-}
-
-/** Their headshot pasted onto the line like a small print, or their initial when there isn't one. */
-function Headshot({ url, name }: { url: string | null; name: string }) {
-  const shape = 'relative size-14 shrink-0 rounded-md border-3 border-white shadow-(--shadow-cutout) sm:size-16';
-  if (url) return <img src={url} alt="" className={`${shape} object-cover`} />;
-  return (
-    <span aria-hidden="true" className={`${shape} grid place-items-center bg-pink font-display text-2xl font-extrabold text-ink`}>
-      {name.charAt(0)}
-    </span>
   );
 }

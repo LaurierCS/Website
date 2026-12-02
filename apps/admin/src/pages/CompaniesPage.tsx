@@ -1,17 +1,22 @@
 /**
  * The companies guests work at, one row each (`CompanyRow`) with Edit and Delete. Adding one or editing one (name,
- * colour, link, logo and how it's framed) opens a sheet.
+ * colour, link, logo and how it's framed) opens a sheet. The list exports and imports as a CSV file too.
  */
 import { Plus, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 import { CompanyRow } from '../components/guests/CompanyRow';
 import { CompanySheet } from '../components/guests/CompanySheet';
 import { Button } from '../components/ui/Button';
+import { ExportCsvButton } from '../components/ui/ExportCsvButton';
 import { FormPageHeading } from '../components/ui/FormPageHeading';
+import { ImportCsvLink } from '../components/ui/ImportCsvLink';
 import { StateBlock } from '../components/ui/StateBlock';
 import { useCompanies } from '../hooks/useCompanies';
 import { useGuests } from '../hooks/useGuests';
+import { COMPANIES_CSV } from '../lib/csv/companies-csv';
+import { csvFile } from '../lib/csv/csv-formats';
 import { messageFor } from '../lib/server/errors';
+import { clubToday } from '../lib/time/dates';
 import { PATHS } from '../paths';
 import type { Company } from '../types/company';
 
@@ -28,7 +33,11 @@ export function CompaniesPage() {
         <div>
           <FormPageHeading title="Companies" back={{ to: PATHS.guests, section: 'Guests' }} />
         </div>
-        <AddCompanyButton onClick={() => setEditing({ kind: 'new' })} />
+        <div className="flex flex-wrap gap-3">
+          <ExportCompaniesButton />
+          <ImportCsvLink to={PATHS.importCompanies} />
+          <AddCompanyButton onClick={() => setEditing({ kind: 'new' })} />
+        </div>
       </div>
       <div className="mt-8">
         <CompanyList
@@ -108,6 +117,16 @@ function CompanyList({ onAdd, onEdit }: CompanyListProps) {
         </ul>
       );
   }
+}
+
+/** Saves every company as a CSV file (logos stay on Companies). */
+function ExportCompaniesButton() {
+  const companies = useCompanies();
+  return (
+    <ExportCsvButton
+      getFile={companies.status === 'success' ? () => csvFile(COMPANIES_CSV, companies.data, clubToday()) : null}
+    />
+  );
 }
 
 function AddCompanyButton({ onClick }: { onClick: () => void }) {
