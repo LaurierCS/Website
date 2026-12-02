@@ -2,9 +2,8 @@
  * An event drawn as a ticket: a date stub coloured by its status, a perforated tear line, the picture, title,
  * its kind (a dot in the kind's accent), when and where, and a barcode end. It lays itself out by its own width,
  * not the screen's: a band across the top when narrow (a phone, or the ticket printer), a stub on the left when
- * wide. `actions` go at the end of
- * the body, like Edit and Delete on the Events list. In a CSV import a ticket also shows its `importKind` (new
- * or updated) and puts a highlighter over the `marked` values that will change.
+ * wide. `actions` go at the end of the body, like Edit and Delete on the Events list. In a CSV import a ticket also
+ * shows its `importKind` (new or updated) and puts a highlighter over the `marked` values that will change.
  */
 import { Calendar, Clock, ImageIcon, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
