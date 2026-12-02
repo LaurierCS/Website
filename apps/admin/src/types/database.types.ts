@@ -391,7 +391,6 @@ export type Database = {
           format: string
           highlights: string[]
           id: string
-          location: string | null
           meeting_url: string | null
           poster_path: string | null
           primary_colour: string | null
@@ -413,7 +412,6 @@ export type Database = {
           format?: string
           highlights?: string[]
           id?: string
-          location?: string | null
           meeting_url?: string | null
           poster_path?: string | null
           primary_colour?: string | null
@@ -435,7 +433,6 @@ export type Database = {
           format?: string
           highlights?: string[]
           id?: string
-          location?: string | null
           meeting_url?: string | null
           poster_path?: string | null
           primary_colour?: string | null
@@ -639,6 +636,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      import_companies: {
+        Args: { changed_rows: Json; new_rows: Json }
+        Returns: undefined
+      }
+      import_events: {
+        Args: { changed_rows: Json; new_rows: Json }
+        Returns: undefined
+      }
+      import_guests: {
+        Args: { changed_rows: Json; new_rows: Json }
+        Returns: undefined
+      }
+      import_team: {
+        Args: { changed_rows: Json; new_rows: Json }
+        Returns: undefined
+      }
       reorder_event_photos: {
         Args: { for_event: string; photo_ids: string[] }
         Returns: undefined

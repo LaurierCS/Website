@@ -43,6 +43,9 @@ export type ImportRows<Fields> = Readonly<{
   changed: readonly Readonly<{ id: string; fields: Fields }>[];
 }>;
 
+/** What every import says when it couldn't be saved. Imports save all or nothing, so nothing changed. */
+export const IMPORT_FAILED = "The import couldn't be saved, so nothing was changed.";
+
 /** Club lists are a few hundred rows at most; a bigger file is the wrong file. */
 const MAX_FILE_BYTES = 1_000_000;
 

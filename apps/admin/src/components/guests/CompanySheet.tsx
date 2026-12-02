@@ -7,27 +7,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { z } from 'zod';
 import { useCreateCompany, useUpdateCompany } from '../../hooks/useCompanies';
+import { CompanyFormSchema, type CompanyFormValues, toCompanyFields } from '../../lib/form/company-form';
 import { messageFor } from '../../lib/server/errors';
 import type { PictureChange } from '../../lib/ui/images';
-import { type Company, COMPANY_LINK, CompanySchema, type LogoChanges } from '../../types/company';
+import type { Company, LogoChanges } from '../../types/company';
 import { Button } from '../ui/Button';
 import { FIELD_INPUT } from '../ui/field-styles';
 import { FormField } from '../ui/FormField';
 import { Sheet } from '../ui/Sheet';
 import { LogoField } from './LogoField';
-
-const CompanyFormSchema = CompanySchema.pick({ name: true, colour: true }).extend({
-  // Empty means no link.
-  link: z
-    .string()
-    .trim()
-    .refine(
-      (value) => value === '' || COMPANY_LINK.safeParse(value).success,
-      "That isn't a whole link. Paste the full address, like https://linktr.ee/their-club.",
-    ),
-});
 
 const KEEP_BOTH: LogoChanges<PictureChange> = { face: { kind: 'keep' }, card: { kind: 'keep' } };
 
@@ -47,7 +36,7 @@ export function CompanySheet({ company, onDone, onClose }: CompanySheetProps) {
   const update = useUpdateCompany();
   const saving = create.isPending || update.isPending;
   const failed = create.isError ? create.error : update.isError ? update.error : null;
-  const { register, handleSubmit, control, formState } = useForm<z.input<typeof CompanyFormSchema>>({
+  const { register, handleSubmit, control, formState } = useForm<CompanyFormValues>({
     resolver: zodResolver(CompanyFormSchema),
     defaultValues: {
       name: company?.name ?? '',
@@ -58,8 +47,8 @@ export function CompanySheet({ company, onDone, onClose }: CompanySheetProps) {
   const colour = useWatch({ control, name: 'colour' });
   const [logos, setLogos] = useState<LogoChanges<PictureChange>>(KEEP_BOTH);
 
-  const save = handleSubmit(({ name, colour: chosen, link }) => {
-    const fields = { name: name.trim(), colour: chosen, link: link || null };
+  const save = handleSubmit((values) => {
+    const fields = toCompanyFields(values);
     if (company) {
       update.mutate({ company, fields, logos }, { onSuccess: onDone });
     } else {

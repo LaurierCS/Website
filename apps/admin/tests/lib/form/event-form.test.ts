@@ -18,7 +18,6 @@ const EVENT = sampleEvent({
   date: '2026-11-12',
   category: 'review',
   startTime: '19:30:00',
-  location: 'N2085',
 });
 
 describe('the event form', () => {
@@ -34,7 +33,6 @@ describe('the event form', () => {
       buildingCode: '',
       room: '',
       meetingUrl: '',
-      location: 'N2085',
       description: '',
       streamUrl: '',
       highlights: [],
@@ -57,7 +55,7 @@ describe('the event form', () => {
   });
 
   it('saves times as v2 start_time, empty text as no value, and the defaults of a new event', () => {
-    expect(toEventFields({ ...EMPTY_EVENT_FORM, title: ' Hack Night ', date: '2026-12-01', location: ' ' })).toEqual({
+    expect(toEventFields({ ...EMPTY_EVENT_FORM, title: ' Hack Night ', date: '2026-12-01', room: ' ' })).toEqual({
       title: 'Hack Night',
       date: '2026-12-01',
       category: 'social',
@@ -66,7 +64,6 @@ describe('the event form', () => {
       format: 'in_person',
       buildingCode: null,
       room: null,
-      location: null,
       meetingUrl: null,
       description: null,
       streamUrl: null,
@@ -112,14 +109,14 @@ describe('the event form', () => {
     expect(changedEventFields(values, { length: true })).toEqual({ startTime: '19:30:00', endTime: '20:30:00' });
   });
 
-  it('saves an in-person event with a building and room, clearing its old location', () => {
-    const values = { ...formValuesFor(EVENT), buildingCode: 'N', room: ' 2085 ' };
+  it('saves an in-person event with a building and room, and no meeting link', () => {
+    const values = { ...formValuesFor(EVENT), buildingCode: 'N', room: ' 2085 ', meetingUrl: 'https://zoom.us/j/1' };
 
-    expect(toEventFields(values)).toMatchObject({ format: 'in_person', buildingCode: 'N', room: '2085', location: null, meetingUrl: null });
+    expect(toEventFields(values)).toMatchObject({ format: 'in_person', buildingCode: 'N', room: '2085', meetingUrl: null });
   });
 
-  it('keeps the old location while no building is picked', () => {
-    expect(toEventFields(formValuesFor(EVENT))).toMatchObject({ buildingCode: null, room: null, location: 'N2085' });
+  it('saves no room while no building is picked', () => {
+    expect(toEventFields({ ...formValuesFor(EVENT), room: '2085' })).toMatchObject({ buildingCode: null, room: null });
   });
 
   it('saves an online event with its link and nothing about a place', () => {
@@ -129,7 +126,6 @@ describe('the event form', () => {
       format: 'online',
       buildingCode: null,
       room: null,
-      location: null,
       meetingUrl: 'https://meet.google.com/abc',
     });
   });
@@ -142,7 +138,6 @@ describe('the event form', () => {
       buildingCode: 'N',
       room: '2085',
       meetingUrl: null,
-      location: null,
     });
   });
 
@@ -162,7 +157,7 @@ describe('the ticket preview', () => {
     const values = { ...EMPTY_EVENT_FORM, title: ' Hack Night ', date: '2026-12-01', time: '19:30', length: '120', buildingCode: 'BA', room: '110' };
 
     expect(ticketPreview(values, null, PICTURE, TODAY)).toEqual({
-      face: { title: 'Hack Night', date: '2026-12-01', time: '7:30PM - 9:30PM', location: 'BA110', pictureUrl: PICTURE },
+      face: { title: 'Hack Night', category: 'social', date: '2026-12-01', time: '7:30PM - 9:30PM', location: 'BA110', pictureUrl: PICTURE },
       status: 'upcoming',
     });
   });
@@ -172,6 +167,7 @@ describe('the ticket preview', () => {
 
     expect(ticketPreview(empty, null, null, TODAY).face).toEqual({
       title: 'Untitled event',
+      category: 'social',
       date: null,
       time: null,
       location: null,

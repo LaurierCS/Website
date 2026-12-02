@@ -1,7 +1,7 @@
 /**
  * Where an event is, on the event form: a switch for an online event, the building and room for an in-person
  * one, and the meeting link for an online one. Switching online greys the building and room out, since an online
- * event has neither. An old event with no building yet shows its free-text location under the picker.
+ * event has neither.
  */
 import { Link2 } from 'lucide-react';
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
@@ -16,19 +16,13 @@ type EventPlaceFieldsProps = {
   register: UseFormRegister<EventFormValues>;
   errors: FieldErrors<EventFormValues>;
   format: EventFormat;
-  /** The saved free-text location of an event that has no building yet, or empty. */
-  oldLocation: string;
   onFormatChange: (format: EventFormat) => void;
 };
 
-export function EventPlaceFields({ register, errors, format, oldLocation, onFormatChange }: EventPlaceFieldsProps) {
+export function EventPlaceFields({ register, errors, format, onFormatChange }: EventPlaceFieldsProps) {
   const buildings = useBuildings();
   const online = format === 'online';
-  const buildingHint = buildings.isError
-    ? "The buildings couldn't be loaded. Reload the page to try again."
-    : !online && oldLocation
-      ? `Saved as "${oldLocation}". Pick its building to replace it.`
-      : null;
+  const buildingHint = buildings.isError ? "The buildings couldn't be loaded. Reload the page to try again." : null;
 
   return (
     <fieldset className="grid gap-4">

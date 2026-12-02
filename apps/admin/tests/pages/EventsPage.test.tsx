@@ -23,7 +23,8 @@ const CP312_REVIEW = sampleEvent({
   title: 'CP312 Midterm Review',
   date: '2026-11-12',
   startTime: '19:30:00',
-  location: 'N2085',
+  buildingCode: 'N',
+  room: '2085',
   category: 'review',
   pictureUrl: 'https://lcs.supabase.co/storage/v1/object/public/event-media/cp312.png',
 });
@@ -63,6 +64,7 @@ describe('EventsPage', () => {
     expect(review.getByText('Thursday, November 12, 2026')).toBeInTheDocument();
     expect(review.getByText('7:30PM')).toBeInTheDocument();
     expect(review.getByText('N2085')).toBeInTheDocument();
+    expect(review.getByText('Review session')).toBeInTheDocument();
     expect(review.getByText('Past')).toBeInTheDocument();
     expect(rowFor('Hack Night').getByText('Next up')).toBeInTheDocument();
     expect(rowFor('CP312 Final Review').getByText('Upcoming')).toBeInTheDocument();
@@ -205,10 +207,12 @@ describe('EventsPage', () => {
     expect(downloadFile).toHaveBeenCalledTimes(1);
     expect(downloadFile).toHaveBeenCalledWith({
       name: 'lcs-events-2026-11-15.csv',
-      text: expect.stringContaining('id,title,date,time,location,description'),
+      text: expect.stringContaining('id,title,slug,date,start_time,end_time,category,format,building_code,room,'),
     });
     expect(downloadFile).toHaveBeenCalledWith(
-      expect.objectContaining({ text: expect.stringContaining(`${CP312_REVIEW.id},CP312 Midterm Review,2026-11-12,7:30PM,N2085,`) }),
+      expect.objectContaining({
+        text: expect.stringContaining(`${CP312_REVIEW.id},CP312 Midterm Review,sample-event-2026,2026-11-12,7:30PM,,review,in_person,N,2085,`),
+      }),
     );
   });
 

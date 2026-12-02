@@ -31,7 +31,6 @@ const CP312_REVIEW = sampleEvent({
   description: 'Bring questions.',
   date: '2026-11-12',
   startTime: '19:30:00',
-  location: 'N2085',
   category: 'review',
 });
 
@@ -93,7 +92,6 @@ describe('NewEventPage', () => {
         format: 'in_person',
         buildingCode: 'BA',
         room: '110',
-        location: null,
         meetingUrl: null,
         description: null,
         category: 'social',
@@ -372,26 +370,25 @@ describe('EditEventPage', () => {
     expect(await screen.findByText('Saved "CP312 Final Review".')).toBeInTheDocument();
   });
 
-  it('shows the old location of an event with no building, and replaces it with the building and room', async () => {
+  it('saves a building and room picked for an event that has none yet', async () => {
     vi.mocked(getEvent).mockResolvedValue(CP312_REVIEW);
     vi.mocked(updateEvent).mockResolvedValue();
     renderApp(`/events/${CP312_REVIEW.id}`);
 
     const picker = await buildingPicker();
-    expect(picker).toHaveAccessibleDescription('Saved as "N2085". Pick its building to replace it.');
     await userEvent.selectOptions(picker, 'N');
     await userEvent.type(screen.getByLabelText('Room'), '2085');
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     expect(updateEvent).toHaveBeenCalledWith(
       CP312_REVIEW,
-      { format: 'in_person', buildingCode: 'N', room: '2085', meetingUrl: null, location: null },
+      { format: 'in_person', buildingCode: 'N', room: '2085', meetingUrl: null },
       { kind: 'keep' },
     );
   });
 
   it('fills in a saved building and room once the buildings load', async () => {
-    vi.mocked(getEvent).mockResolvedValue({ ...CP312_REVIEW, buildingCode: 'BA', room: '201', location: null });
+    vi.mocked(getEvent).mockResolvedValue({ ...CP312_REVIEW, buildingCode: 'BA', room: '201' });
     renderApp(`/events/${CP312_REVIEW.id}`);
 
     expect(await buildingPicker()).toHaveValue('BA');

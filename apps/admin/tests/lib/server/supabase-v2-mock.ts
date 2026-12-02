@@ -18,4 +18,11 @@ export function installV2Supabase(tables: Record<string, unknown>, extra?: Recor
   return from;
 }
 
+/** Wires `getSupabase().schema('v2').rpc(...)` to answer with `result`, for lib tests of database functions. */
+export function installV2Rpc(result: Readonly<{ error: unknown }>) {
+  const rpc = vi.fn().mockResolvedValue(result);
+  vi.mocked(getSupabase).mockReturnValue({ schema: vi.fn(() => ({ rpc })) } as unknown as ReturnType<typeof getSupabase>);
+  return rpc;
+}
+
 export { STORAGE_BASE };

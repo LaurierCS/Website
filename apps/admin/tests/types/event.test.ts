@@ -26,14 +26,13 @@ describe('an event colour', () => {
 });
 
 describe('placeLabel', () => {
-  const inPerson = { format: 'in_person' as const, buildingCode: null, room: null, location: null };
+  const inPerson = { format: 'in_person' as const, buildingCode: null, room: null };
 
   it.each([
     ['a building and a room number', { ...inPerson, buildingCode: 'BA', room: '201' }, 'BA201'],
     ['a building and a room in words', { ...inPerson, buildingCode: 'LH', room: '3rd floor staircase' }, 'LH · 3rd floor staircase'],
     ['a building with no room', { ...inPerson, buildingCode: 'AC' }, 'AC'],
-    ['only the old location', { ...inPerson, location: 'Arts 1E1' }, 'Arts 1E1'],
-    ['an online event', { ...inPerson, format: 'online' as const, location: 'Discord' }, 'Online'],
+    ['an online event', { ...inPerson, format: 'online' as const }, 'Online'],
     ['nothing yet', inPerson, null],
   ])('shows %s', (_, event, label) => {
     expect(placeLabel(event)).toBe(label);

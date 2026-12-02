@@ -1,24 +1,33 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { UnavailableError } from '../../src/lib/server/errors';
+import { EVENTS_EXPORT } from '../../src/lib/csv/events-csv';
+import { listBuildings } from '../../src/lib/data/buildings';
+import { importCompanies, listCompanies } from '../../src/lib/data/companies';
 import { importEvents, listEvents } from '../../src/lib/data/events';
+import { importGuests, listGuestBook, listGuests } from '../../src/lib/data/guests';
 import { importTeam, listTeam } from '../../src/lib/data/team';
+import { UnavailableError } from '../../src/lib/server/errors';
+import type { Company } from '../../src/types/company';
+import type { Guest } from '../../src/types/guest';
 import type { TeamMember } from '../../src/types/team';
+import { sampleEvent } from '../fixtures/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
 import { renderApp } from '../renderApp';
 
 vi.mock('../../src/lib/auth/auth');
+vi.mock('../../src/lib/data/buildings');
+vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/events');
+vi.mock('../../src/lib/data/guests');
 vi.mock('../../src/lib/data/team');
-
-import { sampleEvent } from '../fixtures/events';
 
 const HACK_NIGHT = sampleEvent({
   id: '1c7a0d3f-8b52-4e6c-9f4d-3a2b1c0d9e8f',
   title: 'Hack Night',
   date: '2026-11-20',
   startTime: '19:30:00',
-  location: 'BA201',
+  buildingCode: 'BA',
+  room: '201',
 });
 
 const SAM: TeamMember = {
@@ -33,7 +42,37 @@ const SAM: TeamMember = {
   linkedinUrl: null,
 };
 
-const EVENTS_HEADER = 'id,title,date,time,location,description';
+const GOOGLE: Company = {
+  id: '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d',
+  name: 'Google',
+  colour: '#4285f4',
+  logoPath: null,
+  logoUrl: null,
+  cardLogoPath: null,
+  cardLogoUrl: null,
+  link: null,
+};
+
+const ALEX: Guest = {
+  id: '2d8b1e4f-9c6a-4f7d-8e5b-0c1d2e3f4a5b',
+  name: 'Alex Astrum',
+  title: 'Developer Relations Engineer',
+  companyId: GOOGLE.id,
+  picturePath: null,
+  pictureUrl: null,
+  linkUrl: null,
+};
+
+type EventColumn = (typeof EVENTS_EXPORT.columns)[number];
+
+const EVENTS_HEADER = EVENTS_EXPORT.columns.join(',');
+
+/** One line of an events file with the cells given, in the export's column order; the rest are empty. */
+function eventLine(cells: Partial<Readonly<Record<EventColumn, string>>>): string {
+  return EVENTS_EXPORT.columns.map((column) => cells[column] ?? '').join(',');
+}
+
+const SAVED_LINE = EVENTS_EXPORT.toRow(HACK_NIGHT);
 
 /** Chooses a CSV file with these lines through the page's file button. */
 async function chooseFile(label: string, lines: readonly string[]) {
@@ -46,6 +85,10 @@ beforeEach(() => {
   // Only the clock's date is faked, so "upcoming" is stable and user events still run in real time.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-15T17:00:00Z'));
+  vi.mocked(listBuildings).mockResolvedValue([
+    { code: 'BA', name: 'Bricker Academic' },
+    { code: 'N', name: 'Science' },
+  ]);
 });
 
 afterEach(() => {
@@ -53,7 +96,11 @@ afterEach(() => {
 });
 
 describe('ImportEventsPage', () => {
-  const FILE = [EVENTS_HEADER, `${HACK_NIGHT.id},Hack Night,2026-11-21,7:30PM,BA201,`, ',CP312 Review,2026-12-01,,N2085,'];
+  const FILE = [
+    EVENTS_HEADER,
+    eventLine({ ...SAVED_LINE, date: '2026-11-21' }),
+    eventLine({ title: 'CP312 Review', date: '2026-12-01', category: 'Review session', building_code: 'N', room: '2085' }),
+  ];
 
   it('is linked from the Events page', async () => {
     vi.mocked(listEvents).mockResolvedValue([HACK_NIGHT]);
@@ -73,7 +120,7 @@ describe('ImportEventsPage', () => {
     expect(within(order).getByRole('link', { name: 'Row 2 Hack Night Updated' })).toHaveAttribute('href', '#import-row-2');
     expect(order).toHaveTextContent('date → Sat, Nov 21');
     expect(within(order).getByRole('link', { name: 'Row 3 CP312 Review New' })).toBeInTheDocument();
-    expect(order).toHaveTextContent('Tue, Dec 1 · N2085');
+    expect(order).toHaveTextContent('Review session · Tue, Dec 1 · N2085');
     expect(order).toHaveTextContent('To print1 new event and 1 updated event');
     const press = screen.getByRole('region', { name: 'What the import will print' });
     expect(within(press).getByRole('heading', { name: 'Hack Night' })).toBeInTheDocument();
@@ -92,7 +139,7 @@ describe('ImportEventsPage', () => {
     expect(details).toHaveTextContent('Updated Row 2');
     expect(within(details).getByRole('deletion')).toHaveTextContent('Fri, Nov 20');
     expect(within(details).getByRole('insertion')).toHaveTextContent('Sat, Nov 21');
-    expect(details).toHaveTextContent('Room' + 'BA201');
+    expect(details).toHaveTextContent('Where' + 'BA201');
 
     await userEvent.click(within(details).getByRole('button', { name: 'Back to the events' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -101,7 +148,10 @@ describe('ImportEventsPage', () => {
   it('shows a new event in full, its whole description included', async () => {
     vi.mocked(listEvents).mockResolvedValue([HACK_NIGHT]);
     renderApp('/events/import');
-    await chooseFile('Choose a CSV file', [EVENTS_HEADER, ',CP312 Review,2026-12-01,,N2085,Bring your notes and every question you have.']);
+    await chooseFile('Choose a CSV file', [
+      EVENTS_HEADER,
+      eventLine({ title: 'CP312 Review', date: '2026-12-01', category: 'review', description: 'Bring your notes and every question you have.' }),
+    ]);
 
     await userEvent.click(await screen.findByRole('button', { name: 'CP312 Review: show the details' }));
 
@@ -120,8 +170,13 @@ describe('ImportEventsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Import 2 events' }));
 
     expect(importEvents).toHaveBeenCalledWith({
-      added: [expect.objectContaining({ title: 'CP312 Review', date: '2026-12-01', location: 'N2085' })],
-      changed: [{ id: HACK_NIGHT.id, fields: expect.objectContaining({ title: 'Hack Night', date: '2026-11-21', startTime: '19:30:00', location: 'BA201' }) }],
+      added: [expect.objectContaining({ title: 'CP312 Review', date: '2026-12-01', category: 'review', buildingCode: 'N', room: '2085' })],
+      changed: [
+        {
+          id: HACK_NIGHT.id,
+          fields: expect.objectContaining({ title: 'Hack Night', date: '2026-11-21', startTime: '19:30:00', buildingCode: 'BA', room: '201' }),
+        },
+      ],
     });
     const done = await screen.findByRole('status');
     expect(done).toHaveTextContent('Imported 1 new event and 1 updated event.');
@@ -133,7 +188,11 @@ describe('ImportEventsPage', () => {
     vi.mocked(listEvents).mockResolvedValue([HACK_NIGHT]);
     renderApp('/events/import');
 
-    await chooseFile('Choose a CSV file', [EVENTS_HEADER, ',,2026-12-01,,,', '00000000-0000-0000-0000-000000000000,Gone,2026-12-01,,,']);
+    await chooseFile('Choose a CSV file', [
+      EVENTS_HEADER,
+      eventLine({ date: '2026-12-01', category: 'social' }),
+      eventLine({ id: '00000000-0000-0000-0000-000000000000', title: 'Gone', date: '2026-12-01', category: 'social' }),
+    ]);
 
     expect(await screen.findByRole('alert')).toHaveTextContent("The press won't run this one.");
     const order = screen.getByRole('region', { name: 'Print order' });
@@ -148,7 +207,7 @@ describe('ImportEventsPage', () => {
     vi.mocked(listEvents).mockResolvedValue([HACK_NIGHT]);
     renderApp('/events/import');
 
-    await chooseFile('Choose a CSV file', [EVENTS_HEADER, `${HACK_NIGHT.id},Hack Night,2026-11-20,7:30PM,BA201,`]);
+    await chooseFile('Choose a CSV file', [EVENTS_HEADER, eventLine(SAVED_LINE)]);
 
     expect(await screen.findByText("Every row matches what's saved, so there is nothing to print.")).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Import/ })).not.toBeInTheDocument();
@@ -220,5 +279,91 @@ describe('ImportTeamPage', () => {
     await chooseFile('Choose a CSV file', ['id,name,role,department,is_public,github_url,linkedin_url', ',Alex Chen,,Science,true,,']);
 
     expect(await screen.findByRole('region', { name: 'Print order' })).toHaveTextContent('Row 2 Use one of the departments:');
+  });
+});
+
+describe('ImportGuestsPage', () => {
+  const HEADER = 'id,name,title,company,link_url';
+
+  beforeEach(() => {
+    vi.mocked(listGuests).mockResolvedValue([ALEX]);
+    vi.mocked(listCompanies).mockResolvedValue([GOOGLE]);
+  });
+
+  it('is linked from the Guests page', async () => {
+    vi.mocked(listGuestBook).mockResolvedValue([]);
+    renderApp('/guests');
+
+    expect(await screen.findByRole('link', { name: 'Import CSV' })).toHaveAttribute('href', '/guests/import');
+  });
+
+  it("finds each guest's company by name, shows the guests on the order, then imports them", async () => {
+    vi.mocked(importGuests).mockResolvedValue();
+    renderApp('/guests/import');
+
+    await chooseFile('Choose a CSV file', [HEADER, `${ALEX.id},Alex Astrum,Staff Engineer,Google,`, ',Mubin Qureshi,,google,']);
+
+    const order = await screen.findByRole('region', { name: 'Print order' });
+    expect(within(order).getByRole('link', { name: 'Row 2 Alex Astrum Updated' })).toBeInTheDocument();
+    expect(order).toHaveTextContent('title → Staff Engineer');
+    expect(within(screen.getByRole('region', { name: 'What the import will print' })).getByText('Mubin Qureshi')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Import 2 guests' }));
+
+    expect(importGuests).toHaveBeenCalledWith({
+      added: [{ name: 'Mubin Qureshi', title: null, companyId: GOOGLE.id, linkUrl: null }],
+      changed: [{ id: ALEX.id, fields: { name: 'Alex Astrum', title: 'Staff Engineer', companyId: GOOGLE.id, linkUrl: null } }],
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Imported 1 new guest and 1 updated guest.');
+  });
+
+  it('says to add a company first when a row names one that is not saved', async () => {
+    renderApp('/guests/import');
+
+    await chooseFile('Choose a CSV file', [HEADER, ',Mubin Qureshi,,Stripe,']);
+
+    expect(await screen.findByRole('region', { name: 'Print order' })).toHaveTextContent(
+      "Row 2 There's no company called Stripe. Add it on Companies first, or leave company empty.",
+    );
+  });
+});
+
+describe('ImportCompaniesPage', () => {
+  beforeEach(() => {
+    vi.mocked(listCompanies).mockResolvedValue([GOOGLE]);
+    vi.mocked(listGuests).mockResolvedValue([]);
+  });
+
+  it('is linked from the Companies page', async () => {
+    renderApp('/guests/companies');
+
+    expect(await screen.findByRole('link', { name: 'Import CSV' })).toHaveAttribute('href', '/guests/companies/import');
+  });
+
+  it('shows new and changed companies on the order, then imports them', async () => {
+    vi.mocked(importCompanies).mockResolvedValue();
+    renderApp('/guests/companies/import');
+
+    await chooseFile('Choose a CSV file', ['id,name,colour,link', `${GOOGLE.id},Google,#34A853,`, ',Shopify,#95bf47,https://www.shopify.com']);
+
+    const order = await screen.findByRole('region', { name: 'Print order' });
+    expect(order).toHaveTextContent('colour → #34a853');
+    expect(within(order).getByRole('link', { name: 'Row 3 Shopify New' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Import 2 companies' }));
+
+    expect(importCompanies).toHaveBeenCalledWith({
+      added: [{ name: 'Shopify', colour: '#95bf47', link: 'https://www.shopify.com' }],
+      changed: [{ id: GOOGLE.id, fields: { name: 'Google', colour: '#34a853', link: null } }],
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent('Imported 1 new company and 1 updated company.');
+  });
+
+  it("can't check a file until the companies have loaded", async () => {
+    vi.mocked(listCompanies).mockRejectedValue(new UnavailableError('Companies could not be loaded.'));
+    renderApp('/guests/companies/import');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Companies could not be loaded.');
+    expect(screen.queryByLabelText('Choose a CSV file')).not.toBeInTheDocument();
   });
 });
