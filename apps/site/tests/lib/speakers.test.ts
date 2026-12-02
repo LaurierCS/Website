@@ -34,7 +34,7 @@ const EVENT: EditionEvent = { edition: 'Fall 2026', room: 'LH3094', posterPath: 
 describe('toEditionEvent', () => {
   it('reads the event into its term and room, keeping its hosts for toSpeaker', () => {
     const hosts = [host()];
-    const place = { format: 'in_person', building_code: 'LH', room: '3094', location: null };
+    const place = { format: 'in_person', building_code: 'LH', room: '3094' };
     const row = { date: '2026-11-19', ...place, poster_path: 'mtp/poster.png', event_hosts: hosts };
     expect(toEditionEvent(row)).toEqual({ ...EVENT, hosts });
   });

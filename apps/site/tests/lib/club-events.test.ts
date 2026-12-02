@@ -13,7 +13,6 @@ const ROW = {
   format: 'in_person',
   building_code: 'N',
   room: '2085',
-  location: null,
 };
 
 describe('toClubEvent', () => {
