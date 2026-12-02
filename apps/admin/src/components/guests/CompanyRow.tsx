@@ -10,6 +10,7 @@ import { messageFor } from '../../lib/server/errors';
 import type { Company } from '../../types/company';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { CompanyFace } from './CompanyFace';
 
 type CompanyRowProps = {
   company: Company;
@@ -72,23 +73,5 @@ export function CompanyRow({ company, guestCount, onEdit }: CompanyRowProps) {
         />
       )}
     </li>
-  );
-}
-
-/** The company's logo filling a white circle with a dashed ring in its colour, as a picked speaker's face shows it. */
-function CompanyFace({ company }: { company: Company }) {
-  return (
-    <span className="relative m-1.5 grid size-14 shrink-0 place-items-center rounded-full bg-white">
-      <span
-        aria-hidden="true"
-        style={{ borderColor: company.colour }}
-        className="absolute -inset-1.5 rounded-full border-3 border-dashed"
-      />
-      {company.logoUrl ? (
-        <img src={company.logoUrl} alt="" className="size-full rounded-full object-contain" />
-      ) : (
-        <span className="font-display text-xl font-extrabold text-ink">{company.name.charAt(0)}</span>
-      )}
-    </span>
   );
 }

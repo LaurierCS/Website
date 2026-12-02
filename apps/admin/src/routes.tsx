@@ -52,7 +52,12 @@ export const routes: RouteObject[] = [
               { path: PATHS.editPhoto, lazy: async () => ({ Component: (await import('./pages/EditPhotoPage')).EditPhotoPage }) },
               { path: PATHS.guests, lazy: async () => ({ Component: (await import('./pages/GuestsPage')).GuestsPage }) },
               { path: PATHS.newGuest, lazy: async () => ({ Component: (await import('./pages/NewGuestPage')).NewGuestPage }) },
+              { path: PATHS.importGuests, lazy: async () => ({ Component: (await import('./pages/ImportGuestsPage')).ImportGuestsPage }) },
               { path: PATHS.companies, lazy: async () => ({ Component: (await import('./pages/CompaniesPage')).CompaniesPage }) },
+              {
+                path: PATHS.importCompanies,
+                lazy: async () => ({ Component: (await import('./pages/ImportCompaniesPage')).ImportCompaniesPage }),
+              },
               { path: PATHS.editGuest, lazy: async () => ({ Component: (await import('./pages/EditGuestPage')).EditGuestPage }) },
               { path: '*', lazy: async () => ({ Component: (await import('./pages/NotFoundPage')).NotFoundPage }) },
             ],

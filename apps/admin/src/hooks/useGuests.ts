@@ -6,10 +6,12 @@ import {
   deleteGuest,
   getGuest,
   getGuestUses,
+  importGuests,
   listGuestBook,
   listGuests,
   updateGuest,
 } from '../lib/data/guests';
+import { type ReadyImport, rowsToSave } from '../lib/csv/csv-import';
 import type { PictureChange } from '../lib/ui/images';
 import type { Guest, GuestFields } from '../types/guest';
 import { speakersAt, type SpeakersAt } from '../types/speakers';
@@ -78,6 +80,12 @@ export function useUpdateGuest(guest: Guest) {
     // Refreshed even when the events fail after the rest saved, so the page shows what was saved.
     onSettled: refresh,
   });
+}
+
+/** Saves a checked CSV import of guests, all or nothing. */
+export function useImportGuests() {
+  const refresh = useRefreshGuests();
+  return useMutation({ mutationFn: (plan: ReadyImport<Guest, GuestFields>) => importGuests(rowsToSave(plan)), onSuccess: refresh });
 }
 
 export function useDeleteGuest() {
