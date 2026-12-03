@@ -5,11 +5,15 @@
  * credits send `GROUP_LIT`, for the birds on the couch to react to). Once the last group has passed, they rewind
  * quickly to the first and roll again; the groups flashing past on the way back don't count as shown.
  *
- * With the pointer on the credits, the wheel (or a finger, dragging) moves them up and down, gently, so nobody
- * flies past; at either end the wheel scrolls the page again. Pointing at the names (not the roles beside them)
- * or at a print stops them, so a name can be read or its LinkedIn clicked. They also wait while off screen, while
- * paused, and while you're on another tab or in another app, so coming back from a LinkedIn finds them where they
- * were. Pointing at a name lifts that person's print, and the other way round.
+ * The wheel never scrolls the credits themselves; it scrolls the page, like anywhere else. Scrolling back up while
+ * they're on screen first rolls them back to the first group, and only then moves the page up, so the top of the
+ * credits is always seen on the way out; from then on they stay still, so they never roll back down against
+ * someone leaving, until the next scroll down or until nobody has scrolled up for a few seconds.
+ *
+ * Pointing at the names (not the roles beside them) or at a print stops them, so a name can be read or its
+ * LinkedIn clicked. They also wait while off screen, while paused, and while you're on another tab or in another
+ * app, so coming back from a LinkedIn finds them where they were. Pointing at a name lifts that person's print, and
+ * the other way round.
  *
  * Where the credits can't roll, the contact sheet shows, and its jump bar lights the department you're looking at.
  */
@@ -23,12 +27,14 @@ const EASE_S = 0.9;
 /** How long the rewind back to the first group takes, in seconds. */
 const REWIND_S = 2.4;
 /**
- * The wheel: how much of a wheel step moves the credits, the most one step can move them (in pixels), and how
- * much of what's left to move is moved each frame, so wheeling glides rather than jumps.
+ * Scrolling up over the credits: how much of a wheel step rolls them back, the most one step can move them (in
+ * pixels), and how much of what's left to move is moved each frame, so it glides rather than jumps.
  */
 const WHEEL_SHARE = 0.35;
 const WHEEL_STEP_MAX_PX = 40;
 const GLIDE_PER_FRAME = 0.15;
+/** How long after the last scroll up the credits roll again by themselves, in seconds, if nobody scrolls down. */
+const RESUME_AFTER_S = 5;
 
 class TeamCredits extends HTMLElement {
   connectedCallback(): void {
@@ -78,6 +84,22 @@ class TeamCredits extends HTMLElement {
     // On another tab (like the LinkedIn a name just opened), or in another app, like Discord. The window counts as
     // left once it loses focus, not before, so a page that opens without focus still rolls.
     let unfocused = false;
+    // Set once someone starts scrolling back up out of the credits; they don't roll again until the next scroll
+    // down, which says they want them back, or until a few seconds pass without scrolling up.
+    let leaving = false;
+    let resumeLater: gsap.core.Tween | null = null;
+    // Each step up pushes the restart back, so they never start rolling while someone is still scrolling up.
+    const waitToResume = (): void => {
+      resumeLater?.kill();
+      resumeLater = gsap.delayedCall(RESUME_AFTER_S, rollAgain);
+    };
+    const rollAgain = (): void => {
+      resumeLater?.kill();
+      resumeLater = null;
+      if (!leaving) return;
+      leaving = false;
+      go();
+    };
     const rolling = (): boolean => roomy.matches && !still.matches && groupLines.length > 0;
     const away = (): boolean => document.hidden || unfocused;
     const within = (y: number): number => Math.min(ends.first, Math.max(ends.last, y));
@@ -140,7 +162,7 @@ class TeamCredits extends HTMLElement {
      * never stop dead: they slow down to a stop, and pick up speed again, like a reel winding down and up.
      */
     const go = (): void => {
-      const moving = rolling() && !paused && !onNames && !onPrint && onScreen && !away();
+      const moving = rolling() && !paused && !onNames && !onPrint && !leaving && onScreen && !away();
       gsap.to(motor, { speed: moving ? 1 : 0, duration: EASE_S, ease: 'power2.out', overwrite: true });
     };
 
@@ -178,40 +200,33 @@ class TeamCredits extends HTMLElement {
       go();
     });
 
-    // The wheel, with the pointer on the credits, moves them a little way up or down. At either end it's left to
-    // scroll the page, so nobody gets stuck on the credits.
-    credits.addEventListener(
+    // Scrolling up anywhere on the page, while the credits are on screen and past the first group, rolls them back
+    // toward it instead of moving the page. Listened for on the way down to the page (capture), so the page's
+    // smooth scrolling never sees a step the credits took.
+    window.addEventListener(
       'wheel',
       (event) => {
-        if (!running) return;
-        const step = Math.max(-WHEEL_STEP_MAX_PX, Math.min(WHEEL_STEP_MAX_PX, event.deltaY * WHEEL_SHARE));
-        const heading = reel.y + toMove - step;
-        if ((step > 0 && heading < ends.last) || (step < 0 && heading > ends.first)) return;
+        if (!running || !onScreen) return;
+        // Scrolling down, even where the page can't move any further, means "carry on".
+        if (event.deltaY > 0) {
+          rollAgain();
+          return;
+        }
+        const room = ends.first - (reel.y + toMove);
+        if (room < 1) return;
         event.preventDefault();
+        event.stopPropagation();
         rewind?.kill();
         rewind = null;
-        toMove -= step;
+        if (!leaving) {
+          leaving = true;
+          go();
+        }
+        waitToResume();
+        toMove += Math.min(room, WHEEL_STEP_MAX_PX, -event.deltaY * WHEEL_SHARE);
       },
-      { passive: false },
+      { passive: false, capture: true },
     );
-
-    // A finger dragging on the credits moves them the same way (the credits take the touch, not the page).
-    let dragFrom: number | null = null;
-    credits.addEventListener('pointerdown', (event) => {
-      if (event.pointerType !== 'mouse') dragFrom = event.clientY;
-    });
-    credits.addEventListener('pointermove', (event) => {
-      if (dragFrom === null) return;
-      rewind?.kill();
-      rewind = null;
-      toMove += event.clientY - dragFrom;
-      dragFrom = event.clientY;
-    });
-    const drop = (): void => {
-      dragFrom = null;
-    };
-    credits.addEventListener('pointerup', drop);
-    credits.addEventListener('pointercancel', drop);
 
     // The names column: from where the names start to the right edge of the credits, top to bottom. The roles
     // to its left don't stop the credits.
@@ -249,6 +264,17 @@ class TeamCredits extends HTMLElement {
       }
       go();
     };
+    // The page moving down (a scrollbar drag or the keyboard, not only the wheel) also means "carry on".
+    let lastScrollY = window.scrollY;
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (window.scrollY > lastScrollY) rollAgain();
+        else if (leaving && window.scrollY < lastScrollY) waitToResume();
+        lastScrollY = window.scrollY;
+      },
+      { passive: true },
+    );
     document.addEventListener('visibilitychange', leaveOrReturn);
     window.addEventListener('blur', () => {
       unfocused = true;
