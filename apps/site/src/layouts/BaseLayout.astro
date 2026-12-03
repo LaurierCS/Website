@@ -1,6 +1,7 @@
 ---
 /**
- * The page shell every page shares: the document head, the brand styles, the header and the footer.
+ * The page shell every page shares: the document head, the brand styles, the header, the footer, and smooth
+ * scrolling.
  */
 import dosis from '@fontsource-variable/dosis/files/dosis-latin-wght-normal.woff2?url';
 import montserrat from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
@@ -45,5 +46,8 @@ const { title, description } = Astro.props;
     <SiteFooter />
     {/* Inline, so it runs as soon as the page has been read, rather than after everything has loaded. */}
     <script is:inline set:html={pageArrival} />
+    <script>
+      import '../scripts/smooth-scroll';
+    </script>
   </body>
 </html>

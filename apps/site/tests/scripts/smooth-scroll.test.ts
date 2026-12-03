@@ -1,0 +1,95 @@
+// @vitest-environment jsdom
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type ScrollOptions = { immediate?: boolean; force?: boolean; onComplete?: () => void };
+
+const scrollTo = vi.fn<(target: Element, options: ScrollOptions) => void>();
+
+vi.mock('lenis', () => ({
+  default: class {
+    scrollTo = scrollTo;
+  },
+}));
+
+let reducedMotion = false;
+
+beforeAll(async () => {
+  window.matchMedia = (query: string) =>
+    ({
+      get matches() {
+        return query.includes('reduce') && reducedMotion;
+      },
+    }) as MediaQueryList;
+  await import('../../src/scripts/smooth-scroll');
+});
+
+beforeEach(() => {
+  scrollTo.mockReset();
+  reducedMotion = false;
+  history.replaceState(null, '', '/');
+  document.body.innerHTML = `
+    <a id="to-team" href="/#team">Team</a>
+    <a id="to-other-page" href="/events/hack-night#team">Hack Night</a>
+    <a id="to-nowhere" href="/#gone">Gone</a>
+    <section id="team"><h2>The Team</h2></section>`;
+});
+
+/** Clicks a link the way a mouse does; `init` adds modifier keys. Returns the click, to see if it was cancelled. */
+function click(id: string, init: MouseEventInit = {}): MouseEvent {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
+  document.getElementById(id)?.dispatchEvent(event);
+  return event;
+}
+
+describe('a link to a section of the same page', () => {
+  it('scrolls there smoothly instead of jumping, and puts the section in the address', () => {
+    const event = click('to-team');
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(scrollTo).toHaveBeenCalledWith(
+      document.getElementById('team'),
+      expect.objectContaining({ immediate: false, force: true }),
+    );
+    expect(location.hash).toBe('#team');
+  });
+
+  it('moves keyboard focus to the section once it arrives, without adding it to the Tab order', () => {
+    click('to-team');
+    scrollTo.mock.calls[0]?.[1].onComplete?.();
+
+    const section = document.getElementById('team');
+    expect(document.activeElement).toBe(section);
+    expect(section?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('jumps straight there with reduced motion on', () => {
+    reducedMotion = true;
+    click('to-team');
+
+    expect(scrollTo).toHaveBeenCalledWith(
+      document.getElementById('team'),
+      expect.objectContaining({ immediate: true }),
+    );
+  });
+});
+
+describe('links it leaves to the browser', () => {
+  it.each([
+    ['a link to another page', 'to-other-page', {}],
+    ['a link to a section that is not on the page', 'to-nowhere', {}],
+    ['a click that opens a new tab', 'to-team', { ctrlKey: true }],
+  ])('%s', (_, id, init) => {
+    const event = click(id, init);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('a click another script already handled', () => {
+    document.getElementById('to-team')?.addEventListener('click', (event) => event.preventDefault());
+
+    click('to-team');
+
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
