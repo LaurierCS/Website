@@ -1,0 +1,74 @@
+/**
+ * Smooth scrolling on every page: the wheel and trackpad glide instead of stepping (Lenis), and a link to a section
+ * of the same page (the header's Events or Team, "See what's on") scrolls there instead of jumping. It lands below
+ * the sticky header, the address gets the section's #name like a normal link, and keyboard focus moves to the
+ * section so Tab carries on from there. With reduced motion on, both stay the browser's own instant scroll.
+ */
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+/**
+ * How the wheel glides: the share of the way left that's covered each frame. Lower is slower and softer; Lenis's
+ * own default (0.1) felt close to normal scrolling.
+ */
+const WHEEL_GLIDE = 0.07;
+/**
+ * How long a link takes to scroll to its section: a short hop is quick, a long way takes longer, so it never rushes
+ * down the page and stops dead. In seconds, plus seconds per pixel of distance, and the least and most it takes.
+ */
+const LINK_SCROLL = { base: 0.5, perPx: 0.0004, least: 0.8, most: 2 } as const;
+/** Speeds up gently and slows down well before it arrives. */
+const easeInOutQuart = (t: number): number => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
+
+/** How long scrolling `distance` pixels to a section takes, in seconds. */
+function linkScrollSeconds(distance: number): number {
+  return Math.min(LINK_SCROLL.most, Math.max(LINK_SCROLL.least, LINK_SCROLL.base + distance * LINK_SCROLL.perPx));
+}
+
+const lenis = new Lenis({
+  autoRaf: true,
+  lerp: WHEEL_GLIDE,
+  // An open menu or poster hides the page's overflow; Lenis stops while it does, so the page behind stays put.
+  autoToggle: true,
+  // Lists that scroll on their own (like the ticket archive) keep scrolling themselves, not the page.
+  allowNestedScroll: true,
+});
+
+/** The section a link points at, when it's on this page; null for any other link. */
+function sectionOnThisPage(link: HTMLAnchorElement): HTMLElement | null {
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname || url.hash === '') return null;
+  try {
+    return document.getElementById(decodeURIComponent(url.hash.slice(1)));
+  } catch {
+    // A hand-written href with a broken escape (`#%`) names no section.
+    return null;
+  }
+}
+
+document.addEventListener('click', (event) => {
+  // A modified click (new tab, new window) or one a script already handled is left to the browser.
+  const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+  if (event.defaultPrevented || event.button !== 0 || modified) return;
+  const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href*="#"]') : null;
+  const section = link ? sectionOnThisPage(link) : null;
+  if (!link || !section) return;
+
+  event.preventDefault();
+  history.pushState(null, '', link.hash);
+  // `force`: a link in the phone menu is followed as the menu closes, while Lenis may still be stopped for it.
+  lenis.scrollTo(section, {
+    immediate: reducedMotion.matches,
+    duration: linkScrollSeconds(Math.abs(section.getBoundingClientRect().top)),
+    easing: easeInOutQuart,
+    force: true,
+    onComplete: () => {
+      // Like a jump, the next Tab starts from the section. A section isn't focusable on its own, so it's made
+      // focusable by script only (-1 keeps it out of the Tab order).
+      if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
+      section.focus({ preventScroll: true });
+    },
+  });
+});
