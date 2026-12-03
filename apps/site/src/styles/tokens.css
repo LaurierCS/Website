@@ -107,16 +107,53 @@
   /*
    * The rolling team credits: how tall they are, the heading column beside them on a wide screen, and the
    * credits column itself, wide and in between (with the still's column and the prints' column either side taking
-   * the rest).
+   * the rest). They're as tall as the screen allows once the header, the footer and the section's bottom edge are
+   * taken off, so scrolled to the bottom, the whole stage and the footer fit on a laptop; between a floor and a
+   * ceiling, and under the floor the contact sheet shows instead (`scripts/team-credits.ts` matches it).
    */
-  --credits-height: 58rem;
+  /* The header, the footer, and air under the header for the title (the section's bottom edge is thin). */
+  --credits-room: 13rem;
+  --credits-height: clamp(36rem, 100svh - var(--credits-room), 58rem);
   --credits-aside: 25rem;
+  --credits-aside-short: 22rem; /* on a short screen, so two prints fit side by side */
   --credits-width: 30rem;
   --credits-width-stacked: 24rem; /* with the heading above: only as wide as the longest names need */
-  --credits-fade: 11rem; /* how far in from the top and bottom the credits fade */
-  /* The birds' couch in the corner of the rolling credits: the widest it shows, and the shape of its picture. */
-  --couch-width: 20rem;
+  --credits-fade: calc(var(--credits-height) * 0.19); /* how far in from the top and bottom the credits fade */
+  /*
+   * A print beside the credits: upright, in a column of three where the stage is tall enough. On a short stage a
+   * computer puts them two side by side and one under, still upright; between a phone and a computer they lie on
+   * their side (photo left, name right).
+   */
+  --credit-print-width: 11rem;
+  --credit-print-width-sideways: 17rem;
+  --credit-print-photo-sideways: 4.5rem;
+  /* A still beside the credits: narrow enough that the two in a group fit their column's height. */
+  --still-width: min(100%, (100cqh + 2rem) * 0.85);
+  /*
+   * On a short computer screen the two stills sit side by side, staggered, the second overlapping only a quarter
+   * of the first's height instead of sitting under it, so each can be bigger and both stay easy to see: up to 80%
+   * of the column's width, or as wide as lets the pair fit its height (a still is 16:9, so the pair is about
+   * 1.75 stills tall).
+   */
+  --still-width-short: min(80cqw, 100cqh);
+  --still-overlap-short: calc(var(--still-width-short) * 0.14);
+  /*
+   * The birds' couch in the corner of the rolling credits: the widest it shows (smaller on a shorter stage), the
+   * shape of its picture, how far it sinks over the footer (half its height, but no more than about the footer's
+   * height, so it never pokes out under the page; plus the section's thin bottom edge), and how much room the
+   * stills leave above the part that shows (a little less than all of it: they may tuck behind its top).
+   */
+  --couch-width: min(20rem, var(--credits-height) * 0.34);
   --couch-aspect: 1062 / 858;
+  --couch-sink: calc(min(var(--couch-width) * 0.404, 5rem) + 0.5rem);
+  --couch-clearance: calc(var(--couch-width) * 0.808 - min(var(--couch-width) * 0.404, 5rem) - 2.5rem);
+  /*
+   * Where the couch sits across, measured from the left of the stills' column, which lines up with the footer's
+   * text: a set distance in (`--couch-left-least`), clear of that text, so it stays put as the window narrows;
+   * or just past the column's right edge, if that's further right.
+   */
+  --couch-left-least: 13.5rem;
+  --couch-left: max(var(--couch-left-least), 100% - var(--couch-width) + 4.5rem);
   --radius-lid: 1.625rem;
   --max: 1280px;
   /* How far a jump to a section stops short of it, so the header that stays at the top doesn't cover its title. */

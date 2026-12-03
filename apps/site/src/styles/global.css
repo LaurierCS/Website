@@ -5,6 +5,14 @@
 @import "./tokens.css";
 
 /*
+ * `short-stage:`: a window too short for three upright prints in a column beside the rolling credits (the stage
+ * is the screen's height less `--credits-room`, and the column needs about 55rem of it). On a computer the
+ * prints sit two side by side and one under, with the columns around them a little narrower; between a phone
+ * and a computer they lie on their side.
+ */
+@custom-variant short-stage (@media (max-height: 68rem));
+
+/*
  * Tailwind utilities map onto the brand tokens and nothing else: the default palette and fonts are switched
  * off, so `bg-pink` works and `bg-purple-500` does not.
  */
@@ -100,6 +108,11 @@
    * variables, so the value is written here rather than in tokens.css.
    */
   --breakpoint-nav: 64rem;
+  /*
+   * The narrowest a print's row of links can be and still fit "Connect" beside the GitHub button. Narrower, the
+   * LinkedIn button shows just its icon (`@max-print-links:` variant), so the two stay on one line.
+   */
+  --container-print-links: 8.25rem;
 
   /*
    * The narrowest an event ticket can be and still sit side by side with every part showing (date stub, photo,
@@ -185,6 +198,14 @@
 }
 
 @layer components {
+  /*
+   * A box its children can size themselves against, by height as well as width (`cqh`, `cqw`): the columns
+   * beside the rolling credits, so their prints and stills shrink to fit a shorter stage.
+   */
+  .size-container {
+    container-type: size;
+  }
+
   /*
    * The two notches of an event ticket, cut right through it (not painted on) so whatever lies behind shows: the
    * page pattern, or another ticket. They sit where the perforated seam meets the edges: left and right of the

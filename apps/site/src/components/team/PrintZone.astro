@@ -34,8 +34,12 @@ const GitHub = SOCIAL_ICONS.github;
         <div
           data-group={index}
           inert
-          class="group/spread pointer-events-none col-start-1 row-start-1 flex flex-col items-center justify-around gap-6"
+          class="group/spread pointer-events-none col-start-1 row-start-1 flex flex-col items-center justify-around gap-6 xl:short-stage:grid xl:short-stage:grid-cols-2 xl:short-stage:content-center xl:short-stage:gap-x-4 xl:short-stage:gap-y-3"
         >
+          {/*
+            On a short computer screen the three sit two side by side and the third under them, in the middle. The
+            third sits behind the two, so if a tilt brings them close, it never covers their buttons.
+          */}
           {prints.map(({ member, slot, tilt, nudge }) => (
             <div
               data-person={member.id}
@@ -44,27 +48,47 @@ const GitHub = SOCIAL_ICONS.github;
                 '--drop-delay': `${slot * DROP_STAGGER_MS}ms`,
                 '--nudge': `${nudge}rem`,
               }}
-              class="relative w-full max-w-44 -translate-y-6 xl:left-(--nudge) rotate-(--tilt) opacity-0 transition-[opacity,translate] duration-(--dur-roll) ease-(--ease-out) group-data-current/spread:pointer-events-auto group-data-current/spread:translate-y-0 group-data-current/spread:opacity-100 group-data-current/spread:delay-(--drop-delay)"
+              class:list={[
+                'relative w-full max-w-(--credit-print-width) -translate-y-6 short-stage:max-xl:max-w-(--credit-print-width-sideways) xl:left-(--nudge) xl:short-stage:left-0 rotate-(--tilt) opacity-0 transition-[opacity,translate] duration-(--dur-roll) ease-(--ease-out) group-data-current/spread:pointer-events-auto group-data-current/spread:translate-y-0 group-data-current/spread:opacity-100 group-data-current/spread:delay-(--drop-delay)',
+                slot === 2
+                  ? 'xl:short-stage:col-span-2 xl:short-stage:w-1/2 xl:short-stage:justify-self-center'
+                  : 'xl:short-stage:z-10',
+              ]}
             >
               {/*
                 The print itself, a layer of its own so it can grow the moment it's pointed at (or its name is),
-                with a quick spring, while the layer around it does the slower drop in and fade.
+                with a quick spring, while the layer around it does the slower drop in and fade. Between a phone
+                and a computer, on a short stage, it lies on its side: the photo in a column of its own on the
+                left, the name, role and links stacked beside it.
               */}
-              <div class="rounded-sm bg-print p-2.5 pb-3.5 text-ink shadow-(--shadow-float) ring-yellow transition-[scale,box-shadow] duration-(--dur-base) ease-(--ease-spring) in-data-linked:scale-110 in-data-linked:ring-4 motion-reduce:transition-none">
-                <Headshot member={member} place={group.start + slot} class="text-5xl" />
-                <p class="mt-2 font-display text-lg leading-tight font-extrabold">{member.name}</p>
+              <div class="rounded-sm bg-print p-2.5 pb-3.5 text-ink shadow-(--shadow-float) ring-yellow transition-[scale,box-shadow] duration-(--dur-base) ease-(--ease-spring) in-data-linked:scale-110 in-data-linked:ring-4 short-stage:max-xl:grid short-stage:max-xl:grid-cols-[var(--credit-print-photo-sideways)_minmax(0,1fr)] short-stage:max-xl:items-center short-stage:max-xl:gap-x-3 short-stage:max-xl:pb-2.5 motion-reduce:transition-none">
+                <Headshot
+                  member={member}
+                  place={group.start + slot}
+                  class="text-5xl short-stage:max-xl:row-span-3 short-stage:max-xl:text-2xl"
+                />
+                <p class="mt-2 font-display text-lg leading-tight font-extrabold short-stage:max-xl:mt-0">
+                  {member.name}
+                </p>
                 {member.role && <p class="text-xs text-ink/70">{member.role}</p>}
                 {(member.linkedinUrl || member.githubUrl) && (
-                  <p class="mt-2 flex items-center gap-2">
+                  <p class="@container mt-2 flex items-center gap-2 short-stage:max-xl:mt-1.5">
                     {member.linkedinUrl && (
                       <a
                         href={member.linkedinUrl}
                         {...linkTarget(member.linkedinUrl)}
                         aria-label={`Connect with ${member.name} on LinkedIn`}
-                        class="inline-flex h-7 items-center gap-1.5 rounded-full bg-linkedin px-2.5 font-display text-xs font-bold text-white"
+                        class:list={[
+                          'inline-flex h-7 items-center justify-center gap-1.5 rounded-full bg-linkedin px-2.5 font-display text-xs font-bold text-white',
+                          member.githubUrl && '@max-print-links:w-7 @max-print-links:px-0',
+                        ]}
                       >
                         <LinkedIn class="size-3.5" aria-hidden="true" />
-                        Connect
+                        {/*
+                          Too narrow for the word beside the GitHub button: just the icon, the same size as it. With
+                          no GitHub button there's room, so it always says Connect.
+                        */}
+                        <span class:list={[member.githubUrl && '@max-print-links:hidden']}>Connect</span>
                       </a>
                     )}
                     {member.githubUrl && (
