@@ -26,17 +26,18 @@ const PLACE: Readonly<Record<StillPair['at'], string>> = {
   top: 'justify-start',
   middle: 'justify-center',
   bottom: 'justify-end',
+  apart: 'justify-between',
 };
 const SIDE = { start: 'self-start', end: 'self-end' } as const;
 const STILL =
-  'w-full -translate-y-6 xl:w-11/12 rotate-(--tilt) rounded-sm bg-print p-1 pb-1.5 text-ink opacity-0 shadow-(--shadow-float) transition-[opacity,translate] duration-(--dur-roll) ease-(--ease-out) group-data-current/spread:translate-y-0 group-data-current/spread:opacity-100';
+  'w-full max-w-(--still-width) -translate-y-6 xl:w-11/12 xl:short-stage:w-full xl:short-stage:max-w-(--still-width-short) rotate-(--tilt) rounded-sm bg-print p-1 pb-1.5 text-ink opacity-0 shadow-(--shadow-float) transition-[opacity,translate] duration-(--dur-roll) ease-(--ease-out) group-data-current/spread:translate-y-0 group-data-current/spread:opacity-100';
 
 /** The group's photos: the next two in turn, or the only one there is. */
 const photosFor = (index: number): readonly TeamPhoto[] =>
   stills.length === 1 ? stills : [stills[(index * 2) % stills.length], stills[(index * 2 + 1) % stills.length]];
 ---
 
-<div class:list={['grid', className]}>
+<div class:list={['size-container grid', className]}>
   {
     groups.map((_, index) => {
       const pair = CREDIT_SPREADS[index % CREDIT_SPREADS.length].stills;
@@ -56,8 +57,9 @@ const photosFor = (index: number): readonly TeamPhoto[] =>
               class:list={[
                 STILL,
                 SIDE[slots[place].side],
-                // The second overlaps the first and drops in just after it.
-                place > 0 && '-mt-(--overlap) group-data-current/spread:delay-(--dur-fast)',
+                // The second drops in just after the first and, when they're together, overlaps it.
+                place > 0 && 'group-data-current/spread:delay-(--dur-fast)',
+                place > 0 && pair.at !== 'apart' && '-mt-(--overlap) xl:short-stage:-mt-(--still-overlap-short)',
               ]}
             >
               <Image

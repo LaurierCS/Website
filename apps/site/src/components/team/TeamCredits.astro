@@ -10,11 +10,17 @@
  * - from `xl`, T1's: down the left, the heading, the counts with the link to join, and the stills; then the
  *   credits, and the prints to their right;
  * - in between: the heading on top, then the stills, the credits and the prints.
- * In both, three birds sit on a couch in the bottom-left corner, just above the footer, watching the credits like
- * a TV, and react as each group lights up.
+ * In both, three birds sit on a couch in the bottom-left corner, partway over the footer, watching the credits
+ * like a TV, and react as each group lights up.
  *
- * Where the credits can't roll (a phone, reduced motion, no JavaScript): T1 v2's contact sheet, each department
- * under its credit title with everyone's prints, and a bar at the bottom of the screen to jump between them.
+ * The rolling stage is as tall as the screen under the header (`--credits-height`), so the whole of it fits on a
+ * laptop with the footer under it. The stills shrink with it. On a short stage a computer shows the prints two
+ * side by side and one under (the columns either side narrower to make room); between a phone and a computer
+ * they lie on their side. Either way a group of three always fits, at a size that can be read.
+ *
+ * Where the credits can't roll (a phone, a window too short for the stage, reduced motion, no JavaScript): T1 v2's
+ * contact sheet, each department under its credit title with everyone's prints, and a bar at the bottom of the
+ * screen to jump between them.
  */
 import { creditFor, type TEAM } from '../../content/team';
 import { linkTarget } from '../../lib/links';
@@ -44,9 +50,13 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
 {/* Clipped at the sides, so a tilted print at the edge of its column never widens the page. */}
 <team-credits class="group relative isolate block overflow-x-clip">
   <Doodles spots={DOODLE_SPOTS.team} />
-  <section id="team" aria-labelledby="team-title" class="mx-auto max-w-(--max) px-4 py-16 nav:px-16 nav:py-24">
+  <section
+    id="team"
+    aria-labelledby="team-title"
+    class="mx-auto max-w-(--max) px-4 py-16 nav:px-16 nav:py-24 nav:group-data-rolling:pb-2"
+  >
     <div
-      class="relative grid grid-cols-1 gap-12 group-data-rolling:grid-cols-[minmax(0,1.3fr)_var(--credits-width-stacked)_minmax(0,1fr)] group-data-rolling:grid-rows-[auto_var(--credits-height)] group-data-rolling:gap-x-6 group-data-rolling:gap-y-10 xl:group-data-rolling:h-(--credits-height) xl:group-data-rolling:grid-cols-[var(--credits-aside)_var(--credits-width)_minmax(0,1fr)] xl:group-data-rolling:grid-rows-[auto_minmax(0,1fr)] xl:group-data-rolling:gap-x-10 xl:group-data-rolling:gap-y-6"
+      class="relative grid grid-cols-1 gap-12 group-data-rolling:grid-cols-[minmax(0,1.3fr)_var(--credits-width-stacked)_minmax(0,1fr)] group-data-rolling:grid-rows-[auto_var(--credits-height)] group-data-rolling:gap-x-6 group-data-rolling:gap-y-10 xl:group-data-rolling:h-(--credits-height) xl:group-data-rolling:grid-cols-[var(--credits-aside)_var(--credits-width)_minmax(0,1fr)] xl:group-data-rolling:short-stage:grid-cols-[var(--credits-aside-short)_var(--credits-width-stacked)_minmax(0,1fr)] xl:group-data-rolling:grid-rows-[auto_minmax(0,1fr)] xl:group-data-rolling:gap-x-10 xl:group-data-rolling:gap-y-6"
     >
       <header
         class="flex flex-col items-start gap-3.5 group-data-rolling:col-span-full group-data-rolling:items-center group-data-rolling:text-center xl:group-data-rolling:col-span-1 xl:group-data-rolling:items-start xl:group-data-rolling:text-start"
@@ -82,20 +92,31 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
             </svg>
           </a>
         </div>
-        <button
-          type="button"
-          data-pause
-          data-pause-text={copy.pause}
-          data-play-text={copy.play}
-          class="hidden items-center gap-2 font-display text-sm font-bold text-muted transition-colors duration-(--dur-fast) group-data-rolling:inline-flex hover:text-white"
+        <div
+          class="flex flex-wrap items-center gap-2 group-data-rolling:justify-center xl:group-data-rolling:justify-start"
         >
-          {/* Two bars while it plays; a triangle once it's paused. */}
-          <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path data-playing-icon d="M7 5h4v14H7zM13 5h4v14h-4z" />
-            <path data-paused-icon d="M8 5v14l11-7z" class="hidden" />
-          </svg>
-          <span data-pause-label>{copy.pause}</span>
-        </button>
+          <button
+            type="button"
+            data-pause
+            data-pause-text={copy.pause}
+            data-play-text={copy.play}
+            class="hidden items-center gap-2 font-display text-sm font-bold text-muted transition-colors duration-(--dur-fast) group-data-rolling:inline-flex hover:text-white"
+          >
+            {/* Two bars while it plays; a triangle once it's paused. */}
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path data-playing-icon d="M7 5h4v14H7zM13 5h4v14h-4z" />
+              <path data-paused-icon d="M8 5v14l11-7z" class="hidden" />
+            </svg>
+            <span data-pause-label>{copy.pause}</span>
+          </button>
+          {/*
+            On a computer with a mouse, a small pill after the button: hovering the names or a print stops the
+            credits too, so a pointer left over them doesn't look like the credits have broken.
+          */}
+          <p class="hidden rounded-full bg-raised px-3 py-1 font-display text-xs font-bold text-muted pointer-fine:group-data-rolling:inline-block">
+            {copy.hoverHint}
+          </p>
+        </div>
       </header>
 
       {/*
@@ -109,7 +130,7 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
           <StillZone
             groups={groups}
             stills={stills}
-            class="hidden group-data-rolling:col-start-1 group-data-rolling:row-start-2 group-data-rolling:grid group-data-rolling:-me-8 group-data-rolling:pb-44 xl:group-data-rolling:-ms-10 xl:group-data-rolling:me-0 xl:group-data-rolling:pb-44"
+            class="hidden group-data-rolling:col-start-1 group-data-rolling:row-start-2 group-data-rolling:grid group-data-rolling:-me-8 group-data-rolling:pb-(--couch-clearance) xl:group-data-rolling:-ms-10 xl:group-data-rolling:me-0"
           />
         )
       }
@@ -148,10 +169,12 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
 
       {/*
         Rolling: the birds on the couch, bottom left beside the credits, watching them like a TV. Placed in the
-        stills' grid cell but out of the layout, sunk through all of the section's bottom padding so the couch rests on
-        the footer's top edge (the art's own clear margin keeps it just above) without making the page any taller.
+        stills' grid cell but out of the layout, sunk partway over the footer (up to half its height, as far as the
+        footer is tall), which leaves the stills more room, without making the page any taller. Where the footer's
+        text sits on the left (from `nav`), it's placed a set distance from the left, so it stays clear of that
+        text however wide the window is (`--couch-left`).
       */}
-      <CouchCrew class="absolute col-start-1 col-end-2 row-start-2 -bottom-16 hidden group-data-rolling:right-0 group-data-rolling:block nav:-bottom-24 xl:group-data-rolling:-right-2" />
+      <CouchCrew class="absolute col-start-1 col-end-2 row-start-2 -bottom-16 hidden group-data-rolling:-right-16 group-data-rolling:block nav:-bottom-24 nav:group-data-rolling:right-auto nav:group-data-rolling:-bottom-(--couch-sink) nav:group-data-rolling:left-(--couch-left) nav:group-data-rolling:w-(--couch-width)" />
     </div>
   </section>
 </team-credits>

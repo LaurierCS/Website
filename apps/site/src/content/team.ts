@@ -17,6 +17,8 @@ export const TEAM = {
   /** The button that stops the credits rolling, and starts them again. */
   pause: 'Pause the credits',
   play: 'Play the credits',
+  /** The small pill after the button, on a computer with a mouse: the other way the credits stop. */
+  hoverHint: 'or hover a name or photo',
   /** The bar for jumping between departments on a phone. */
   jumpLabel: 'Jump to a department',
   /** The link to join, a yellow pill after the counts. */

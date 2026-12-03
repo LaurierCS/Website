@@ -80,6 +80,11 @@ describe('TeamCredits', () => {
     expect(page.querySelectorAll('[data-group] [data-person]')).toHaveLength(3);
   });
 
+  it('says that pointing at a name or photo stops the credits too', async () => {
+    const page = await renderSection();
+    expect(page.textContent).toContain(TEAM.hoverHint);
+  });
+
   it('links to joining the team, right after the counts', async () => {
     const page = await renderSection();
     const join = getByRole(page, 'link', { name: new RegExp(TEAM.join.label) });
