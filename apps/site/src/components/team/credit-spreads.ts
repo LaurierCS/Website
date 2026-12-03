@@ -4,7 +4,8 @@
  * top, middle or bottom of that space, the second overlapping the bottom of the first by its own amount, or apart,
  * one at the top and one at the bottom; each still to one side and tilted its own way, so groups in a row don't
  * land the same way. The prints go down the right, all the same size, each at its own tilt and (on the widest
- * layout) nudged a little sideways, so a group looks hand-pinned rather than lined up. Spreads are used in turn; a new spread is one more entry.
+ * layout) nudged a little sideways, so a group looks hand-pinned rather than lined up. Spreads are used in turn; a
+ * new spread is one more entry.
  */
 
 /** A print: its tilt in degrees and its sideways nudge in rem. */

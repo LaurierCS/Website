@@ -267,7 +267,7 @@ class TeamCredits extends HTMLElement {
 
     // A finger does the same as the wheel. Dragging down (the page heading up) rolls the credits back first, step
     // for step with the finger, and only then lets the page move; dragging up means "carry on". Done on the touch
-    // itself because a phone's own scrolling, once started, won't be put back the way the scrollbar's is.
+    // itself because a phone's own scrolling, once started, won't be put back the way the keyboard's is.
     let touchY: number | null = null;
     window.addEventListener(
       'touchstart',
