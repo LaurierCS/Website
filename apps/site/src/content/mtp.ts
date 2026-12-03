@@ -7,7 +7,7 @@ export const MTP = {
   label: 'Our flagship event',
   title: 'Meet the Professionals',
   summary:
-    'People who work in tech come in, tell students what the job is really like, answer every question, and stay to talk after.',
+    'People who work in technology come in, tell students what the job is really like, answer every question, and stay to talk after.',
   pitch: {
     /** The heading, a line each, so it never breaks somewhere awkward on a phone. */
     title: ['Work in tech?', 'Speak at the next one.'],
