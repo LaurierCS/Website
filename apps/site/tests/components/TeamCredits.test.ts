@@ -3,6 +3,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import TeamCredits from '../../src/components/team/TeamCredits.astro';
+import { CONCERT } from '../../src/content/concert';
 import { CREDITS, TEAM } from '../../src/content/team';
 import type { TeamPhoto } from '../../src/lib/photos';
 import { crews, type TeamMember } from '../../src/lib/team';
@@ -30,9 +31,9 @@ const STILLS: readonly TeamPhoto[] = [
 ];
 
 /** The section as a visitor's browser gets it. */
-async function renderSection(stills: readonly TeamPhoto[] = STILLS): Promise<HTMLElement> {
+async function renderSection(stills: readonly TeamPhoto[] = STILLS, teamCrews = CREWS): Promise<HTMLElement> {
   const container = await AstroContainer.create();
-  const html = await container.renderToString(TeamCredits, { props: { copy: TEAM, crews: CREWS, stills } });
+  const html = await container.renderToString(TeamCredits, { props: { copy: TEAM, crews: teamCrews, stills } });
   return new JSDOM(html).window.document.body;
 }
 
@@ -83,6 +84,19 @@ describe('TeamCredits', () => {
   it('says that pointing at a name or photo stops the credits too', async () => {
     const page = await renderSection();
     expect(page.textContent).toContain(TEAM.hoverHint);
+  });
+
+  it("puts the concert on the presidents' cards, with a way to start it from the keyboard", async () => {
+    const page = await renderSection();
+    // Admin's credit puts on the concert; the Admin crew is the first group.
+    expect(page.querySelector('concert-stage')?.getAttribute('data-groups')).toBe('0');
+    expect(getByRole(page, 'button', { name: CONCERT.copy.startLabel, hidden: true })).toBeTruthy();
+    expect(getByRole(page, 'button', { name: CONCERT.copy.end, hidden: true })).toBeTruthy();
+  });
+
+  it('leaves the concert out when no department in the credits puts one on', async () => {
+    const page = await renderSection(STILLS, crews([member('bo', 'Bo Chen', 'Engineering')]));
+    expect(page.querySelector('concert-stage')).toBeNull();
   });
 
   it('links to joining the team, right after the counts', async () => {

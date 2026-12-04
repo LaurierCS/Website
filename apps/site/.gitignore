@@ -22,3 +22,6 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+# concert songs for local testing: only songs we may host go live, added on purpose
+public/concert/

@@ -25,11 +25,14 @@ export const TEAM = {
   join: { label: 'Join the team', href: socialLink('discord').href },
 } as const;
 
-/** What a department is credited as, and its name in plain words under that. */
-export type Credit = Readonly<{ title: string; department: string }>;
+/**
+ * What a department is credited as, and its name in plain words under that. `concert`: clicking its people's cards
+ * puts on the little concert (content/concert.ts).
+ */
+export type Credit = Readonly<{ title: string; department: string; concert?: boolean }>;
 
 export const CREDITS: Readonly<Record<Department, Credit>> = {
-  Admin: { title: 'Directed by', department: 'Admin' },
+  Admin: { title: 'Directed by', department: 'Admin', concert: true },
   Engineering: { title: 'Special effects', department: 'Engineering' },
   Marketing: { title: 'Costumes & posters', department: 'Marketing' },
   Events: { title: 'Produced by', department: 'Events' },

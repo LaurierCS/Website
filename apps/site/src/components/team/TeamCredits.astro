@@ -26,6 +26,7 @@ import { creditFor, type TEAM } from '../../content/team';
 import { linkTarget } from '../../lib/links';
 import type { TeamPhoto } from '../../lib/photos';
 import { creditGroups, type Crew } from '../../lib/team';
+import ConcertStage from './ConcertStage.astro';
 import CouchCrew from './CouchCrew.astro';
 import CrewSheet from './CrewSheet.astro';
 import PrintZone from './PrintZone.astro';
@@ -43,6 +44,8 @@ const { copy, crews, stills } = Astro.props;
 const MOST_PER_GROUP = 3;
 const credits = crews.map((crew) => creditFor(crew.department));
 const groups = creditGroups(crews, MOST_PER_GROUP);
+// The groups whose cards put on the concert when clicked.
+const concertGroups = groups.flatMap((group, index) => (credits[group.crew]?.concert ? [index] : []));
 // Someone in two departments is one person.
 const people = new Set(crews.flatMap((crew) => crew.members.map((member) => member.id))).size;
 ---
@@ -177,6 +180,8 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
       <CouchCrew class="absolute col-start-1 col-end-2 row-start-2 -bottom-16 hidden group-data-rolling:-right-16 group-data-rolling:block nav:-bottom-24 nav:group-data-rolling:right-auto nav:group-data-rolling:-bottom-(--couch-sink) nav:group-data-rolling:left-(--couch-left) nav:group-data-rolling:w-(--couch-width)" />
     </div>
   </section>
+  {/* The presidents' concert, put on by clicking their cards: an add-on over the credits, in its own files. */}
+  {concertGroups.length > 0 && <ConcertStage groups={concertGroups} />}
 </team-credits>
 
 <script>

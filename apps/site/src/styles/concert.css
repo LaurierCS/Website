@@ -1,0 +1,790 @@
+/*
+ * The presidents' concert (components/team/ConcertStage.astro). Everything here moves by transform and opacity,
+ * nothing flashes (lights fade in and out over a second or more), and nothing runs with reduced motion, because
+ * the script never starts the show then. `data-phase` on the stage says where the show is: building up, at its
+ * peak, or fading out.
+ */
+concert-stage {
+  /* How dark the page goes, the lights' colours, how long things take, and where the header ends (set by script). */
+  --concert-dim: rgb(2 4 10 / 0.62);
+  --concert-top: 5.5rem;
+  --concert-build: 600ms;
+  --concert-out: 1.5s;
+  --concert-beam-left: var(--pink);
+  --concert-beam-right: var(--blue);
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+/*
+ * The presidents' cards, during the show: in front of it (the stage sits at 45), so the lights, lasers and bars
+ * are all behind them. They're in the same stacking context as the stage, inside the team credits.
+ */
+[data-concert-on] {
+  z-index: 50;
+}
+
+/* The whole stage: hidden until the show starts. */
+.concert-show {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--concert-out) ease,
+    visibility 0s linear var(--concert-out);
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-show {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity var(--concert-build) ease;
+}
+
+/* The page dims, except two soft pools round the cards, like spotlights on them. */
+.concert-dim {
+  position: absolute;
+  inset: 0;
+  background: var(--concert-dim);
+  --pool: radial-gradient(
+      ellipse var(--hole-w, 0) var(--hole-h, 0) at var(--hole-1-x, -50%) var(--hole-1-y, -50%),
+      #0000 55%,
+      #000 100%
+    ),
+    radial-gradient(
+      ellipse var(--hole-w, 0) var(--hole-h, 0) at var(--hole-2-x, -50%) var(--hole-2-y, -50%),
+      #0000 55%,
+      #000 100%
+    );
+  mask-image: var(--pool);
+  mask-composite: intersect;
+}
+
+/* The LED rails under the header and along the bottom: a slow chase of the brand colours. */
+.concert-rail {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 0.5rem;
+}
+.concert-rail--top {
+  top: calc(var(--concert-top) + 0.25rem);
+}
+.concert-rail--bottom {
+  bottom: 0.375rem;
+}
+.concert-rail span {
+  width: 0.75rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: var(--led, var(--pink));
+  box-shadow: 0 0 0.6rem var(--led, var(--pink));
+  opacity: 0;
+}
+.concert-rail span:nth-child(5n + 2) {
+  --led: var(--yellow);
+}
+.concert-rail span:nth-child(5n + 3) {
+  --led: var(--blue);
+}
+.concert-rail span:nth-child(5n + 4) {
+  --led: var(--light-blue);
+}
+.concert-rail span:nth-child(5n + 5) {
+  --led: var(--orange);
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-rail span {
+  animation: concert-led 1.6s ease-in-out calc(var(--i) * 25ms) infinite alternate;
+}
+@keyframes concert-led {
+  from {
+    opacity: 0.3;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The two stage lights by the header, turning to aim at the cards (the angle is set by script). */
+.concert-spot {
+  position: absolute;
+  top: calc(var(--concert-top) - 0.125rem);
+  width: 4.5rem;
+  height: 4.5rem;
+}
+.concert-spot--left {
+  left: 0.5rem;
+}
+.concert-spot--right {
+  right: 0.5rem;
+}
+.concert-can {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: #fff;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.concert-can__head {
+  transform-origin: 36px 24px;
+  transform: rotate(0deg);
+  transition: transform 600ms var(--ease-spring);
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-can__head {
+  transform: rotate(var(--aim, 0deg));
+}
+.concert-can__dark {
+  fill: #2b3442;
+}
+.concert-can__mid {
+  fill: #4d5a6d;
+}
+.concert-can__body {
+  fill: #3b4656;
+}
+.concert-can__yoke {
+  fill: none;
+  stroke: #4d5a6d;
+  stroke-width: 5;
+  paint-order: stroke;
+}
+.concert-can__lens {
+  fill: var(--yellow);
+  stroke: none;
+  filter: drop-shadow(0 0 6px var(--yellow));
+}
+
+/* The beams: from each lens to its card, fading out along the way. */
+.concert-beam {
+  position: absolute;
+  left: var(--from-x, 0);
+  top: var(--from-y, 0);
+  width: var(--length, 0);
+  height: 15rem;
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+  rotate: var(--angle, 0deg);
+  clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 500ms ease 400ms;
+}
+concert-stage[data-phase="peak"] .concert-beam {
+  /* At the peak the beams sway a little, as if someone's working the lights. */
+  animation: concert-sway 2.4s ease-in-out infinite alternate;
+}
+@keyframes concert-sway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+.concert-beam[data-beam="left"] {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--concert-beam-left) 55%, transparent),
+    color-mix(in srgb, var(--concert-beam-left) 8%, transparent)
+  );
+}
+.concert-beam[data-beam="right"] {
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--concert-beam-right) 55%, transparent),
+    color-mix(in srgb, var(--concert-beam-right) 8%, transparent)
+  );
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-beam {
+  opacity: 1;
+}
+
+/* The disco ball, dropping in on its string and turning: its mirror tiles slide round it, catching the colours. */
+.concert-ball {
+  position: absolute;
+  top: calc(var(--concert-top) + 0.25rem);
+  left: 50%;
+  width: 3.5rem;
+  translate: -50% -9rem;
+  transition: translate 800ms var(--ease-spring) 300ms;
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-ball {
+  translate: -50% 0;
+}
+.concert-ball__string {
+  display: block;
+  width: 2px;
+  height: 2.25rem;
+  margin-inline: auto;
+  background: #94a3b8;
+}
+.concert-ball__ball {
+  position: relative;
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: #5a6478;
+}
+.concert-ball__ball::after {
+  /* Round shading over the tiles: darker at the rim. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3 0, #0000 45%, rgb(2 4 10 / 0.55) 100%);
+}
+.concert-ball__tiles {
+  position: absolute;
+  inset: 0 -100% 0 0;
+  background-image:
+    linear-gradient(90deg, rgb(15 23 42 / 0.55) 1px, #0000 1px),
+    linear-gradient(rgb(15 23 42 / 0.55) 1px, #0000 1px),
+    linear-gradient(
+      100deg,
+      #e2e8f0,
+      #8b95a7 14%,
+      var(--pink) 22%,
+      #cbd5e1 32%,
+      var(--light-blue) 42%,
+      #8b95a7 50%,
+      #e2e8f0 64%,
+      var(--yellow) 72%,
+      #cbd5e1 82%,
+      var(--blue) 90%,
+      #e2e8f0
+    );
+  background-size:
+    7px 7px,
+    7px 7px,
+    50% 100%;
+  animation: concert-spin 3s linear infinite;
+}
+@keyframes concert-spin {
+  to {
+    translate: -50% 0;
+  }
+}
+.concert-ball__glint {
+  position: absolute;
+  left: var(--x);
+  top: calc(2.25rem + var(--y));
+  width: 0.6rem;
+  height: 0.6rem;
+  background: #fff;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px #fff);
+  opacity: 0;
+  animation: concert-glint 2s ease-in-out var(--d) infinite;
+}
+@keyframes concert-glint {
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Things only at the peak: the specks the ball throws, smoke, confetti, lasers and the bars. */
+.concert-peak {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+concert-stage[data-phase="peak"] .concert-peak {
+  opacity: 1;
+}
+.concert-speck {
+  position: absolute;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: var(--speck, #fff);
+  box-shadow: 0 0 0.4rem var(--speck, #fff);
+  opacity: 0.7;
+  animation: concert-drift 6s ease-in-out calc(var(--i) * -0.4s) infinite alternate;
+}
+.concert-speck:nth-child(3n + 1) {
+  --speck: var(--pink);
+}
+.concert-speck:nth-child(3n + 2) {
+  --speck: var(--light-blue);
+}
+@keyframes concert-drift {
+  to {
+    translate: 4rem 1rem;
+  }
+}
+.concert-smoke {
+  position: absolute;
+  bottom: -4rem;
+  width: 22rem;
+  height: 9rem;
+  border-radius: 50%;
+  background: rgb(220 226 240 / 0.08);
+  filter: blur(30px);
+  animation: concert-smoke 5s ease-in-out calc(var(--i) * -0.9s) infinite alternate;
+}
+@keyframes concert-smoke {
+  to {
+    translate: 2rem -3rem;
+    opacity: 0.6;
+  }
+}
+.concert-confetti {
+  position: absolute;
+  top: -1rem;
+  width: 0.4rem;
+  height: 0.8rem;
+  border-radius: 1px;
+  background: var(--bit, var(--pink));
+  animation: concert-fall calc(4s + var(--i) % 5 * 0.4s) linear calc(var(--i) * -0.27s) infinite;
+}
+.concert-confetti:nth-child(4n + 1) {
+  --bit: var(--yellow);
+}
+.concert-confetti:nth-child(4n + 2) {
+  --bit: var(--blue);
+}
+.concert-confetti:nth-child(4n + 3) {
+  --bit: var(--light-blue);
+}
+@keyframes concert-fall {
+  to {
+    translate: 3rem 110vh;
+    rotate: 540deg;
+  }
+}
+
+/*
+ * A laser from behind a photo: it starts at the card's middle, hidden by the card (which sits in front of the
+ * show), so whatever the angle it comes out of the card's edge. At the peak each one grows out from the card, one
+ * after another, then sweeps.
+ */
+.concert-laser {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 140vmax;
+  height: 3px;
+  transform-origin: 0 50%;
+  rotate: var(--a);
+  background: linear-gradient(to right, var(--c), #0000 45%);
+  filter: drop-shadow(0 0 5px var(--c));
+  scale: 0 1;
+  transition: scale 900ms var(--ease-out) calc(var(--i) * 120ms);
+  animation: concert-sweep 3.4s ease-in-out calc(var(--i) * -0.5s) infinite alternate;
+}
+concert-stage[data-phase="peak"] .concert-laser {
+  scale: 1 1;
+}
+@keyframes concert-sweep {
+  to {
+    rotate: calc(var(--a) + 14deg);
+  }
+}
+
+/* Rays behind a card: a slowly turning burst in the brand colours, faded at its edge (size and pulse by script). */
+.concert-halo {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: var(--size);
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--pink) 45%, transparent) 0deg 6deg,
+    #0000 6deg 18deg,
+    color-mix(in srgb, var(--light-blue) 40%, transparent) 18deg 24deg,
+    #0000 24deg 36deg
+  );
+  mask-image: radial-gradient(circle, #000 20%, #0000 70%);
+  mix-blend-mode: screen;
+  animation: concert-rays 14s linear infinite;
+}
+@keyframes concert-rays {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* A glow along the floor, in the brand colours, swelling with the bass (by script). */
+.concert-wash {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 9rem;
+  background:
+    radial-gradient(60% 100% at 20% 100%, color-mix(in srgb, var(--pink) 45%, transparent), #0000),
+    radial-gradient(60% 100% at 80% 100%, color-mix(in srgb, var(--blue) 45%, transparent), #0000);
+  opacity: 0.25;
+}
+
+/* The bars round a card, like a music visualiser's ring but square: each grows outward from the card's edge. */
+.concert-bars {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  translate: -50% -50%;
+  rotate: var(--tilt);
+}
+.concert-bar {
+  position: absolute;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 6px var(--c);
+}
+.concert-bar[data-side="top"],
+.concert-bar[data-side="bottom"] {
+  width: 3px;
+  height: 1.6rem;
+}
+.concert-bar[data-side="left"],
+.concert-bar[data-side="right"] {
+  width: 1.6rem;
+  height: 3px;
+}
+.concert-bar[data-side="top"] {
+  bottom: calc(100% + 6px);
+  transform-origin: 50% 100%;
+}
+.concert-bar[data-side="bottom"] {
+  top: calc(100% + 6px);
+  transform-origin: 50% 0;
+}
+.concert-bar[data-side="left"] {
+  right: calc(100% + 6px);
+  transform-origin: 100% 50%;
+}
+.concert-bar[data-side="right"] {
+  left: calc(100% + 6px);
+  transform-origin: 0 50%;
+}
+
+/* The "click me" beside the cards (placed by script). */
+.concert-hint {
+  position: absolute;
+  left: var(--x, 0);
+  top: var(--y, 0);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  pointer-events: auto;
+  font-family: var(--font-head);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--yellow);
+  cursor: pointer;
+  transition: scale var(--dur-fast) var(--ease-spring);
+}
+.concert-hint:hover {
+  scale: 1.06;
+}
+.concert-hint:active {
+  scale: 0.97;
+}
+.concert-hint:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+.concert-hint span {
+  /* Only the words lean, so the arrow's tip stays where it's placed. */
+  display: inline-block;
+  rotate: -6deg;
+}
+.concert-hint svg {
+  width: 3.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.concert-hint[hidden] {
+  display: none;
+}
+
+/* "End the show", above the cards (placed by script). */
+.concert-end {
+  position: absolute;
+  left: var(--x, 0);
+  top: var(--y, 0);
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--bg-window);
+  font-family: var(--font-head);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: #fff;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 300ms ease,
+    visibility 0s linear 300ms,
+    scale var(--dur-fast) var(--ease-spring);
+}
+.concert-end span {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  background: var(--pink);
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-end {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 300ms ease,
+    scale var(--dur-fast) var(--ease-spring);
+}
+.concert-end:hover {
+  scale: 1.05;
+}
+.concert-end:active {
+  scale: 0.97;
+}
+.concert-end:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 3px;
+}
+
+/* The record player, bottom right: the record with the cover as its label, the song, and the volume tab. */
+.concert-player {
+  position: absolute;
+  right: 3.75rem;
+  /* Clear of the footer's line along the bottom of the page. */
+  bottom: 3.5rem;
+  display: flex;
+  width: 18.75rem;
+  height: 6.875rem;
+  border: 3px solid #fff;
+  border-radius: 1.5rem;
+  background: var(--bg-window);
+  box-shadow: var(--shadow-float);
+  color: #fff;
+  font-family: var(--font-head);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 1.5rem;
+  transition:
+    opacity 400ms ease,
+    translate 600ms var(--ease-spring),
+    visibility 0s linear 600ms;
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-player {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  translate: 0 0;
+  transition:
+    opacity 400ms ease,
+    translate 600ms var(--ease-spring);
+}
+.concert-record {
+  position: relative;
+  width: 7.25rem;
+  flex: none;
+}
+.concert-record__disc {
+  position: absolute;
+  left: 0.6rem;
+  top: -2.1rem;
+  display: grid;
+  place-items: center;
+  width: 6.25rem;
+  height: 6.25rem;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, #fff0, #fff3 8%, #fff0 18%, #fff0 55%, #fff2 64%, #fff0 74%),
+    repeating-radial-gradient(circle, #121418 0 2px, #1c1f26 2px 3px);
+  animation: concert-record 1.8s linear infinite;
+  animation-play-state: paused;
+}
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-record__disc {
+  animation-play-state: running;
+}
+@keyframes concert-record {
+  to {
+    rotate: 360deg;
+  }
+}
+.concert-record__label {
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 50%;
+  object-fit: cover;
+  outline: 4px solid #121418;
+}
+.concert-record__disc::after {
+  /* The spindle hole. */
+  content: "";
+  position: absolute;
+  width: 0.3rem;
+  height: 0.3rem;
+  border-radius: 50%;
+  background: #121418;
+}
+.concert-record__by {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.5rem;
+  text-align: center;
+  line-height: 1.05;
+}
+.concert-record__by span {
+  display: block;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--yellow);
+  text-transform: uppercase;
+}
+.concert-record__by strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+.concert-player__song {
+  min-width: 0;
+  flex: 1;
+  padding: 0.85rem 1.2rem 0 0.3rem;
+}
+.concert-player__label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--yellow);
+  text-transform: uppercase;
+}
+.concert-player__title {
+  display: block;
+  overflow: hidden;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+.concert-player__title:hover {
+  text-decoration: underline;
+}
+.concert-player__artist {
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
+}
+.concert-player__track {
+  display: block;
+  height: 5px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #4d5a6d;
+}
+.concert-player__track span {
+  display: block;
+  height: 100%;
+  background: var(--pink);
+  transform-origin: 0 50%;
+  scale: 0 1;
+}
+.concert-player__time {
+  margin-top: 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--muted);
+}
+
+/* The volume tab on the player's right edge: drag up for louder. */
+.concert-volume {
+  position: absolute;
+  top: 0.25rem;
+  /* Just outside the player's border, so the tab reads as part of it. */
+  left: calc(100% + 3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: 2.5rem;
+  height: 6.25rem;
+  padding: 0.6rem 0 0.5rem;
+  border: 2px solid #fff;
+  border-left: 0;
+  border-radius: 0 0.625rem 0.625rem 0;
+  background: var(--bg-window);
+}
+.concert-volume input {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 0.85rem;
+  height: 3.4rem;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.concert-volume input::-webkit-slider-runnable-track {
+  width: 4px;
+  margin-inline: auto;
+  border-radius: 2px;
+  background: linear-gradient(to top, var(--yellow) var(--level, 60%), #4d5a6d var(--level, 60%));
+}
+.concert-volume input::-moz-range-track {
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to top, var(--yellow) var(--level, 60%), #4d5a6d var(--level, 60%));
+}
+.concert-volume input::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: #fff;
+}
+.concert-volume input::-moz-range-thumb {
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.concert-volume input:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+.concert-volume svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.concert-volume__speaker {
+  fill: #fff;
+}
+.concert-volume[data-muted] [data-wave] {
+  opacity: 0;
+}
