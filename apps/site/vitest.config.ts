@@ -7,5 +7,7 @@ import { getViteConfig } from 'astro/config';
 export default getViteConfig({
   test: {
     include: ['tests/**/*.test.ts'],
+    // Short failure messages: what a query looked for, without the whole page's HTML.
+    setupFiles: ['./tests/setup.ts'],
   },
 });
