@@ -36,9 +36,8 @@ export const CONCERT = {
   surferCrossS: 10,
   /** Who gets passed over the crowd, in turn. */
   surfers: ['doug', 'krill', 'coco'],
-  /** The finale starts this long before the end, and the encore button stays up this long after, in seconds. */
+  /** The finale starts this long before the end, in seconds. */
   finaleS: 5,
-  encoreS: 6,
   songs: [
     {
       title: 'Instant Crush',
@@ -59,7 +58,6 @@ export const CONCERT = {
     listen: 'Listen on Spotify',
     volume: 'Volume',
     end: 'End the show',
-    encore: 'Encore?',
     /** What the fans in the crowd hold up. */
     signs: ['MICHELLE ♥', 'NAOMI 4 PRES', 'LCS!!'],
   },

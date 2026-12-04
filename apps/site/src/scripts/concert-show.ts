@@ -157,8 +157,6 @@ class ConcertStage extends HTMLElement {
   private surferPictures: string[] = [];
   private surfers: Surfer[] = [];
   private surfs = 0;
-  private songIndex = -1;
-  private encoreTimer: gsap.core.Tween | null = null;
   /** Each follow spot's swing, while it has a surfer to light. */
   private followAt: FollowSpot[] = [];
   private followLastAt = 0;
@@ -225,8 +223,7 @@ class ConcertStage extends HTMLElement {
       });
     }
     requiredElement(this, '[data-concert-end]').addEventListener('click', () => {
-      if (this.hasAttribute('data-encore')) this.encore();
-      else this.end();
+      this.end();
     });
     this.volumeInput.addEventListener('input', () => this.setVolume(Number(this.volumeInput.value)));
     window.addEventListener('keydown', (event) => {
@@ -264,7 +261,7 @@ class ConcertStage extends HTMLElement {
   }
 
   private showHint(): void {
-    this.hint.hidden = !this.isLit() || this.phase !== null || this.hasAttribute('data-encore');
+    this.hint.hidden = !this.isLit() || this.phase !== null;
     if (!this.hint.hidden) this.placeHint();
   }
 
@@ -282,11 +279,10 @@ class ConcertStage extends HTMLElement {
     this.hint.style.setProperty('--y', `${box.top - 36 - 34 * unit}px`);
   }
 
-  /** Starts the show: a song at random, or `songIndex` (the next one, for an encore). */
-  private start(songIndex = Math.floor(Math.random() * CONCERT.songs.length)): void {
+  /** Starts the show, with a song at random. */
+  private start(): void {
     if (this.phase || !this.isLit()) return;
-    this.songIndex = songIndex;
-    this.song = CONCERT.songs[songIndex] ?? null;
+    this.song = CONCERT.songs[Math.floor(Math.random() * CONCERT.songs.length)] ?? null;
     if (!this.song) return;
     this.credits.dispatchEvent(new Event(CREDITS_HOLD));
     this.scrollAtStart = window.scrollY;
@@ -336,35 +332,8 @@ class ConcertStage extends HTMLElement {
     for (const person of this.people) person.removeAttribute('data-carry');
     for (const stick of this.crowd.querySelectorAll('.concert-stick')) stick.remove();
     for (const cannon of this.querySelectorAll('[data-cannon]')) cannon.removeAttribute('data-fired');
-    this.offerEncore();
-  }
-
-  /**
-   * For a few seconds after the show, "End the show" asks for an encore instead. The credits stay held meanwhile,
-   * so the cards are still there to play it on; after that, they roll on.
-   */
-  private offerEncore(): void {
-    const label = requiredElement<HTMLElement>(this, '[data-end-label]');
-    label.textContent = label.dataset.encore ?? '';
-    this.toggleAttribute('data-encore', true);
-    this.encoreTimer = gsap.delayedCall(CONCERT.encoreS, () => this.closeEncore());
-  }
-
-  private closeEncore(): void {
-    this.encoreTimer?.kill();
-    this.encoreTimer = null;
-    this.removeAttribute('data-encore');
-    const label = requiredElement<HTMLElement>(this, '[data-end-label]');
-    label.textContent = label.dataset.end ?? '';
     this.credits.dispatchEvent(new Event(CREDITS_RELEASE));
     this.showHint();
-  }
-
-  /** The encore: the show again, with the next song. */
-  private encore(): void {
-    const next = (this.songIndex + 1) % CONCERT.songs.length;
-    this.closeEncore();
-    this.start(next);
   }
 
   /**

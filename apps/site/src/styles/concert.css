@@ -899,7 +899,7 @@ concert-stage[data-cheer] .concert-line--short {
   border-radius: 2px;
   background: var(--pink);
 }
-concert-stage:is([data-phase="build"], [data-phase="peak"], [data-encore]) .concert-end {
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-end {
   pointer-events: auto;
   opacity: 1;
   visibility: visible;

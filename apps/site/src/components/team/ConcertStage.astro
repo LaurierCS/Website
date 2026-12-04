@@ -165,10 +165,10 @@ const surfers = CONCERT.surfers.map((name) => MASCOTS[name].src).join(' ');
     </div>
   </div>
 
-  {/* Ends the show; once it's over, for a few seconds, it asks for an encore instead. */}
+  {/* Ends the show early. */}
   <button type="button" data-concert-end class="concert-end">
     <span class="concert-end__icon" aria-hidden="true"></span>
-    <span data-end-label data-end={copy.end} data-encore={copy.encore}>{copy.end}</span>
+    <span>{copy.end}</span>
   </button>
 
   <section class="concert-player" aria-label={copy.nowPlaying} data-player>
