@@ -1,0 +1,152 @@
+---
+/**
+ * The concert the presidents' cards put on (Figma: "Concert moment", B · Club night): click one of their cards, or
+ * the "click me" beside them, and for half a minute the page dims, two spotlights by the header swing onto the
+ * cards, LED rails light up, a disco ball drops in, lasers grow out from behind the photos, rays turn behind the
+ * cards, bars round them bounce to the music, and a record player in the corner shows the song. "End the show",
+ * Esc or scrolling away stops it early. Computers with a mouse only, and never with reduced motion
+ * (`scripts/concert-show.ts`).
+ *
+ * It sits on top of the credits and only borrows them: it finds the cards of the groups it's given, and asks the
+ * credits to hold still while it plays. Taking it out is this file, its script, its styles and the songs.
+ */
+import { CONCERT } from '../../content/concert';
+import { linkTarget } from '../../lib/links';
+import '../../styles/concert.css';
+
+/** `groups`: the credit groups (by their place in the credits) whose cards start the show. */
+type Props = { groups: readonly number[] };
+
+const { groups } = Astro.props;
+const copy = CONCERT.copy;
+// How many of each: lights along a rail, specks the disco ball throws, bits of confetti, puffs of smoke.
+const LEDS = 56;
+const SPECKS = 22;
+const CONFETTI = 28;
+const SMOKE = 5;
+// Spread things over the screen the same way on every load, without anything random in the markup.
+const at = (i: number, step: number) => ((i * step) % 97) + 1.5;
+---
+
+<concert-stage data-groups={groups.join(',')}>
+  {/* The invitation, beside the cards while they're lit. A button, so the keyboard can start it too. */}
+  {/* Above the cards: the arrow curves from the words down onto the top of the first card. */}
+  <button type="button" data-concert-start class="concert-hint" aria-label={copy.startLabel} hidden>
+    <svg viewBox="0 0 64 40" aria-hidden="true">
+      <path d="M62 14 C 46 0 18 2 8 34 M8 34 L4 23 M8 34 L17 27" />
+    </svg>
+    <span>{copy.start}</span>
+  </button>
+
+  <div class="concert-show" aria-hidden="true">
+    <div class="concert-dim" data-dim></div>
+
+    <div class="concert-rail concert-rail--top">
+      {Array.from({ length: LEDS }, (_, i) => <span style={{ '--i': i }} />)}
+    </div>
+    <div class="concert-rail concert-rail--bottom">
+      {Array.from({ length: LEDS }, (_, i) => <span style={{ '--i': LEDS - i }} />)}
+    </div>
+
+    {
+      (['left', 'right'] as const).map((side) => (
+        <>
+          <div class="concert-beam" data-beam={side} />
+          <div class:list={['concert-spot', `concert-spot--${side}`]} data-spot={side}>
+            {/* A round stage can on a yoke, clamped to the rail; it turns about the yoke to aim. */}
+            <svg viewBox="0 0 72 72" class="concert-can">
+              <rect x="31" y="0" width="10" height="9" rx="2" class="concert-can__dark" />
+              <path d="M18 34 Q 36 6 54 34" class="concert-can__yoke" />
+              <g class="concert-can__head" data-head>
+                <ellipse cx="36" cy="20" rx="14" ry="5" class="concert-can__mid" />
+                <path d="M22 20 L22 46 L50 46 L50 20 Z" class="concert-can__body" />
+                <ellipse cx="36" cy="47" rx="16" ry="6" class="concert-can__dark" />
+                <ellipse cx="36" cy="47" rx="11" ry="4" class="concert-can__lens" />
+              </g>
+            </svg>
+          </div>
+        </>
+      ))
+    }
+
+    <div class="concert-ball">
+      <span class="concert-ball__string"></span>
+      <span class="concert-ball__ball"><span class="concert-ball__tiles"></span></span>
+      <span class="concert-ball__glint" style={{ '--x': '30%', '--y': '0.9rem', '--d': '0s' }}></span>
+      <span class="concert-ball__glint" style={{ '--x': '66%', '--y': '1.6rem', '--d': '0.7s' }}></span>
+      <span class="concert-ball__glint" style={{ '--x': '40%', '--y': '2.4rem', '--d': '1.3s' }}></span>
+    </div>
+
+    <div class="concert-peak">
+      {
+        Array.from({ length: SPECKS }, (_, i) => (
+          <span
+            class="concert-speck"
+            style={{ left: `${at(i, 37)}%`, top: `${12 + (at(i, 53) % 80)}%`, '--i': i }}
+          />
+        ))
+      }
+      {
+        Array.from({ length: SMOKE }, (_, i) => (
+          <span class="concert-smoke" style={{ left: `${i * 22 - 6}%`, '--i': i }} />
+        ))
+      }
+      {
+        Array.from({ length: CONFETTI }, (_, i) => (
+          <span class="concert-confetti" style={{ left: `${at(i, 29)}%`, '--i': i }} />
+        ))
+      }
+      {/* A glow along the floor, swelling with the bass. */}
+      <span class="concert-wash" data-wash></span>
+      {/* Rays, lasers and the bars round each card, made to fit the cards when the show starts. */}
+      <div data-cards-layer></div>
+    </div>
+  </div>
+
+  <button type="button" data-concert-end class="concert-end">
+    <span aria-hidden="true"></span>
+    {copy.end}
+  </button>
+
+  <section class="concert-player" aria-label={copy.nowPlaying} data-player>
+    <div class="concert-record">
+      <span class="concert-record__disc" data-disc>
+        <img data-cover alt="" width="40" height="40" class="concert-record__label" />
+      </span>
+      <p class="concert-record__by">
+        <span>{copy.songChoice}</span>
+        <strong data-picked-by></strong>
+      </p>
+    </div>
+    <div class="concert-player__song">
+      <p class="concert-player__label">{copy.nowPlaying}</p>
+      <a
+        data-song-link
+        {...linkTarget('https://open.spotify.com')}
+        class="concert-player__title"
+        title={copy.listen}
+      >
+        <span data-title></span>
+      </a>
+      <p class="concert-player__artist" data-artist></p>
+      <span class="concert-player__track"><span data-progress></span></span>
+      <p class="concert-player__time" data-time></p>
+    </div>
+    <label class="concert-volume">
+      <span class="sr-only">{copy.volume}</span>
+      <input type="range" min="0" max="1" step="0.05" value={CONCERT.volume} data-volume />
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+          class="concert-volume__speaker"
+        />
+        <path d="M16 9a5 5 0 0 1 0 6" data-wave />
+        <path d="M19.364 18.364a9 9 0 0 0 0-12.728" data-wave />
+      </svg>
+    </label>
+  </section>
+</concert-stage>
+
+<script>
+  import '../../scripts/concert-show';
+</script>
