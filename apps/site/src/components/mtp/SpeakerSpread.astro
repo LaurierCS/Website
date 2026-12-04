@@ -69,12 +69,13 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
 
   {/*
     Seen in perspective, so its thickness shows when it turns. On a narrow phone it gives up width so Doug, beside
-    it, still fits. It turns straight on, and is held at an angle only while Doug takes the photo
+    it, still fits. From a laptop up it hangs well out past the print's left edge, which leaves room beside it for
+    six faces on one line. It turns straight on, and is held at an angle only while Doug takes the photo
     (`data-card-pose`).
   */}
   <div
     data-card
-    class="relative -mt-20 w-(--speaker-card-width-phone) max-w-(--speaker-card-max-phone) perspective-distant sm:-mt-32 sm:ms-4 sm:w-(--speaker-card-width) nav:-mt-48 nav:-ms-16"
+    class="relative -mt-20 w-(--speaker-card-width-phone) max-w-(--speaker-card-max-phone) perspective-distant sm:-mt-32 sm:ms-4 sm:w-(--speaker-card-width) nav:-mt-48 nav:-ms-32"
   >
     <div data-card-pose class="transform-3d">
       <div data-card-turn style={{ '--company': speaker.colour }} class="relative grid transform-3d">

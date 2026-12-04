@@ -1,0 +1,44 @@
+---
+/**
+ * Back and on through the speakers, one at a time, the same as picking the face before or after the one showing
+ * (`scripts/speaker-spotlight.ts`). Past the last speaker it goes round to the first, and back from the first to
+ * the last. Under Doug on a phone, and under the row of faces from a tablet up.
+ */
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+
+const STEPS = [
+  { step: -1, label: 'Previous speaker', path: 'M19 12H5M11 6l-6 6 6 6' },
+  { step: 1, label: 'Next speaker', path: 'M5 12h14M13 6l6 6-6 6' },
+] as const;
+---
+
+{/*
+  Positioned, so it sits above the speakers' slides: from a tablet up it shares the card's row with them, and an
+  unpositioned box there would be painted under them and never get the click.
+*/}
+<div class:list={['relative flex gap-2', className]}>
+  {
+    STEPS.map(({ step, label, path }) => (
+      <button
+        type="button"
+        data-step={step}
+        aria-label={label}
+        class="grid size-10 place-items-center rounded-full bg-window ring-2 ring-line-quiet transition-[translate,scale] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 motion-reduce:transition-none"
+      >
+        <svg
+          class="size-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          aria-hidden="true"
+        >
+          <path d={path} />
+        </svg>
+      </button>
+    ))
+  }
+</div>

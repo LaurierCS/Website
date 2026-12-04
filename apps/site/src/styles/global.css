@@ -296,6 +296,42 @@
   }
 
   /*
+   * The ring round the speaker showing in the Meet the Professionals spotlight, filling in yellow over
+   * `--speaker-cycle`. It only runs while the spotlight is on screen (`data-cycling`); the script slows it to a
+   * stop while someone is using the spotlight, and moves on to the next speaker when it's full. Picking another
+   * face starts the ring again on that face. With reduced motion it stays full and nothing moves on by itself.
+   */
+  .face-countdown {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    stroke-linecap: round;
+    transition: opacity var(--dur-base) ease;
+  }
+  [aria-pressed="true"] .face-countdown {
+    animation: face-countdown var(--speaker-cycle) linear forwards paused;
+  }
+  speaker-spotlight[data-cycling] [aria-pressed="true"] .face-countdown {
+    animation-play-state: running;
+  }
+  /* While the card turns and Doug takes the photo, the ring waits out of sight; it starts once the card is done. */
+  speaker-spotlight[data-shooting] [aria-pressed="true"] .face-countdown {
+    opacity: 0;
+    animation-play-state: paused;
+  }
+  @keyframes face-countdown {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .face-countdown,
+    [aria-pressed="true"] .face-countdown {
+      stroke-dashoffset: 0;
+      animation: none;
+    }
+  }
+
+  /*
    * A doodle drifting against the scroll: it rises a little slower than the page as its section passes, so the
    * doodles feel like they sit further back. Tied to the scroll by the browser, with no script; browsers that
    * can't do that leave it still.

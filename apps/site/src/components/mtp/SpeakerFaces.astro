@@ -1,13 +1,12 @@
 ---
 /**
  * The row of speakers' faces under the spotlight, to pick who to show. The one showing has their face on the big
- * card, so their spot in the row shows where they work instead: their company's logo filling it, inside a dashed
- * ring in their company's colour, bigger than the others so it's clear who's showing (a little less on a phone, where
- * they sit closer). On a phone they're one line from one edge of the screen to the other, spread evenly: six
- * fit, and with more the line swipes sideways, fading at the end with more faces past it, and slides along to
- * keep the picked face in the middle (`scripts/speaker-spotlight.ts`). From a tablet up they're four to a row,
- * each in a quarter of its width, with any left over centred below. Either way the picked one has room to grow
- * without touching or being clipped.
+ * card, so their spot in the row shows where they work instead: their company's logo filling it, bigger than the
+ * others, with a ring round it that fills in yellow while they're up and moves on to the next face when it's full
+ * (`scripts/speaker-spotlight.ts`). The faces are one line, spread evenly across the space they have: six fit at
+ * their full size beside the card on a computer and across the screen on a phone. With more, the line scrolls
+ * sideways, fading at whichever end has more faces past it, and slides along to keep the one showing in the
+ * middle. The one showing takes a little room either side, so its bigger ring touches nobody.
  */
 import { Image } from 'astro:assets';
 import type { Speaker } from '../../lib/speakers';
@@ -20,23 +19,17 @@ const { speakers } = Astro.props;
 <ul
   data-faces
   aria-label="Pick a speaker"
-  class="faces-fade -mx-4 flex justify-between gap-2 overflow-x-auto scroll-smooth px-4 py-3 [scrollbar-width:none] sm:mx-0 sm:w-full sm:max-w-md sm:flex-wrap sm:justify-center sm:gap-x-0 sm:gap-y-7 sm:overflow-visible sm:px-0 sm:py-4"
+  class="faces-fade -mx-4 flex justify-between gap-2 overflow-x-auto scroll-smooth px-4 py-3 [scrollbar-width:none] sm:mx-0 sm:w-full sm:px-2 nav:py-4"
 >
   {
     speakers.map((speaker, index) => (
-      /*
-        On a phone, the one showing takes a little room either side and the rest of the line spreads out around it,
-        so the gaps stay even and its bigger ring touches nobody. From a tablet up, its two neighbours step away
-        instead, one left and one right, so the rows don't reflow.
-      */
-      <li class="shrink-0 has-aria-pressed:mx-3 sm:flex sm:basis-1/4 sm:justify-center sm:transition-transform sm:duration-(--dur-fast) sm:ease-(--ease-spring) sm:has-aria-pressed:mx-0 sm:has-[+li_[aria-pressed=true]]:-translate-x-2 sm:[li:has([aria-pressed=true])+&]:translate-x-2 motion-reduce:transition-none">
+      <li class="shrink-0 has-aria-pressed:mx-3 nav:has-aria-pressed:mx-4">
         <button
           type="button"
           data-face={index}
           aria-label={`Show ${speaker.name}, ${speaker.company}`}
           aria-pressed={index === 0 ? 'true' : 'false'}
-          style={{ '--company': speaker.colour }}
-          class="group/face relative grid size-11.5 place-items-center rounded-full bg-window ring-3 ring-line-quiet transition-[translate,scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 aria-pressed:scale-120 sm:aria-pressed:scale-125 nav:aria-pressed:scale-120 aria-pressed:bg-white aria-pressed:ring-0 motion-reduce:transition-none sm:size-13 nav:size-16"
+          class="group/face relative grid size-11.5 place-items-center rounded-full bg-window ring-3 ring-line-quiet transition-[translate,scale,background-color] duration-(--dur-fast) ease-(--ease-spring) hover:-translate-y-0.5 active:scale-95 aria-pressed:scale-120 sm:size-12 sm:aria-pressed:scale-125 nav:size-16 nav:aria-pressed:scale-120 aria-pressed:bg-white aria-pressed:ring-0 motion-reduce:transition-none"
         >
           <Image
             src={speaker.photo}
@@ -55,11 +48,26 @@ const { speakers } = Astro.props;
             loading="lazy"
             class="absolute inset-0 size-full rounded-full object-contain opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
           />
-          {/* The dashed ring around the one showing, in their company's colour. */}
+          {/*
+            The ring round the one showing: a quiet track, and the yellow countdown over it, starting at the top.
+            It fills while the spotlight is on screen and nobody is using it (`.face-countdown`).
+          */}
           <span
-            class="pointer-events-none absolute -inset-1.5 rounded-full border-3 border-dashed border-(--company) opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
             aria-hidden="true"
-          />
+            class="pointer-events-none absolute -inset-1.5 opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
+          >
+            <svg class="size-full -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="47" pathLength="100" class="fill-none stroke-line-quiet stroke-4" />
+              <circle
+                data-countdown
+                cx="50"
+                cy="50"
+                r="47"
+                pathLength="100"
+                class="face-countdown fill-none stroke-yellow stroke-4"
+              />
+            </svg>
+          </span>
         </button>
       </li>
     ))

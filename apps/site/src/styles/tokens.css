@@ -93,11 +93,14 @@
   --mtp-doug-width-wide: 10.75rem;
   /*
    * The row of speakers' faces beside the card, under the print, just past the card's right edge: on a tablet,
-   * where the card sits inside the print's corner, and from a laptop up, where it hangs out past the print's edge.
+   * where the card sits inside the print's corner, and from a laptop up, where it hangs out past the print's edge
+   * far enough for six faces to fit on one line beside it.
    */
   --faces-beside-card-tablet: 16.5rem;
-  --faces-fade: 3rem; /* how far in the row of faces fades at an end with more faces past it, on a phone */
-  --faces-beside-card: 12rem;
+  --faces-fade: 3rem; /* how far in the row of faces fades at an end with more faces past it */
+  --faces-beside-card: 8rem;
+  /* How long each speaker shows before the spotlight moves on, the time the ring round their face takes to fill. */
+  --speaker-cycle: 6s;
   --card-pattern-tile: 9rem; /* one repeat of the icon pattern on the back of a speaker card */
   --viewer-width: 34rem; /* a poster opened big */
   --viewer-width-photo: 72rem; /* an event photo opened big: most are landscape, so wider */

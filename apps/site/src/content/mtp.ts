@@ -8,6 +8,9 @@ export const MTP = {
   title: 'Meet the Professionals',
   summary:
     'People who work in technology come in, tell students what the job is really like, answer every question, and stay to talk after.',
+  /** The start of the sentence under the summary; the companies the speakers came from follow it. */
+  speakersFrom: (term: string, count: number) =>
+    `${term} brought in ${count} ${count === 1 ? 'speaker' : 'speakers'}, from`,
   pitch: {
     /** The heading, a line each, so it never breaks somewhere awkward on a phone. */
     title: ['Work in tech?', 'Speak at the next one.'],

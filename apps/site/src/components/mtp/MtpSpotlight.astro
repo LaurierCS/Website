@@ -1,18 +1,21 @@
 ---
 /**
- * The home page's Meet the Professionals spotlight: what the event is, then one speaker at a time, their photo
- * from the event as an instant print with their card on it. The row of faces under it picks the speaker (the one
- * showing has their company's logo there instead); picking turns the card over to the next speaker, Doug focuses
- * on them through the viewfinder on the card and takes the shot, dropping a little print into the pile at his feet
- * (`scripts/speaker-spotlight.ts`). On a phone Doug stands beside the card with a Next button under him; from a
- * tablet up he stands under the row of faces, and on a wide screen in the space under the heading, between it,
- * the card and the ask below. Under it, the ask for the next one's speakers. Without JavaScript the first
- * speaker shows. With no edition to show yet, it's the heading and the ask.
+ * The home page's Meet the Professionals spotlight: what the event is and the companies the speakers came from,
+ * then one speaker at a time, their photo from the event as an instant print with their card on it. The speakers
+ * take turns on their own, a few seconds each, with a ring round the face of the one showing filling up until the
+ * next; the row of faces and the arrows pick one by hand (the one showing has their company's logo in the row
+ * instead). Each switch turns the card over to the new speaker, Doug focuses on them through the viewfinder on
+ * the card and takes the shot, dropping a little print into the pile at his feet (`scripts/speaker-spotlight.ts`).
+ * On a phone Doug stands beside the card with the arrows under him; from a tablet up he stands just under the
+ * row of faces, in the middle between the card and the arrows, and on a wide screen in the space under the
+ * heading, between it, the card and the ask below. Under it, the ask for the next one's speakers. Without JavaScript the first speaker shows.
+ * With no edition to show yet, it's the heading and the ask.
  */
 import type { MTP } from '../../content/mtp';
 import { speakerCompanies, type MtpEdition } from '../../lib/speakers';
-import NextSpeaker from './NextSpeaker.astro';
 import PhotoDoug from './PhotoDoug.astro';
+import SpeakerArrows from './SpeakerArrows.astro';
+import SpeakerCompanies from './SpeakerCompanies.astro';
 import SpeakerFaces from './SpeakerFaces.astro';
 import SpeakerPitch from './SpeakerPitch.astro';
 import SpeakerSlide from './SpeakerSlide.astro';
@@ -27,18 +30,7 @@ type Props = { copy: typeof MTP; edition: MtpEdition | null };
 
 const { copy, edition } = Astro.props;
 const { speakers, edition: term, room } = edition ?? NO_EDITION;
-
-// The chips sum the speakers up: how many, and a few of the companies they came from.
-const SHOWN_COMPANIES = 4;
-const companies = speakerCompanies(speakers);
-const moreCompanies = companies.length - SHOWN_COMPANIES;
-const chips =
-  speakers.length > 0
-    ? [
-        `${speakers.length} ${speakers.length === 1 ? 'speaker' : 'speakers'} in ${term}`,
-        `${companies.slice(0, SHOWN_COMPANIES).join(' · ')}${moreCompanies > 0 ? ` +${moreCompanies} more` : ''}`,
-      ]
-    : [];
+const several = speakers.length > 1;
 ---
 
 {/* Clipped at the sides, so Doug's pile of prints or a turning card never widens the page. */}
@@ -55,7 +47,8 @@ const chips =
     */}
     <div
       class:list={[
-        'grid gap-10 xl:grid-cols-[1fr_auto] xl:gap-x-20',
+        // The gap is wider than the speaker card hangs out past the print, so the card never covers the heading.
+        'grid gap-10 xl:grid-cols-[1fr_auto] xl:gap-x-36',
         speakers.length > 0 && 'xl:grid-rows-[auto_1fr]',
       ]}
     >
@@ -64,12 +57,11 @@ const chips =
         <h2 id="mtp-title" class="text-4xl leading-none font-extrabold text-balance nav:text-6xl">{copy.title}</h2>
         <p class="max-w-prose text-text-2 nav:text-lg">{copy.summary}</p>
         {
-          chips.length > 0 && (
-            <ul class="flex flex-wrap gap-2" aria-label="At a glance">
-              {chips.map((chip) => (
-                <li class="rounded-full bg-chip px-3.5 py-1.5 font-display text-sm font-bold">{chip}</li>
-              ))}
-            </ul>
+          speakers.length > 0 && (
+            <SpeakerCompanies
+              lead={copy.speakersFrom(term, speakers.length)}
+              companies={speakerCompanies(speakers)}
+            />
           )
         }
       </header>
@@ -101,22 +93,28 @@ const chips =
                 />
               ))}
               {/*
-                On a phone, to the right of the card: Doug, and under him the way to the next speaker, so the
-                print, the card, Doug's shot and the switch are all on one screen. Both are centred in the space
-                between the card and the edge, so a longer name on the button never moves Doug.
+                On a phone, to the right of the card: Doug, and under him the arrows, so the print, the card,
+                Doug's shot and the switch are all on one screen. Both are centred in the space between the card
+                and the edge.
               */}
               <div class="absolute right-0 bottom-12 left-(--speaker-card-phone) flex flex-col items-center gap-5 sm:hidden">
                 <PhotoDoug class="relative" />
-                {speakers[1] && <NextSpeaker next={speakers[1]} />}
+                {several && <SpeakerArrows />}
               </div>
             </div>
             {/*
-              Under the card on a phone, tucked up close; from a tablet up, beside the card, with Doug standing in
-              the middle below the faces, close enough to take the shot and clear of the picked face as it grows.
+              Under the card on a phone, tucked up close; from a tablet up, beside the card, with the arrows under
+              the faces at the right and Doug just under the faces, in the middle of the space between the card and
+              the arrows, close enough to take the shot and clear of the picked face as it grows.
             */}
             <div class="col-start-1 row-start-3 -mt-0.5 min-w-0 sm:row-start-2 sm:ms-(--faces-beside-card-tablet) sm:mt-4 sm:grid sm:self-start sm:justify-items-center nav:ms-(--faces-beside-card)">
-              {speakers.length > 1 && <SpeakerFaces speakers={speakers} />}
-              <PhotoDoug class="relative mt-8 hidden sm:block xl:hidden" />
+              {several && <SpeakerFaces speakers={speakers} />}
+              <div class="hidden items-start sm:flex sm:w-full">
+                <div class="flex flex-1 justify-center">
+                  <PhotoDoug class="relative xl:hidden" />
+                </div>
+                {several && <SpeakerArrows />}
+              </div>
             </div>
           </div>
         )

@@ -9,12 +9,17 @@
  * As the shot is taken, Doug's camera flashes and a little print of them drops into the pile at his feet. The
  * first speaker gets the same as the section comes into view.
  *
+ * The speakers also take turns on their own: a ring round the face showing fills over a few seconds, and when
+ * it's full the next speaker comes up (the ring is CSS, `.face-countdown`; this moves on when it ends). It only
+ * runs while the spotlight is on screen, and holds for a few seconds while the pointer rests on the speaker's
+ * card, and while someone tabs through the spotlight.
+ *
  * A pick while the card is turning is ignored, so a turn is never cut off halfway. A pick while Doug is still
  * taking a shot is fine: that shot is dropped and the card turns to the next speaker. A swipe across the print on
- * a phone moves to the next or previous speaker, and so does the Next button under Doug there, which says who
- * is next. On a phone the faces are one line that may run past the screen: picking anyone slides it to keep the
- * picked face in the middle, and it fades at whichever end has more faces past it. With reduced motion the speaker
- * simply changes and Doug doesn't take photos.
+ * a phone moves to the next or previous speaker, and so do the arrows. When the faces run past the space they
+ * have, picking anyone slides the row to keep the picked face in the middle, and it fades at whichever end has
+ * more faces past it. With reduced motion the speaker simply changes, nothing moves on by itself and Doug doesn't
+ * take photos.
  */
 import { gsap } from 'gsap';
 import { requiredData, requiredElement } from '../lib/dom';
@@ -54,6 +59,12 @@ const FLASH_S = 0.14;
 const DROP_S = 0.6;
 /** How many prints the pile keeps; older ones are taken off the bottom. */
 const PILE_MOST = 7;
+/** How long the pointer resting on a speaker's card holds the speakers' turns before they carry on anyway. */
+const CARD_HOLD_MS = 3000;
+/** How long the ring takes to slow to a stop when it's held, and to get back up to speed after. */
+const EASE_RING_S = 0.5;
+/** How much of the spotlight has to be on screen for the speakers to take turns. */
+const CYCLE_IN_VIEW = 0.4;
 
 class SpeakerSpotlight extends HTMLElement {
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -65,21 +76,21 @@ class SpeakerSpotlight extends HTMLElement {
     if (speakers.length === 0) return;
     const faces = [...this.querySelectorAll<HTMLButtonElement>('[data-face]')];
     const row = this.querySelector<HTMLElement>('[data-faces]');
-    const nextButton = this.querySelector<HTMLButtonElement>('[data-next]');
     const announce = requiredElement<HTMLElement>(this, '[data-announce]');
     let current = 0;
     let turning = false;
     let shooting: gsap.core.Timeline | null = null;
 
-    const show = (next: number): void => {
+    // `byHand`: someone picked this speaker. Only those switches are read out; the speakers taking turns on their
+    // own would otherwise interrupt a screen reader every few seconds.
+    const show = (next: number, byHand = true): void => {
       if (turning || next === current) return;
       const leaving = speakers[current];
       const arriving = speakers[next];
       current = next;
       faces.forEach((face, index) => face.setAttribute('aria-pressed', String(index === current)));
       if (row && faces[current]) this.centre(row, faces[current]);
-      if (nextButton) this.nameNext(nextButton, speakers[(current + 1) % speakers.length]);
-      announce.textContent = `${requiredData(arriving, 'name')}, ${current + 1} of ${speakers.length}`;
+      if (byHand) announce.textContent = `${requiredData(arriving, 'name')}, ${current + 1} of ${speakers.length}`;
 
       if (this.still.matches) {
         leaving.inert = true;
@@ -88,6 +99,7 @@ class SpeakerSpotlight extends HTMLElement {
       }
       // A shot still being taken is dropped; the card it was on turns away mid-shot.
       shooting?.kill();
+      this.toggleAttribute('data-shooting', true);
       turning = true;
       const leavingCard = requiredElement<HTMLElement>(leaving, '[data-card-turn]');
       const leavingPose = requiredElement<HTMLElement>(leaving, '[data-card-pose]');
@@ -125,10 +137,21 @@ class SpeakerSpotlight extends HTMLElement {
         .to(arrivingCard, { rotationY: 360, duration: TURN_FRONT_S, ease: 'power2.inOut' }, `+=${BACK_HOLD_S}`);
     };
 
+    const step = (by: number, byHand = true): void =>
+      show((current + by + speakers.length) % speakers.length, byHand);
     faces.forEach((face, index) => face.addEventListener('click', () => show(index)));
-    nextButton?.addEventListener('click', () => show((current + 1) % speakers.length));
-    if (row) this.fadeEnds(row);
-    this.swipeable((step) => show((current + step + speakers.length) % speakers.length));
+    for (const arrow of this.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+      arrow.addEventListener('click', () => step(Number(requiredData(arrow, 'step'))));
+    }
+    if (row) {
+      this.fadeEnds(row);
+      // The ring round the face showing has filled: on to the next speaker.
+      row.addEventListener('animationend', (event) => {
+        if (event.animationName === 'face-countdown') step(1, false);
+      });
+    }
+    this.swipeable((by) => step(by));
+    this.takeTurns();
 
     // Doug's first photo, of the first speaker, as the section comes into view.
     const observer = new IntersectionObserver(
@@ -136,6 +159,7 @@ class SpeakerSpotlight extends HTMLElement {
         if (!seen?.isIntersecting) return;
         observer.disconnect();
         if (this.still.matches || turning || shooting) return;
+        this.toggleAttribute('data-shooting', true);
         shooting = this.takePhoto(speakers[current]);
       },
       { threshold: 0.4 },
@@ -192,6 +216,9 @@ class SpeakerSpotlight extends HTMLElement {
         .to(box, { ...(last ? { x: 0, y: 0 } : nearFace()), ...step }, '<');
     }
     return shot
+      // The ring round their face only shows, and starts counting, once the photo is taken and the card is still
+      // (`data-shooting`).
+      .eventCallback('onComplete', () => this.removeAttribute('data-shooting'))
       .to(soft, { opacity: 0, duration: FRAMING_S, ease: 'power1.out' }, '<')
       .call(() => finder.setAttribute('data-locked', ''))
       .fromTo(box, { scale: 1.2 }, { scale: 1, duration: LOCK_S, ease: 'power2.out' })
@@ -287,11 +314,68 @@ class SpeakerSpotlight extends HTMLElement {
     new ResizeObserver(mark).observe(row);
   }
 
-  /** Puts who comes next on the Next button: their first name on it, their whole name for screen readers. */
-  private nameNext(button: HTMLButtonElement, speaker: HTMLElement | undefined): void {
-    if (!speaker) return;
-    requiredElement<HTMLElement>(button, '[data-next-name]').textContent = requiredData(speaker, 'firstName');
-    button.setAttribute('aria-label', `Next speaker: ${requiredData(speaker, 'name')}`);
+  /**
+   * Lets the ring round the face showing fill, so the speakers take turns, while the spotlight is on screen
+   * (`data-cycling`). It slows to a stop while the pointer rests on the speaker's card, where someone may be
+   * about to press Connect, but only for a few seconds, so a mouse left lying there never stalls it; and while
+   * someone moves through the spotlight with the keyboard, until they tab out. A click alone doesn't hold it: a
+   * mouse click leaves focus on what was clicked, and the turns would otherwise never start again.
+   */
+  private takeTurns(): void {
+    let onCard = false;
+    let usingKeys = false;
+    let rest: number | undefined;
+    // The ring's speed: eased down to a stop and back up, rather than snapping, by playing its CSS animation
+    // slower and faster.
+    const speed = { rate: 1 };
+    const applySpeed = (): void => {
+      for (const ring of this.querySelectorAll<SVGElement>('[aria-pressed="true"] [data-countdown]')) {
+        for (const animation of ring.getAnimations()) animation.playbackRate = speed.rate;
+      }
+    };
+    const held = (): void => {
+      gsap.to(speed, {
+        rate: onCard || usingKeys ? 0 : 1,
+        duration: EASE_RING_S,
+        ease: 'sine.inOut',
+        overwrite: true,
+        onUpdate: applySpeed,
+      });
+    };
+    // A new face's ring starts at whatever speed the rest are going.
+    this.addEventListener('animationstart', (event) => {
+      if (event.animationName === 'face-countdown') applySpeed();
+    });
+    for (const card of this.querySelectorAll<HTMLElement>('[data-card]')) {
+      card.addEventListener('pointerenter', () => {
+        onCard = true;
+        held();
+        window.clearTimeout(rest);
+        rest = window.setTimeout(() => {
+          onCard = false;
+          held();
+        }, CARD_HOLD_MS);
+      });
+      card.addEventListener('pointerleave', () => {
+        window.clearTimeout(rest);
+        onCard = false;
+        held();
+      });
+    }
+    this.addEventListener('focusin', (event) => {
+      if (!(event.target instanceof Element && event.target.matches(':focus-visible'))) return;
+      usingKeys = true;
+      held();
+    });
+    this.addEventListener('focusout', (event) => {
+      if (event.relatedTarget instanceof Node && this.contains(event.relatedTarget)) return;
+      usingKeys = false;
+      held();
+    });
+    new IntersectionObserver(
+      ([seen]) => this.toggleAttribute('data-cycling', seen?.isIntersecting ?? false),
+      { threshold: CYCLE_IN_VIEW },
+    ).observe(this);
   }
 
   /**

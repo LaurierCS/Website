@@ -1,4 +1,4 @@
-import { getAllByRole, getByRole, getByText, queryByRole, within } from '@testing-library/dom';
+import { getAllByRole, getByRole, getByText, queryByRole, queryByText, within } from '@testing-library/dom';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
@@ -43,10 +43,20 @@ async function renderSpotlight(speakers: readonly Speaker[] | null): Promise<HTM
 }
 
 describe('MtpSpotlight', () => {
-  it('sums the speakers up: how many, and the companies they came from, each once', async () => {
+  it('sums the speakers up in a sentence: how many, and the companies they came from, each once', async () => {
     const page = await renderSpotlight(SPEAKERS);
-    const chips = getAllByRole(getByRole(page, 'list', { name: 'At a glance' }), 'listitem');
-    expect(chips.map((chip) => chip.textContent)).toEqual(['3 speakers in Fall 2026', 'Google · RBC']);
+    const sentence = getByText(page, /brought in/);
+    expect(sentence.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Fall 2026 brought in 3 speakers, from Google and RBC.',
+    );
+  });
+
+  it("holds up each company's logo from its name, with the name itself left for screen readers", async () => {
+    const page = await renderSpotlight(SPEAKERS);
+    const google = getByText(page, 'Google', { selector: '[tabindex="0"] > span' }).parentElement;
+    const logo = google?.querySelector('img');
+    expect(logo?.getAttribute('src')).toBe(SPEAKERS[0]?.cardLogo);
+    expect(logo?.getAttribute('alt')).toBe('');
   });
 
   it('shows the first speaker, and a face for each speaker to pick from, the first one picked', async () => {
@@ -102,20 +112,23 @@ describe('MtpSpotlight', () => {
   it('is the heading and the ask when there is no Meet the Professionals with speakers yet', async () => {
     const page = await renderSpotlight(null);
     expect(getByRole(page, 'heading', { name: MTP.title })).toBeDefined();
-    expect(queryByRole(page, 'list', { name: 'At a glance' })).toBeNull();
+    expect(queryByText(page, /brought in/)).toBeNull();
     expect(getByRole(page, 'link', { name: new RegExp(MTP.pitch.action.label) })).toBeDefined();
   });
 
-  it('offers the next speaker by first name, and names them in full for screen readers', async () => {
+  it('steps back and on through the speakers with arrows', async () => {
     const page = await renderSpotlight(SPEAKERS);
-    expect(getByRole(page, 'button', { name: 'Next speaker: Ria Shah' }).textContent).toMatch(/Next:\s*Ria/);
+    expect(getAllByRole(page, 'button', { name: 'Previous speaker' }).length).toBeGreaterThan(0);
+    expect(getAllByRole(page, 'button', { name: 'Next speaker' }).length).toBeGreaterThan(0);
   });
 
-  it('has no faces to pick from and no next speaker with only one speaker', async () => {
+  it('has no faces to pick from and no arrows with only one speaker', async () => {
     const page = await renderSpotlight(SPEAKERS.slice(0, 1));
     expect(queryByRole(page, 'list', { name: 'Pick a speaker' })).toBeNull();
-    expect(queryByRole(page, 'button', { name: /Next speaker/ })).toBeNull();
-    expect(getByText(page, '1 speaker in Fall 2026')).toBeDefined();
+    expect(queryByRole(page, 'button', { name: /speaker$/ })).toBeNull();
+    expect(getByText(page, /brought in/).textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Fall 2026 brought in 1 speaker, from Google.',
+    );
   });
 
   it('still asks people to speak at the next one when there are no speakers yet', async () => {

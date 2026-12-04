@@ -1,0 +1,45 @@
+---
+/**
+ * The sentence under the spotlight's summary: how many speakers the term brought in, and the companies they came
+ * from, as a list a person would write ("Google, RBC and Sun Life"). Each company's name is underlined; pointing
+ * at it, focusing it or tapping it holds up its logo above the name on a little paper tag.
+ */
+import type { SpeakerCompany } from '../../lib/speakers';
+
+/** `lead`: the sentence up to the list of companies. */
+type Props = { lead: string; companies: readonly SpeakerCompany[] };
+
+const { lead, companies } = Astro.props;
+// The browser's own way of joining a list in English, so the commas and the "and" are always right.
+const parts = new Intl.ListFormat('en', { type: 'conjunction' }).formatToParts(
+  companies.map((company) => company.name),
+);
+const logos = new Map(companies.map((company) => [company.name, company.logo]));
+---
+
+<p class="max-w-prose text-text-2 nav:text-lg">
+  {lead}{' '}
+  {
+    parts.map((part) =>
+      part.type === 'literal' ? (
+        part.value
+      ) : (
+        /*
+          Focusable, so the keyboard and a tap on a phone can bring the logo up too. The name is already in the
+          sentence, so the logo is decoration.
+        */
+        <span tabindex="0" class="group/company relative inline-block rounded-xs whitespace-nowrap">
+          <span
+            aria-hidden="true"
+            class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2.5 -translate-x-1/2 translate-y-1 scale-90 rounded-md bg-print px-3 py-2 opacity-0 shadow-(--shadow-float) transition-[opacity,translate,scale] duration-(--dur-fast) ease-(--ease-spring) group-hover/company:translate-y-0 group-hover/company:scale-100 group-hover/company:opacity-100 group-focus/company:translate-y-0 group-focus/company:scale-100 group-focus/company:opacity-100 motion-reduce:transition-none"
+          >
+            <img src={logos.get(part.value)} alt="" loading="lazy" class="h-8 w-auto max-w-32 object-contain" />
+            {/* The tag's point, down at the name. */}
+            <span class="absolute top-full left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-print" />
+          </span>
+          {/* The name ends the span with nothing after it, so the comma or full stop follows it with no gap. */}
+          <span class="font-semibold text-white underline decoration-yellow decoration-dotted decoration-2 underline-offset-4">{part.value}</span></span>
+      ),
+    )
+  }.
+</p>

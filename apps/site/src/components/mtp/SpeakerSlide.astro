@@ -3,7 +3,7 @@
  * One speaker in the Meet the Professionals spotlight: their print and their card (`SpeakerSpread`), one layout
  * for every screen size.
  */
-import { firstName, type Speaker } from '../../lib/speakers';
+import type { Speaker } from '../../lib/speakers';
 import SpeakerSpread from './SpeakerSpread.astro';
 
 type Props = {
@@ -22,13 +22,11 @@ const { speaker, edition, room, position, count, shown } = Astro.props;
   Every speaker sits in the same spot, stacked, so the spot is as tall as the tallest one and switching never
   moves the page. It takes the stage's two rows, the print's and the card's, for its spread. Only the shown one is
   visible; the others are `inert` (out of sight, of the Tab key and of screen readers) until picked
-  (`scripts/speaker-spotlight.ts`). `data-name` is what a switch announces; `data-first-name` is what the Next
-  button calls them.
+  (`scripts/speaker-spotlight.ts`). `data-name` is what a switch announces.
 */}
 <div
   data-speaker
   data-name={speaker.name}
-  data-first-name={firstName(speaker)}
   role="group"
   aria-roledescription="slide"
   aria-label={`${position} of ${count}: ${speaker.name}`}
