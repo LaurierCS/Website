@@ -19,7 +19,7 @@
  */
 import { gsap } from 'gsap';
 import { requiredData, requiredElement } from '../lib/dom';
-import { GROUP_LIT } from './credits-events';
+import { CREDITS_HOLD, CREDITS_RELEASE, GROUP_LIT } from './credits-events';
 
 /** How fast the credits roll, in pixels a second, and how long they take to slow to a stop or get going again. */
 const ROLL_PX_PER_S = 34;
@@ -91,6 +91,16 @@ class TeamCredits extends HTMLElement {
 
     let current = -1;
     let paused = false;
+    // Held still by something putting on a show over them (CREDITS_HOLD), until it lets go.
+    let held = false;
+    this.addEventListener(CREDITS_HOLD, () => {
+      held = true;
+      go();
+    });
+    this.addEventListener(CREDITS_RELEASE, () => {
+      held = false;
+      go();
+    });
     let onNames = false;
     let onPrint = false;
     let onScreen = false;
@@ -186,7 +196,7 @@ class TeamCredits extends HTMLElement {
      * never stop dead: they slow down to a stop, and pick up speed again, like a reel winding down and up.
      */
     const go = (): void => {
-      const moving = rolling() && !paused && !onNames && !onPrint && !leaving && onScreen && !away();
+      const moving = rolling() && !paused && !held && !onNames && !onPrint && !leaving && onScreen && !away();
       gsap.to(motor, { speed: moving ? 1 : 0, duration: EASE_S, ease: 'power2.out', overwrite: true });
     };
 
