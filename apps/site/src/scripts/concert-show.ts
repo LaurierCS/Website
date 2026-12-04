@@ -27,8 +27,12 @@ const UP_DOWN_LINES = [-16, 16] as const;
 /** How long the sheets take to open out from behind the cards at the drop, and the gap between them, in seconds. */
 const SHEET_GROW_S = 0.9;
 const SHEET_STAGGER_S = 0.12;
-/** How much the cards swell on a beat, and how far the crowd bobs, in pixels. */
-const CARD_PULSE = 0.05;
+/**
+ * How much the cards breathe with the bass all the time, and how much more they swell on a beat, so they're
+ * always moving with the music; and how far the crowd bobs, in pixels.
+ */
+const CARD_BREATHE = 0.03;
+const CARD_PULSE = 0.07;
 const CROWD_BOB_PX = 8;
 /** A big beat: how loud it has to be (0 to 1), and how long until the next one counts, in milliseconds. */
 const BIG_BEAT = 0.75;
@@ -105,6 +109,8 @@ const SURF_BOUNCES_PER_S = 0.9;
 type Surfer = { picture: HTMLImageElement; startedAt: number; rightwards: boolean; spin: number; tossAt: number };
 /** One bar every this many pixels round a card's edge. */
 const BAR_STEP_PX = 9;
+/** How far a card's bars reach out from its edge, in pixels: the gap from the card plus the longest bar. */
+const BAR_REACH_PX = 32;
 /** How far the page can scroll during the show before that counts as leaving, in pixels. */
 const SCROLL_AWAY_PX = 40;
 /** The steady beat the bars fall back on when there's no music to follow, in beats a second. */
@@ -112,6 +118,20 @@ const FALLBACK_BEATS_PER_S = 2;
 
 /** A card's middle on screen, its size before its tilt, and the tilt. */
 type CardSpot = Readonly<{ x: number; y: number; w: number; h: number; tilt: string }>;
+
+/**
+ * The sides of a card that face another card close enough for their bars to run into each other: those sides
+ * go without bars. Cards that sit apart (stacked, or far enough away) keep the whole ring.
+ */
+function sidesBeside(spot: CardSpot, spots: readonly CardSpot[]): ReadonlySet<'left' | 'right'> {
+  const sides = new Set<'left' | 'right'>();
+  for (const other of spots) {
+    if (other === spot || Math.abs(other.y - spot.y) >= (other.h + spot.h) / 2) continue;
+    const gap = Math.abs(other.x - spot.x) - (other.w + spot.w) / 2;
+    if (gap < BAR_REACH_PX * 2) sides.add(other.x > spot.x ? 'right' : 'left');
+  }
+  return sides;
+}
 
 class ConcertStage extends HTMLElement {
   private readonly allowed = window.matchMedia(
@@ -428,7 +448,6 @@ class ConcertStage extends HTMLElement {
     this.rings = [];
     this.sheets = [];
     const leftmost = spots.reduce((a, b) => (b.x < a.x ? b : a));
-    const rightmost = spots.reduce((a, b) => (b.x > a.x ? b : a));
     spots.forEach((spot, card) => {
       // The leftmost card's sheets fan left, the others' right, so they cross the page rather than each other.
       const base = spot === leftmost ? 180 : 0;
@@ -445,8 +464,7 @@ class ConcertStage extends HTMLElement {
           layer.append(this.line(spot, vertical + angle, card + i + 1, i + 1, 'concert-line--short'));
         });
       }
-      const inner = spots.length < 2 ? null : spot === leftmost ? 'right' : spot === rightmost ? 'left' : null;
-      layer.append(this.barsFor(spot, card, inner));
+      layer.append(this.barsFor(spot, card, sidesBeside(spot, spots)));
     });
   }
 
@@ -699,10 +717,10 @@ class ConcertStage extends HTMLElement {
   }
 
   /**
-   * The bars round one card: one every few pixels along each edge, growing outward, except along `inner`, the
-   * side facing the other card, where they'd only run into it.
+   * The bars round one card: one every few pixels along each edge, growing outward, except along the `inner`
+   * sides, those right beside another card, where they'd only run into it.
    */
-  private barsFor(spot: CardSpot, card: number, inner: 'left' | 'right' | null): HTMLElement {
+  private barsFor(spot: CardSpot, card: number, inner: ReadonlySet<'left' | 'right'>): HTMLElement {
     const ring = document.createElement('span');
     ring.className = 'concert-bars';
     ring.style.setProperty('--x', `${spot.x}px`);
@@ -718,7 +736,7 @@ class ConcertStage extends HTMLElement {
     ] as const;
     let n = card;
     for (const [side, length] of edges) {
-      if (side === inner) continue;
+      if ((side === 'left' || side === 'right') && inner.has(side)) continue;
       for (let along = 6; along < length - 4; along += BAR_STEP_PX) {
         const bar = document.createElement('span');
         bar.className = 'concert-bar';
@@ -803,7 +821,7 @@ class ConcertStage extends HTMLElement {
       : 0.5 + 0.5 * Math.sin(elapsed * Math.PI * 2 * FALLBACK_BEATS_PER_S);
     // A beat: only the louder part of the bass counts, so the cards stay still between kicks.
     const beat = Math.max(0, bass - 0.45) / 0.55;
-    const swell = String(1 + CARD_PULSE * beat);
+    const swell = String(1 + CARD_BREATHE * bass + CARD_PULSE * beat);
     for (const card of this.cards) card.style.scale = swell;
     for (const ring of this.rings) ring.style.scale = swell;
     this.crowd.style.translate = `0 ${(1 - bass) * CROWD_BOB_PX}px`;

@@ -531,6 +531,24 @@ concert-stage[data-phase="peak"] .concert-line {
   translate: -50% 0;
   border-radius: 45% 45% 0 0 / 30% 30% 0 0;
   background: currentColor;
+  /* Keeps the packed-in base behind this person rather than behind the whole stage. */
+  isolation: isolate;
+}
+.concert-person::after {
+  /*
+   * The people packed in behind, low down: wider than the person, so the row has no gaps down to the bottom of
+   * the screen, while their shoulders and arms above it still stand apart.
+   */
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: -1;
+  width: 150%;
+  height: calc(var(--below) + 3.25rem);
+  translate: -50% 0;
+  border-radius: 40% 40% 0 0 / 1.25rem 1.25rem 0 0;
+  background: currentColor;
 }
 .concert-person::before {
   /* The head. */
@@ -604,7 +622,9 @@ concert-stage[data-phase="peak"] .concert-arm:has(.concert-phone) {
   left: 50%;
   bottom: calc(100% + 2.75rem);
   translate: -50% 0;
-  rotate: calc(-4deg + var(--i) % 3 * 4deg);
+  /* Leaning, and pivoting at the hands on the bottom of its stick. */
+  rotate: var(--tilt, 0deg);
+  transform-origin: 50% calc(100% + 2.75rem);
   padding: 0.2rem 0.5rem;
   border: 2px solid #fff;
   border-radius: 3px;
@@ -625,6 +645,23 @@ concert-stage[data-phase="peak"] .concert-arm:has(.concert-phone) {
   height: 2.75rem;
   translate: -50% 0;
   background: #04060c;
+}
+/* Now and then a sign rocks a little in its holder's hands: a few degrees, so it stays readable. */
+concert-stage[data-phase] .concert-sign {
+  animation: concert-rock-sign 2.6s ease-in-out calc(var(--i) * -0.7s) infinite;
+}
+@keyframes concert-rock-sign {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+  85% {
+    transform: rotate(-2deg);
+  }
 }
 
 /*

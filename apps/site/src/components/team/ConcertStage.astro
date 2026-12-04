@@ -32,6 +32,8 @@ const PEOPLE = 30;
 const CONFETTI_PER_CANNON = 24;
 /** Which people hold up the fans' signs, by their place in the crowd, left to right. */
 const SIGN_AT = [8, 15, 22] as const;
+/** How far each sign leans, in degrees, the way people hold them up at an angle rather than dead straight. */
+const SIGN_TILT_DEG = [-8, 6, -5] as const;
 /**
  * The crowd, left to right: where each person stands (a share of the width), how wide and how tall they are, and
  * whether they hold a phone or a sign up. Slightly different every time along the row, the same on every load.
@@ -47,6 +49,7 @@ const people = (() => {
       taller: next(),
       phone: sign < 0 && i % 3 === 1,
       sign: sign < 0 ? null : (copy.signs[sign] ?? null),
+      tilt: SIGN_TILT_DEG[sign] ?? 0,
     };
   });
 })();
@@ -151,7 +154,11 @@ const surfers = CONCERT.surfers.map((name) => MASCOTS[name].src).join(' ');
             <span class="concert-arm concert-arm--right">
               {person.phone && <span class="concert-phone" />}
             </span>
-            {person.sign && <span class="concert-sign">{person.sign}</span>}
+            {person.sign && (
+              <span class="concert-sign" style={{ '--tilt': `${person.tilt}deg` }}>
+                {person.sign}
+              </span>
+            )}
           </span>
         ))
       }
