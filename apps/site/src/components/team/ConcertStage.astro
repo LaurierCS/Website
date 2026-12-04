@@ -29,8 +29,10 @@ const at = (i: number, step: number) => ((i * step) % 97) + 1.5;
 ---
 
 <concert-stage data-groups={groups.join(',')}>
-  {/* The invitation, beside the cards while they're lit. A button, so the keyboard can start it too. */}
-  {/* Above the cards: the arrow curves from the words down onto the top of the first card. */}
+  {/*
+    The invitation, above the cards while they're lit: the arrow curves from the words down onto the first card.
+    A button, so the keyboard can start it too.
+  */}
   <button type="button" data-concert-start class="concert-hint" aria-label={copy.startLabel} hidden>
     <svg viewBox="0 0 64 40" aria-hidden="true">
       <path d="M62 14 C 46 0 18 2 8 34 M8 34 L4 23 M8 34 L17 27" />
