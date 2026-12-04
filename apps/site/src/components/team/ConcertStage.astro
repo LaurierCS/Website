@@ -1,15 +1,19 @@
 ---
 /**
  * The concert the presidents' cards put on (Figma: "Concert moment", B · Club night): click one of their cards, or
- * the "click me" beside them, and for half a minute the page dims, two spotlights by the header swing onto the
- * cards, LED rails light up, a disco ball drops in, lasers grow out from behind the photos, rays turn behind the
- * cards, bars round them bounce to the music, and a record player in the corner shows the song. "End the show",
+ * the "click me" beside them, and for 40 seconds the page dims, two spotlights by the header swing onto the
+ * cards, LED rails light up, a disco ball drops in, sheets of laser light open out from behind the photos through
+ * drifting haze, the cards and the bars round them move with the music, and a crowd goes off along the bottom: a
+ * wave at the drop, hops on the beat, light sticks thrown up, signs, and a mascot crowd-surfing across every few
+ * seconds, lit by spotlights that sweep the crowd and follow the surfers. Confetti cannons fire at the drop and
+ * again in the finale, and a record player in the corner shows the song. "End the show",
  * Esc or scrolling away stops it early. Computers with a mouse only, and never with reduced motion
  * (`scripts/concert-show.ts`).
  *
  * It sits on top of the credits and only borrows them: it finds the cards of the groups it's given, and asks the
  * credits to hold still while it plays. Taking it out is this file, its script, its styles and the songs.
  */
+import { MASCOTS } from '../../assets/brand';
 import { CONCERT } from '../../content/concert';
 import { linkTarget } from '../../lib/links';
 import '../../styles/concert.css';
@@ -19,13 +23,35 @@ type Props = { groups: readonly number[] };
 
 const { groups } = Astro.props;
 const copy = CONCERT.copy;
-// How many of each: lights along a rail, specks the disco ball throws, bits of confetti, puffs of smoke.
+/** The stage lights, by where they hang and what they light: the cards, the crowd, or the crowd surfers. */
+const SPOTS = ['left', 'right', 'sweep-1', 'sweep-2', 'follow-1', 'follow-2'] as const;
+// Lights along each rail, bands of haze, people in the crowd, and bits of confetti each cannon fires.
 const LEDS = 56;
-const SPECKS = 22;
-const CONFETTI = 28;
-const SMOKE = 5;
-// Spread things over the screen the same way on every load, without anything random in the markup.
-const at = (i: number, step: number) => ((i * step) % 97) + 1.5;
+const HAZE = 4;
+const PEOPLE = 30;
+const CONFETTI_PER_CANNON = 24;
+/** Which people hold up the fans' signs, by their place in the crowd, left to right. */
+const SIGN_AT = [8, 15, 22] as const;
+/**
+ * The crowd, left to right: where each person stands (a share of the width), how wide and how tall they are, and
+ * whether they hold a phone or a sign up. Slightly different every time along the row, the same on every load.
+ */
+const people = (() => {
+  let seed = 7;
+  const next = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  return Array.from({ length: PEOPLE }, (_, i) => {
+    const sign = SIGN_AT.indexOf(i as (typeof SIGN_AT)[number]);
+    return {
+      x: ((i + 0.5) * 100) / PEOPLE + (next() - 0.5) * 1.4,
+      width: 3.4 + next() * 1.1,
+      taller: next(),
+      phone: sign < 0 && i % 3 === 1,
+      sign: sign < 0 ? null : (copy.signs[sign] ?? null),
+    };
+  });
+})();
+/** The crowd surfers' pictures, by name, for the script to pass over the crowd in turn. */
+const surfers = CONCERT.surfers.map((name) => MASCOTS[name].src).join(' ');
 ---
 
 <concert-stage data-groups={groups.join(',')}>
@@ -50,10 +76,13 @@ const at = (i: number, step: number) => ((i * step) % 97) + 1.5;
       {Array.from({ length: LEDS }, (_, i) => <span style={{ '--i': LEDS - i }} />)}
     </div>
 
+    {/*
+      The stage lights on the rail: two on the cards, two sweeping the crowd, two following the crowd surfers.
+    */}
     {
-      (['left', 'right'] as const).map((side) => (
+      SPOTS.map((side) => (
         <>
-          <div class="concert-beam" data-beam={side} />
+          <div class:list={['concert-beam', `concert-beam--${side.replace(/-\d$/, '')}`]} data-beam={side} />
           <div class:list={['concert-spot', `concert-spot--${side}`]} data-spot={side}>
             {/* A round stage can on a yoke, clamped to the rail; it turns about the yoke to aim. */}
             <svg viewBox="0 0 72 72" class="concert-can">
@@ -79,35 +108,60 @@ const at = (i: number, step: number) => ((i * step) % 97) + 1.5;
       <span class="concert-ball__glint" style={{ '--x': '40%', '--y': '2.4rem', '--d': '1.3s' }}></span>
     </div>
 
+    {/* Haze drifting across the room, for the laser sheets to cut through, and the light behind the cards. */}
+    {Array.from({ length: HAZE }, (_, i) => <span class="concert-haze" style={{ '--i': i }} />)}
+    <span class="concert-backlight" data-backlight></span>
+    {/* The round pools of light the follow spots put on the crowd surfers, or sweep across the crowd. */}
+    <span class="concert-pool" data-pool="follow-1"></span>
+    <span class="concert-pool" data-pool="follow-2"></span>
+
     <div class="concert-peak">
-      {
-        Array.from({ length: SPECKS }, (_, i) => (
-          <span
-            class="concert-speck"
-            style={{ left: `${at(i, 37)}%`, top: `${12 + (at(i, 53) % 80)}%`, '--i': i }}
-          />
-        ))
-      }
-      {
-        Array.from({ length: SMOKE }, (_, i) => (
-          <span class="concert-smoke" style={{ left: `${i * 22 - 6}%`, '--i': i }} />
-        ))
-      }
-      {
-        Array.from({ length: CONFETTI }, (_, i) => (
-          <span class="concert-confetti" style={{ left: `${at(i, 29)}%`, '--i': i }} />
-        ))
-      }
       {/* A glow along the floor, swelling with the bass. */}
       <span class="concert-wash" data-wash></span>
-      {/* Rays, lasers and the bars round each card, made to fit the cards when the show starts. */}
+      {/* The laser sheets and the bars round each card, made to fit the cards when the show starts. */}
       <div data-cards-layer></div>
+    </div>
+
+    {/* Warm columns behind the cards on the biggest beats, and a confetti cannon in each bottom corner. */}
+    <span class="concert-pyro" data-pyro></span>
+    <span class="concert-pyro" data-pyro></span>
+    {
+      (['left', 'right'] as const).map((side) => (
+        <span class:list={['concert-cannon', `concert-cannon--${side}`]} data-cannon={side}>
+          {Array.from({ length: CONFETTI_PER_CANNON }, (_, i) => (
+            <span class="concert-confetti" style={{ '--i': i }} />
+          ))}
+        </span>
+      ))
+    }
+
+    {/*
+      The crowd along the bottom, each person their own silhouette so they can jump; some hold phones or signs
+      up. The crowd surfer is passed over them, on the hands of whoever is underneath.
+    */}
+    <div class="concert-crowd" data-crowd data-surfers={surfers}>
+      {
+        people.map((person, i) => (
+          <span
+            class="concert-person"
+            data-person-in-crowd
+            style={{ '--x': `${person.x}%`, '--w': `${person.width}%`, '--taller': person.taller, '--i': i }}
+          >
+            <span class="concert-arm concert-arm--left" />
+            <span class="concert-arm concert-arm--right">
+              {person.phone && <span class="concert-phone" />}
+            </span>
+            {person.sign && <span class="concert-sign">{person.sign}</span>}
+          </span>
+        ))
+      }
     </div>
   </div>
 
+  {/* Ends the show; once it's over, for a few seconds, it asks for an encore instead. */}
   <button type="button" data-concert-end class="concert-end">
-    <span aria-hidden="true"></span>
-    {copy.end}
+    <span class="concert-end__icon" aria-hidden="true"></span>
+    <span data-end-label data-end={copy.end} data-encore={copy.encore}>{copy.end}</span>
   </button>
 
   <section class="concert-player" aria-label={copy.nowPlaying} data-player>

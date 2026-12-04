@@ -19,7 +19,7 @@ concert-stage {
 }
 
 /*
- * The presidents' cards, during the show: in front of it (the stage sits at 45), so the lights, lasers and bars
+ * The presidents' cards, during the show: in front of it (the stage sits at 45), so the lights, sheets and bars
  * are all behind them. They're in the same stacking context as the stage, inside the team credits.
  */
 [data-concert-on] {
@@ -107,7 +107,10 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-rail span {
   }
 }
 
-/* The two stage lights by the header, turning to aim at the cards (the angle is set by script). */
+/*
+ * The stage lights on the rail under the header: two at the ends aimed at the cards, two sweeping the crowd and
+ * two following the crowd surfers (the card and follow lights' angles are set by script).
+ */
 .concert-spot {
   position: absolute;
   top: calc(var(--concert-top) - 0.125rem);
@@ -120,6 +123,23 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-rail span {
 .concert-spot--right {
   right: 0.5rem;
 }
+.concert-spot--sweep-1 {
+  left: 24%;
+}
+.concert-spot--sweep-2 {
+  left: 72%;
+}
+.concert-spot--follow-1 {
+  left: 40%;
+}
+.concert-spot--follow-2 {
+  left: 57%;
+}
+.concert-spot--follow-1,
+.concert-spot--follow-2 {
+  /* They track a moving surfer every frame, so they turn at once rather than springing round. */
+  --head-transition: none;
+}
 .concert-can {
   width: 100%;
   height: 100%;
@@ -131,7 +151,24 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-rail span {
 .concert-can__head {
   transform-origin: 36px 24px;
   transform: rotate(0deg);
-  transition: transform 600ms var(--ease-spring);
+  transition: var(--head-transition, transform 600ms var(--ease-spring));
+}
+/* The crowd lights sweep slowly back and forth across the crowd, the beam with the light. */
+concert-stage:is([data-phase="build"], [data-phase="peak"]) :is(.concert-spot--sweep-1, .concert-spot--sweep-2)
+  .concert-can__head {
+  animation: concert-sweep-head 4.2s ease-in-out infinite alternate;
+}
+/* The second crowd light is half a sweep behind the first, so they cross rather than move together. */
+concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-spot--sweep-2 .concert-can__head {
+  animation-delay: -2.1s;
+}
+@keyframes concert-sweep-head {
+  from {
+    transform: rotate(-28deg);
+  }
+  to {
+    transform: rotate(28deg);
+  }
 }
 concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-can__head {
   transform: rotate(var(--aim, 0deg));
@@ -173,15 +210,22 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-can__head {
   transition: opacity 500ms ease 400ms;
 }
 concert-stage[data-phase="peak"] .concert-beam {
-  /* At the peak the beams sway a little, as if someone's working the lights. */
-  animation: concert-sway 2.4s ease-in-out infinite alternate;
+  /*
+   * At the peak the beams sway a little, as if someone's working the lights. The sway starts and ends at no turn
+   * at all, so nothing jumps when the drop comes.
+   */
+  animation: concert-sway 4.8s ease-in-out infinite;
 }
 @keyframes concert-sway {
-  from {
-    transform: rotate(-2.5deg);
+  0%,
+  100% {
+    transform: rotate(0deg);
   }
-  to {
+  25% {
     transform: rotate(2.5deg);
+  }
+  75% {
+    transform: rotate(-2.5deg);
   }
 }
 .concert-beam[data-beam="left"] {
@@ -200,6 +244,52 @@ concert-stage[data-phase="peak"] .concert-beam {
 }
 concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-beam {
   opacity: 1;
+}
+/* The crowd lights' beams: warm white, swinging with their lights (a light turned 0 points straight down). */
+.concert-beam.concert-beam--sweep {
+  background: linear-gradient(to right, rgb(255 244 214 / 0.4), rgb(255 244 214 / 0.04));
+  rotate: 90deg;
+}
+concert-stage[data-phase] .concert-beam.concert-beam--sweep {
+  animation: concert-sweep-beam 4.2s ease-in-out infinite alternate;
+}
+concert-stage[data-phase] .concert-beam.concert-beam--sweep[data-beam="sweep-2"] {
+  animation-delay: -2.1s;
+}
+@keyframes concert-sweep-beam {
+  from {
+    rotate: 62deg;
+  }
+  to {
+    rotate: 118deg;
+  }
+}
+/*
+ * The follow spots: a soft white cone that melts into a round pool, on a surfer or sweeping the crowd. The cone
+ * fades out over its last stretch, across the pool's middle, so cone and pool read as one beam of light.
+ */
+concert-stage .concert-beam.concert-beam--follow {
+  background: linear-gradient(to right, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.2));
+  clip-path: polygon(0 47%, 100% 22%, 100% 78%, 0 53%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 7rem), #0000);
+  animation: none;
+}
+.concert-pool {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 10rem;
+  height: 10rem;
+  margin: -5rem 0 0 -5rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 255 255 / 0.34),
+    rgb(255 255 255 / 0.22) 45%,
+    rgb(255 255 255 / 0.08) 80%,
+    #0000
+  );
+  mix-blend-mode: screen;
 }
 
 /* The disco ball, dropping in on its string and turning: its mirror tiles slide round it, catching the colours. */
@@ -288,7 +378,7 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-ball {
   }
 }
 
-/* Things only at the peak: the specks the ball throws, smoke, confetti, lasers and the bars. */
+/* Things only at the peak: the glow along the floor, the laser sheets and the bars. */
 .concert-peak {
   position: absolute;
   inset: 0;
@@ -298,119 +388,110 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-ball {
 concert-stage[data-phase="peak"] .concert-peak {
   opacity: 1;
 }
-.concert-speck {
+/* Haze drifting across the room: soft bands the light catches, slowly sliding sideways. */
+.concert-haze {
   position: absolute;
-  width: 0.3rem;
-  height: 0.3rem;
-  border-radius: 50%;
-  background: var(--speck, #fff);
-  box-shadow: 0 0 0.4rem var(--speck, #fff);
-  opacity: 0.7;
-  animation: concert-drift 6s ease-in-out calc(var(--i) * -0.4s) infinite alternate;
-}
-.concert-speck:nth-child(3n + 1) {
-  --speck: var(--pink);
-}
-.concert-speck:nth-child(3n + 2) {
-  --speck: var(--light-blue);
-}
-@keyframes concert-drift {
-  to {
-    translate: 4rem 1rem;
-  }
-}
-.concert-smoke {
-  position: absolute;
-  bottom: -4rem;
-  width: 22rem;
-  height: 9rem;
-  border-radius: 50%;
-  background: rgb(220 226 240 / 0.08);
+  left: -10%;
+  top: calc(18% + var(--i) * 18%);
+  width: 120%;
+  height: 8rem;
+  background: linear-gradient(90deg, #0000, rgb(205 216 255 / 0.07), #0000);
   filter: blur(30px);
-  animation: concert-smoke 5s ease-in-out calc(var(--i) * -0.9s) infinite alternate;
+  rotate: calc(-3deg + var(--i) * 2deg);
+  animation: concert-haze 9s ease-in-out calc(var(--i) * -2.3s) infinite alternate;
 }
-@keyframes concert-smoke {
+@keyframes concert-haze {
   to {
-    translate: 2rem -3rem;
-    opacity: 0.6;
+    translate: 6% 0;
   }
 }
-.concert-confetti {
+
+/* A warm light behind the two cards, brightening with the bass (by script). */
+.concert-backlight {
   position: absolute;
-  top: -1rem;
-  width: 0.4rem;
-  height: 0.8rem;
-  border-radius: 1px;
-  background: var(--bit, var(--pink));
-  animation: concert-fall calc(4s + var(--i) % 5 * 0.4s) linear calc(var(--i) * -0.27s) infinite;
-}
-.concert-confetti:nth-child(4n + 1) {
-  --bit: var(--yellow);
-}
-.concert-confetti:nth-child(4n + 2) {
-  --bit: var(--blue);
-}
-.concert-confetti:nth-child(4n + 3) {
-  --bit: var(--light-blue);
-}
-@keyframes concert-fall {
-  to {
-    translate: 3rem 110vh;
-    rotate: 540deg;
-  }
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 44rem;
+  height: 32rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 230 242 / 0.35), #0000);
+  mix-blend-mode: screen;
+  opacity: 0;
 }
 
 /*
- * A laser from behind a photo: it starts at the card's middle, hidden by the card (which sits in front of the
- * show), so whatever the angle it comes out of the card's edge. At the peak each one grows out from the card, one
- * after another, then sweeps.
+ * A sheet of laser light from behind a photo: a thin fan of colour with a crisp line along each edge, as a laser
+ * looks sweeping through haze. It starts at the card's middle, hidden by the card (which sits in front of the
+ * show), so it always comes out of the card's edge. The script opens it at the drop and widens it with the bass.
  */
-.concert-laser {
+.concert-sheet {
   position: absolute;
   left: var(--x);
   top: var(--y);
-  width: 140vmax;
-  height: 3px;
+  width: 120vmax;
+  height: 24vmax;
+  translate: 0 -50%;
+  transform-origin: 0 50%;
+  rotate: var(--a);
+  scale: 0 0;
+  mix-blend-mode: screen;
+  animation: concert-sheet-sweep 3.6s ease-in-out calc(var(--i) * -0.7s) infinite alternate;
+}
+.concert-sheet::before {
+  /* The sheet itself: brightest at the card, fading out. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 50%, 100% 0, 100% 100%);
+  background: linear-gradient(to right, color-mix(in srgb, var(--c) 45%, transparent), #0000 70%);
+}
+.concert-sheet::after {
+  /* Its two edges, as crisp lines, along the fan's sides. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 50%, 100% 0, 100% 0.8%, 0 50.4%, 100% 99.2%, 100% 100%);
+  background: linear-gradient(to right, var(--c), #0000 75%);
+}
+@keyframes concert-sheet-sweep {
+  to {
+    rotate: calc(var(--a) + 12deg);
+  }
+}
+/* Above and below a card: shorter and narrower, so they light the space without reaching the header or footer. */
+.concert-sheet--short {
+  width: 28vmax;
+  height: 10vmax;
+}
+
+/*
+ * A single laser line from behind a photo, between the sheets, for variety: a coloured line fading away. It too
+ * starts hidden behind the card, grows out one after another at the drop, then sweeps.
+ */
+.concert-line {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 120vmax;
+  height: 2px;
   transform-origin: 0 50%;
   rotate: var(--a);
   background: linear-gradient(to right, var(--c), #0000 45%);
-  filter: drop-shadow(0 0 5px var(--c));
+  filter: drop-shadow(0 0 4px var(--c));
   scale: 0 1;
-  transition: scale 900ms var(--ease-out) calc(var(--i) * 120ms);
-  animation: concert-sweep 3.4s ease-in-out calc(var(--i) * -0.5s) infinite alternate;
+  transition: scale 900ms var(--ease-out) calc(300ms + var(--i) * 120ms);
+  animation: concert-line-sweep 3.1s ease-in-out calc(var(--i) * -0.6s) infinite alternate;
 }
-concert-stage[data-phase="peak"] .concert-laser {
+concert-stage[data-phase="peak"] .concert-line {
   scale: 1 1;
 }
-@keyframes concert-sweep {
-  to {
-    rotate: calc(var(--a) + 14deg);
-  }
+.concert-line--short {
+  width: 30vmax;
 }
-
-/* Rays behind a card: a slowly turning burst in the brand colours, faded at its edge (size and pulse by script). */
-.concert-halo {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  width: var(--size);
-  height: var(--size);
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: repeating-conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--pink) 45%, transparent) 0deg 6deg,
-    #0000 6deg 18deg,
-    color-mix(in srgb, var(--light-blue) 40%, transparent) 18deg 24deg,
-    #0000 24deg 36deg
-  );
-  mask-image: radial-gradient(circle, #000 20%, #0000 70%);
-  mix-blend-mode: screen;
-  animation: concert-rays 14s linear infinite;
-}
-@keyframes concert-rays {
+@keyframes concert-line-sweep {
   to {
-    rotate: 360deg;
+    rotate: calc(var(--a) - 10deg);
   }
 }
 
@@ -424,6 +505,243 @@ concert-stage[data-phase="peak"] .concert-laser {
     radial-gradient(60% 100% at 20% 100%, color-mix(in srgb, var(--pink) 45%, transparent), #0000),
     radial-gradient(60% 100% at 80% 100%, color-mix(in srgb, var(--blue) 45%, transparent), #0000);
   opacity: 0.25;
+}
+
+/* The crowd along the bottom, each person their own silhouette; the whole crowd bobs (by script). */
+.concert-crowd {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.5rem;
+  height: 10rem;
+  color: #04060c;
+  translate: 0 1.5rem;
+  transition: translate 600ms var(--ease-out);
+}
+/*
+ * One person: shoulders and a head, standing at their place along the row. Their body carries on below the
+ * screen's edge, so when they jump there's still body under them, not the page.
+ */
+.concert-person {
+  --below: 4rem;
+  position: absolute;
+  bottom: calc(-1 * var(--below));
+  left: var(--x);
+  width: var(--w);
+  height: calc(4.25rem + var(--taller) * 1.25rem + var(--below));
+  translate: -50% 0;
+  border-radius: 45% 45% 0 0 / 30% 30% 0 0;
+  background: currentColor;
+}
+.concert-person::before {
+  /* The head. */
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 0.75rem);
+  width: 58%;
+  aspect-ratio: 0.9;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+/* Arms: down out of sight behind the shoulders, unless up for a phone, a sign or the crowd surfer. */
+.concert-arm {
+  position: absolute;
+  bottom: calc(55% + var(--below) * 0.45);
+  width: 0.55rem;
+  height: 4.25rem;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+  translate: 0 3rem;
+  transition:
+    translate 300ms var(--ease-spring),
+    rotate 300ms var(--ease-spring);
+}
+.concert-arm--left {
+  left: 8%;
+  rotate: -12deg;
+}
+.concert-arm--right {
+  right: 8%;
+  rotate: 12deg;
+}
+/* A phone held up sways slowly, and harder at the peak. */
+.concert-arm:has(.concert-phone) {
+  translate: 0 0;
+  animation: concert-sway-phone 3s ease-in-out calc(var(--i) * -0.4s) infinite alternate;
+}
+concert-stage[data-phase="peak"] .concert-arm:has(.concert-phone) {
+  animation-duration: 1.1s;
+}
+@keyframes concert-sway-phone {
+  from {
+    rotate: -6deg;
+  }
+  to {
+    rotate: 18deg;
+  }
+}
+/* Holding the crowd surfer up: both arms straight up. */
+.concert-person[data-carry] .concert-arm {
+  translate: 0 0;
+  rotate: 0deg;
+  animation: none;
+}
+.concert-phone {
+  position: absolute;
+  top: -0.9rem;
+  left: 0;
+  width: 0.55rem;
+  height: 0.95rem;
+  border-radius: 2px;
+  background: #fffdf2;
+  box-shadow: 0 0 0.9rem 0.15rem rgb(255 253 230 / 0.75);
+}
+/* A fan's sign, held up on a stick, bobbing with them. */
+.concert-sign {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 2.75rem);
+  translate: -50% 0;
+  rotate: calc(-4deg + var(--i) % 3 * 4deg);
+  padding: 0.2rem 0.5rem;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  background: #dcbd8c;
+  font-family: var(--font-head);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: #6b2a3f;
+}
+.concert-sign::after {
+  /* Its stick. */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0.35rem;
+  height: 2.75rem;
+  translate: -50% 0;
+  background: #04060c;
+}
+
+/*
+ * A crowd surfer, lying on the raised hands: moved along, rolled and bounced by script. It sits first in the
+ * crowd, so the signs and the arms holding it up are in front of it.
+ */
+.concert-surfer {
+  position: absolute;
+  left: 0;
+  /* Low enough to rest on the raised hands, not float above them. */
+  bottom: 6.75rem;
+  width: 4rem;
+  height: auto;
+}
+
+/* A light stick thrown up out of the crowd: arcs up, spinning, and fades at the top. */
+.concert-stick {
+  position: absolute;
+  left: var(--x);
+  bottom: 6rem;
+  width: 0.35rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: var(--c);
+  box-shadow: 0 0 0.75rem var(--c);
+  animation: concert-throw 1.5s var(--ease-out) forwards;
+}
+@keyframes concert-throw {
+  60% {
+    translate: calc(var(--dx) * 0.6) -16rem;
+    rotate: 300deg;
+    opacity: 1;
+  }
+  100% {
+    translate: var(--dx) -13rem;
+    rotate: 480deg;
+    opacity: 0;
+  }
+}
+
+/* The confetti cannons in the bottom corners: they fire once, at the drop. */
+.concert-cannon {
+  position: absolute;
+  bottom: 0.5rem;
+  width: 1.75rem;
+  height: 3.5rem;
+  border: 2px solid #fff;
+  border-radius: 0.4rem;
+  background: #4d5a6d;
+}
+.concert-cannon--left {
+  left: 1rem;
+  rotate: 30deg;
+  --dir: 1;
+}
+.concert-cannon--right {
+  right: 1rem;
+  rotate: -30deg;
+  --dir: -1;
+}
+.concert-confetti {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0.4rem;
+  height: 0.8rem;
+  border-radius: 1px;
+  background: var(--bit, var(--pink));
+  opacity: 0;
+}
+.concert-confetti:nth-child(4n + 1) {
+  --bit: var(--yellow);
+}
+.concert-confetti:nth-child(4n + 2) {
+  --bit: var(--blue);
+}
+.concert-confetti:nth-child(4n + 3) {
+  --bit: var(--light-blue);
+}
+.concert-cannon[data-fired] .concert-confetti {
+  animation: concert-burst calc(1.8s + var(--i) % 5 * 0.15s) var(--ease-out) calc(var(--i) % 6 * 20ms) forwards;
+}
+@keyframes concert-burst {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  40% {
+    translate: calc(var(--dir) * (4rem + var(--i) * 0.9rem)) calc(-14rem - var(--i) % 7 * 1.5rem);
+    rotate: 360deg;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(var(--dir) * (6rem + var(--i) * 1.2rem)) 6rem;
+    rotate: 900deg;
+  }
+}
+
+/* Warm columns of light behind the cards, rising on the biggest beats (by script). */
+.concert-pyro {
+  position: absolute;
+  left: var(--x, 50%);
+  top: var(--y, 50%);
+  width: 4.5rem;
+  height: 26rem;
+  translate: -50% -100%;
+  border-radius: 999px;
+  background: linear-gradient(to top, rgb(255 216 128 / 0.7), rgb(255 153 77 / 0.45) 40%, #0000);
+  filter: blur(18px);
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+/* The stage answering the crowd: the lights above and below the cards brighten for a moment. */
+concert-stage[data-cheer] .concert-sheet--short,
+concert-stage[data-cheer] .concert-line--short {
+  filter: brightness(1.8);
 }
 
 /* The bars round a card, like a music visualiser's ring but square: each grows outward from the card's edge. */
@@ -538,13 +856,13 @@ concert-stage[data-phase="peak"] .concert-laser {
     visibility 0s linear 300ms,
     scale var(--dur-fast) var(--ease-spring);
 }
-.concert-end span {
+.concert-end__icon {
   width: 0.55rem;
   height: 0.55rem;
   border-radius: 2px;
   background: var(--pink);
 }
-concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-end {
+concert-stage:is([data-phase="build"], [data-phase="peak"], [data-encore]) .concert-end {
   pointer-events: auto;
   opacity: 1;
   visibility: visible;

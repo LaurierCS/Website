@@ -23,11 +23,22 @@ export type ConcertSong = Readonly<{
 
 export const CONCERT = {
   /** How long the show lasts, how long the lights and the music take to come up, and to go down. In seconds. */
-  lengthS: 30,
+  lengthS: 40,
   buildUpS: 2,
   fadeOutS: 1.5,
   /** The volume it starts at, 0 to 1. */
   volume: 0.6,
+  /**
+   * A new crowd surfer is passed over the crowd this often, taking this long to cross, in seconds. A new one can
+   * start while the last is still on its way.
+   */
+  surferEveryS: 8,
+  surferCrossS: 10,
+  /** Who gets passed over the crowd, in turn. */
+  surfers: ['doug', 'krill', 'coco'],
+  /** The finale starts this long before the end, and the encore button stays up this long after, in seconds. */
+  finaleS: 5,
+  encoreS: 6,
   songs: [
     {
       title: 'Instant Crush',
@@ -48,5 +59,8 @@ export const CONCERT = {
     listen: 'Listen on Spotify',
     volume: 'Volume',
     end: 'End the show',
+    encore: 'Encore?',
+    /** What the fans in the crowd hold up. */
+    signs: ['MICHELLE ♥', 'NAOMI 4 PRES', 'LCS!!'],
   },
 } as const;
