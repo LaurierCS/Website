@@ -90,7 +90,9 @@ describe('TeamCredits', () => {
     const page = await renderSection();
     // Admin's credit puts on the concert; the Admin crew is the first group.
     expect(page.querySelector('concert-stage')?.getAttribute('data-groups')).toBe('0');
-    expect(getByRole(page, 'button', { name: CONCERT.copy.startLabel, hidden: true })).toBeTruthy();
+    // Hidden until the presidents are lit (the script shows it), so it's found by its label rather than by role.
+    const start = page.querySelector('button[data-concert-start]');
+    expect(start?.getAttribute('aria-label')).toBe(CONCERT.copy.startLabel);
     expect(getByRole(page, 'button', { name: CONCERT.copy.end, hidden: true })).toBeTruthy();
   });
 
