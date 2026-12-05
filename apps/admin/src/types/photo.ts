@@ -33,6 +33,14 @@ export const PhotoSchema = z.object({
 export type Photo = Readonly<z.infer<typeof PhotoSchema>>;
 export type Focus = Photo['focus'];
 
+/** A guest tagged in a photo, with the photo's place among that guest's photos, as an import saves it. */
+export const PhotoGuestTagSchema = z.object({
+  photoId: z.uuid(),
+  guestId: z.uuid(),
+  sortOrder: z.number().int().nonnegative(),
+});
+export type PhotoGuestTag = Readonly<z.infer<typeof PhotoGuestTagSchema>>;
+
 /** The ids of the guests tagged in a photo. */
 export function guestIdsOf(photo: Pick<Photo, 'guestOrder'>): readonly string[] {
   return Object.keys(photo.guestOrder);

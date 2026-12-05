@@ -25,6 +25,10 @@ export const EventDocumentSchema = z.object({
 });
 export type EventDocument = Readonly<z.infer<typeof EventDocumentSchema>>;
 
+/** What a documents CSV can change on a document that already exists: its title and its place in the list. */
+export const DocumentChangeSchema = EventDocumentSchema.pick({ id: true, title: true, sortOrder: true });
+export type DocumentChange = Readonly<z.infer<typeof DocumentChangeSchema>>;
+
 /** What an exec fills in for any document. */
 export type DocumentFields = Readonly<Pick<EventDocument, 'title' | 'kind'>>;
 
