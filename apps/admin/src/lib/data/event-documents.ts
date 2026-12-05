@@ -6,6 +6,8 @@
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type DocumentFields, type EventDocument, EventDocumentSchema } from '../../types/event-document';
+import { IMPORT_FAILED } from '../csv/csv-import';
+import type { EventDocumentImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -19,6 +21,13 @@ type DocumentRow = Pick<
 const COLUMNS = 'id, event_id, title, kind, path, url, sort_order';
 
 const v2 = () => getSupabase().schema('v2');
+
+export async function importDocuments(rows: readonly EventDocumentImportRow[]): Promise<void> {
+  const { error } = await v2().rpc('import_event_documents', {
+    changed_rows: rows.map(({ id, title, sort_order }) => ({ id, title, sort_order })),
+  });
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
+}
 
 /**
  * All documents for an event, in order. Empty when there are none. A row that doesn't fit `EventDocument` is

@@ -5,6 +5,8 @@
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type EventHost, EventHostSchema, type HostRef, type SpeakerLink } from '../../types/event-host';
+import { IMPORT_FAILED } from '../csv/csv-import';
+import type { EventHostImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -12,6 +14,11 @@ import { getSupabase } from '../server/supabase';
 type HostInsert = Database['v2']['Tables']['event_hosts']['Insert'];
 
 const v2 = () => getSupabase().schema('v2');
+
+export async function importHosts(rows: readonly EventHostImportRow[]): Promise<void> {
+  const { error } = await v2().rpc('import_event_hosts', { rows: [...rows] });
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
+}
 
 // One literal, not joined pieces: supabase-js reads the row's type from this exact text.
 const HOST_COLUMNS =

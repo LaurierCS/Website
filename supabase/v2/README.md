@@ -250,6 +250,7 @@ done in the dashboard (`16_drop_event_photos.sql` is step 17).
 | 18 | `17_company_links.sql` | `companies.link`: a company's own page (Instagram, Linktree, website), opened from its chip in "In collaboration with"; empty means the chip isn't a link. Already applied on the live project; safe to run again | No |
 | 19 | `18_csv_imports.sql` | `import_events`, `import_team`, `import_guests` and `import_companies`: the admin's CSV imports, each saved all or nothing as the person importing (so the access rules still decide). Files are never touched | No |
 | 20 | `19_drop_event_location.sql` | Drops the old free-text `events.location` once the admin and site that don't read it are deployed. Stops if an in-person event has only that text and no building | No |
+| 21 | `20_event_relationship_imports.sql` | Adds atomic CSV imports for event hosts, related events, document metadata and photo guest tags | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
@@ -266,6 +267,27 @@ migration history matches what's live.
 These scripts were tested on a local Postgres 17 with stand-ins for `storage` and `public.is_admin()`: a run
 from scratch, a second populate run (no duplicates), the host check rejecting a row with no person, and the
 rollback leaving `public` as it was.
+
+## Event relationship imports
+
+Run [step 21](20_event_relationship_imports.sql) once in the target project's SQL editor, then follow the
+[admin database type instructions](../../apps/admin/README.md#database-types) to regenerate the types.
+The script adds four functions. Installing them does not modify existing event or photo data.
+
+| Function | What a successful call saves |
+| --- | --- |
+| `v2.import_event_hosts(rows)` | Replaces the host list for each event in the file |
+| `v2.import_event_related(rows)` | Replaces the related-event list for each event in the file |
+| `v2.import_event_documents(changed_rows)` | Updates the title and sort order of existing documents by ID |
+| `v2.import_photo_guests(rows)` | Replaces the guest list for each photo in the file |
+
+The functions take JSON arrays from the admin CSV code and use the caller's existing write permissions.
+Omitted events and photos keep their lists. An empty array leaves all lists as they are. A failed row rolls
+back the entire call. Document files and links stay as they are, and there is no new upload screen.
+
+After deployment, use a test event and an authenticated admin session to replace its hosts. Verify that
+only that event's host list changes. Then send a valid change and a row with a nonexistent guest ID in
+the same call and verify that both host lists match their values before the call.
 
 ## Later
 
