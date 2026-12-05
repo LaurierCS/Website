@@ -13,6 +13,8 @@ import {
   type PhotoOrder,
   PhotoSchema,
 } from '../../types/photo';
+import { IMPORT_FAILED } from '../csv/csv-import';
+import type { PhotoGuestImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -40,6 +42,11 @@ type PhotoRow = Pick<
 > & { photo_guests: ReadonlyArray<{ guest_id: string; sort_order: number }> };
 
 const v2 = () => getSupabase().schema('v2');
+
+export async function importPhotoGuests(rows: readonly PhotoGuestImportRow[]): Promise<void> {
+  const { error } = await v2().rpc('import_photo_guests', { rows: [...rows] });
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
+}
 
 /**
  * Every photo, newest first. Empty when there are none. A row that doesn't fit `Photo` is left out and logged, so
