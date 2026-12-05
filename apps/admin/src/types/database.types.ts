@@ -640,12 +640,28 @@ export type Database = {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
       }
+      import_event_documents: {
+        Args: { changed_rows: Json }
+        Returns: undefined
+      }
+      import_event_hosts: {
+        Args: { rows: Json }
+        Returns: undefined
+      }
+      import_event_related: {
+        Args: { rows: Json }
+        Returns: undefined
+      }
       import_events: {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
       }
       import_guests: {
         Args: { changed_rows: Json; new_rows: Json }
+        Returns: undefined
+      }
+      import_photo_guests: {
+        Args: { rows: Json }
         Returns: undefined
       }
       import_team: {
