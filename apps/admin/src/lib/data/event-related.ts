@@ -5,6 +5,8 @@
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type EventRelated, EventRelatedSchema } from '../../types/event-related';
+import { IMPORT_FAILED } from '../csv/csv-import';
+import type { EventRelatedImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { getSupabase } from '../server/supabase';
 
@@ -14,6 +16,11 @@ type RelatedInsert = Database['v2']['Tables']['event_related']['Insert'];
 const COLUMNS = 'event_id, related_id, sort_order';
 
 const v2 = () => getSupabase().schema('v2');
+
+export async function importRelated(rows: readonly EventRelatedImportRow[]): Promise<void> {
+  const { error } = await v2().rpc('import_event_related', { rows: [...rows] });
+  if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
+}
 
 /**
  * All events related to a given event, in sort order. Empty when there are none. A row that doesn't fit
