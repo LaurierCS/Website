@@ -10,11 +10,11 @@ import {
   type Photo,
   type PhotoChanges,
   type PhotoEdits,
+  type PhotoGuestTag,
   type PhotoOrder,
   PhotoSchema,
 } from '../../types/photo';
 import { IMPORT_FAILED } from '../csv/csv-import';
-import type { PhotoGuestImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -43,8 +43,18 @@ type PhotoRow = Pick<
 
 const v2 = () => getSupabase().schema('v2');
 
-export async function importPhotoGuests(rows: readonly PhotoGuestImportRow[]): Promise<void> {
-  const { error } = await v2().rpc('import_photo_guests', { rows: [...rows] });
+/**
+ * Replaces the guests tagged in every photo in `tags` with the ones given, all or nothing. Photos not in `tags`
+ * keep theirs.
+ * @throws UnavailableError when the import is refused or Supabase can't be reached; nothing is saved then.
+ */
+export async function importPhotoGuests(tags: readonly PhotoGuestTag[]): Promise<void> {
+  const rows = tags.map(({ photoId, guestId, sortOrder }) => ({
+    photo_id: photoId,
+    guest_id: guestId,
+    sort_order: sortOrder,
+  }));
+  const { error } = await v2().rpc('import_photo_guests', { rows });
   if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
 

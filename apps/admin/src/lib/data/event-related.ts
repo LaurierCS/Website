@@ -6,7 +6,6 @@ import { z } from 'zod';
 import type { Database } from '../../types/database.types';
 import { type EventRelated, EventRelatedSchema } from '../../types/event-related';
 import { IMPORT_FAILED } from '../csv/csv-import';
-import type { EventRelatedImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { getSupabase } from '../server/supabase';
 
@@ -17,8 +16,18 @@ const COLUMNS = 'event_id, related_id, sort_order';
 
 const v2 = () => getSupabase().schema('v2');
 
-export async function importRelated(rows: readonly EventRelatedImportRow[]): Promise<void> {
-  const { error } = await v2().rpc('import_event_related', { rows: [...rows] });
+/**
+ * Replaces the related events of every event in `links` with the ones given, all or nothing. Events not in `links`
+ * keep theirs.
+ * @throws UnavailableError when the import is refused or Supabase can't be reached; nothing is saved then.
+ */
+export async function importRelated(links: readonly EventRelated[]): Promise<void> {
+  const rows: RelatedInsert[] = links.map(({ eventId, relatedId, sortOrder }) => ({
+    event_id: eventId,
+    related_id: relatedId,
+    sort_order: sortOrder,
+  }));
+  const { error } = await v2().rpc('import_event_related', { rows });
   if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
 

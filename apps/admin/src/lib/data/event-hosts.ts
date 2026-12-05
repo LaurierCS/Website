@@ -4,9 +4,14 @@
  */
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
-import { type EventHost, EventHostSchema, type HostRef, type SpeakerLink } from '../../types/event-host';
+import {
+  type EventHost,
+  type EventHostLink,
+  EventHostSchema,
+  type HostRef,
+  type SpeakerLink,
+} from '../../types/event-host';
 import { IMPORT_FAILED } from '../csv/csv-import';
-import type { EventHostImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -15,8 +20,19 @@ type HostInsert = Database['v2']['Tables']['event_hosts']['Insert'];
 
 const v2 = () => getSupabase().schema('v2');
 
-export async function importHosts(rows: readonly EventHostImportRow[]): Promise<void> {
-  const { error } = await v2().rpc('import_event_hosts', { rows: [...rows] });
+/**
+ * Replaces the hosts of every event in `links` with the ones given, all or nothing. Events not in `links` keep
+ * theirs.
+ * @throws UnavailableError when the import is refused or Supabase can't be reached; nothing is saved then.
+ */
+export async function importHosts(links: readonly EventHostLink[]): Promise<void> {
+  const rows: HostInsert[] = links.map(({ eventId, kind, personId, sortOrder }) => ({
+    event_id: eventId,
+    team_id: kind === 'team' ? personId : null,
+    guest_id: kind === 'guest' ? personId : null,
+    sort_order: sortOrder,
+  }));
+  const { error } = await v2().rpc('import_event_hosts', { rows });
   if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
 

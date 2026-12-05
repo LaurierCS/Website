@@ -9,19 +9,38 @@ import { installV2Rpc } from '../server/supabase-v2-mock';
 
 vi.mock('../../../src/lib/server/supabase');
 
-const host = { event_id: 'event', team_id: 'team', guest_id: null, sort_order: 0 };
-const related = { event_id: 'event', related_id: 'related', sort_order: 1 };
-const document = { id: 'document', title: 'Slides', sort_order: 2 };
-const photoGuest = { photo_id: 'photo', guest_id: 'guest', sort_order: 3 };
-
 it.each([
-  ['import_event_hosts', () => importHosts([host]), { rows: [host] }],
-  ['import_event_related', () => importRelated([related]), { rows: [related] }],
-  ['import_event_documents', () => importDocuments([document]), {
-    changed_rows: [document],
-  }],
-  ['import_photo_guests', () => importPhotoGuests([photoGuest]), { rows: [photoGuest] }],
-] as const)('%s sends one v2 RPC and maps a refused import to UnavailableError', async (name, run, args) => {
+  [
+    'import_event_hosts',
+    () => importHosts([
+      { eventId: 'event', kind: 'team', personId: 'team', sortOrder: 0 },
+      { eventId: 'event', kind: 'guest', personId: 'guest', sortOrder: 1 },
+    ]),
+    { rows: [
+      { event_id: 'event', team_id: 'team', guest_id: null, sort_order: 0 },
+      { event_id: 'event', team_id: null, guest_id: 'guest', sort_order: 1 },
+    ] },
+  ],
+  [
+    'import_event_related',
+    () => importRelated([{ eventId: 'event', relatedId: 'related', sortOrder: 1 }]),
+    { rows: [{ event_id: 'event', related_id: 'related', sort_order: 1 }] },
+  ],
+  [
+    'import_event_documents',
+    () => importDocuments([{ id: 'document', title: 'Slides', sortOrder: 2 }]),
+    { changed_rows: [{ id: 'document', title: 'Slides', sort_order: 2 }] },
+  ],
+  [
+    'import_photo_guests',
+    () => importPhotoGuests([{ photoId: 'photo', guestId: 'guest', sortOrder: 3 }]),
+    { rows: [{ photo_id: 'photo', guest_id: 'guest', sort_order: 3 }] },
+  ],
+] as const)('%s sends one v2 RPC in database column names and maps a refusal to UnavailableError', async (
+  name,
+  run,
+  args,
+) => {
   const rpc = installV2Rpc({ error: null });
   await run();
   expect(getSupabase().schema).toHaveBeenCalledWith('v2');

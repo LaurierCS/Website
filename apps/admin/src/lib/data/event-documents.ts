@@ -5,9 +5,13 @@
  */
 import { z } from 'zod';
 import type { Database } from '../../types/database.types';
-import { type DocumentFields, type EventDocument, EventDocumentSchema } from '../../types/event-document';
+import {
+  type DocumentChange,
+  type DocumentFields,
+  type EventDocument,
+  EventDocumentSchema,
+} from '../../types/event-document';
 import { IMPORT_FAILED } from '../csv/csv-import';
-import type { EventDocumentImportRow } from '../csv/event-relationships-csv';
 import { UnavailableError } from '../server/errors';
 import { BUCKETS, publicUrl, removeImage, uploadImage } from '../server/storage';
 import { getSupabase } from '../server/supabase';
@@ -22,9 +26,13 @@ const COLUMNS = 'id, event_id, title, kind, path, url, sort_order';
 
 const v2 = () => getSupabase().schema('v2');
 
-export async function importDocuments(rows: readonly EventDocumentImportRow[]): Promise<void> {
+/**
+ * Saves new titles and places for documents that already exist, all or nothing.
+ * @throws UnavailableError when a document is missing, the import is refused or Supabase can't be reached.
+ */
+export async function importDocuments(changes: readonly DocumentChange[]): Promise<void> {
   const { error } = await v2().rpc('import_event_documents', {
-    changed_rows: rows.map(({ id, title, sort_order }) => ({ id, title, sort_order })),
+    changed_rows: changes.map(({ id, title, sortOrder }) => ({ id, title, sort_order: sortOrder })),
   });
   if (error) throw new UnavailableError(IMPORT_FAILED, { cause: error });
 }
