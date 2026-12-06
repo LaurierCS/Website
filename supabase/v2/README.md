@@ -44,6 +44,8 @@ erDiagram
   photos ||--o{ photo_guests : "shows"
   events ||--o{ event_related : "lists as similar"
   events ||--o{ event_related : "is listed by"
+  events ||--o| event_checkin : "has check-in settings"
+  events ||--o{ event_attendance : "was attended by"
 
   events {
     uuid id PK
@@ -154,6 +156,23 @@ erDiagram
     boolean is_public
     timestamptz created_at
   }
+  event_checkin {
+    uuid event_id PK, FK
+    boolean enabled
+    text code "nullable; 4 letters, no I, L or O; admins only"
+    text form_url "nullable; https://"
+  }
+  event_attendance {
+    uuid id PK
+    uuid event_id FK, UK "one row per email"
+    text first_name
+    text last_name
+    text email UK "Laurier email"
+    jsonb answers
+    text source "qr | typed | manual | import"
+    text added_by "nullable; manual only"
+    timestamptz created_at
+  }
   site_data_versions {
     text area PK
     bigint version
@@ -251,6 +270,7 @@ done in the dashboard (`16_drop_event_photos.sql` is step 17).
 | 19 | `18_csv_imports.sql` | `import_events`, `import_team`, `import_guests` and `import_companies`: the admin's CSV imports, each saved all or nothing as the person importing (so the access rules still decide). Files are never touched | No |
 | 20 | `19_drop_event_location.sql` | Drops the old free-text `events.location` once the admin and site that don't read it are deployed. Stops if an in-person event has only that text and no building | No |
 | 21 | `20_event_relationship_imports.sql` | Adds atomic CSV imports for event hosts, related events, document metadata and photo guest tags | No |
+| 22 | `21_event_checkin.sql` | Event check-in: `event_checkin` (on or off, the code, an optional Google Form) and `event_attendance` (who came), both admins only; `checkin_window`, `checkin_event` and `import_attendance`; live updates for attendance | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
@@ -288,6 +308,26 @@ back the entire call. Document files and links stay as they are, and there is no
 After deployment, use a test event and an authenticated admin session to replace its hosts. Verify that
 only that event's host list changes. Then send a valid change and a row with a nonexistent guest ID in
 the same call and verify that both host lists match their values before the call.
+
+## Event check-in
+
+[Step 22](21_event_checkin.sql) adds check-in. Students check in at lauriercs.org/checkin with a 4-letter code
+the team shows at the event, and the team sees who came on the event's Check-in tab.
+
+- **The code is secret.** An event's check-in settings are in `event_checkin`, not on `events`, because
+  everyone can read `events`. Only admins can read or change `event_checkin` and `event_attendance`. Students
+  never touch either table: the `checkin` Edge Function checks the code and saves their check-in with its own key.
+- **When it's open:** `checkin_window(event)` is from 15 minutes before the start until the end, or 3 hours after
+  the start when there is no end time, in Toronto time, and empty when there is no start time. It is the only
+  place this rule lives; the admin reads it as a field on the event.
+- **`checkin_event()`** returns the event whose window is open now, otherwise the next one coming up, and never
+  the code.
+- **`import_attendance(event_id, rows)`** adds people from a CSV, skips anyone already on the list, and saves all
+  of the file or none of it.
+- **One check-in per person per event:** `event_attendance` is unique on the event and email.
+- Attendance is kept, never edited: a mistake is removed and added again.
+
+After applying it, regenerate the admin's database types.
 
 ## Later
 
