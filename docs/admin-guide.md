@@ -80,6 +80,9 @@ Notion) and sign in again; nothing you saved is lost.
    people type the code at lauriercs.org/checkin. If the code gets out (say, a photo of the slide is posted),
    press **New code**; the old code and QR code stop working, so update the slide. To send people to a Google
    Form instead of checking them in here, press **Use a Google Form instead** and paste its link.
+   Under that is the **Door list**, newest first and live. Press a column's heading to sort by it, and a first
+   name to see everything about that person. **Add attendee** adds someone by their Laurier username (say their
+   phone died), × takes someone off after asking, and **Export CSV** saves the list for FOSSA.
 6. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
    site straight away and can't be undone.
 
