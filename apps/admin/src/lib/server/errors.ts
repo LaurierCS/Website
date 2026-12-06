@@ -7,7 +7,7 @@
 export class UnavailableError extends Error {}
 
 /** The fields a save can clash on. A new one is one more entry here. */
-export type ConflictField = 'slug';
+export type ConflictField = 'slug' | 'username';
 
 /**
  * The save clashed with something that already exists, like an event link name another event uses. `field` names
