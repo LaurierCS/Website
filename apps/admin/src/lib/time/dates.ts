@@ -64,6 +64,29 @@ export function clubDateTime(isoTime: string): string {
   return `${ISO_DAY.format(moment)} ${CLUB_CLOCK.format(moment)}`;
 }
 
+const CLUB_TIME = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone: CLUB_TIME_ZONE });
+const CLUB_SHORT_DAY = new Intl.DateTimeFormat('en-US', {
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  timeZone: CLUB_TIME_ZONE,
+});
+
+/** A moment's time of day in the club's zone, the way people say it, e.g. "7:02 PM". */
+export function clubTime(isoTime: string): string {
+  return CLUB_TIME.format(new Date(isoTime));
+}
+
+/**
+ * A moment as a status line says it: just the time when it is today in the club's zone ("6:45 PM"), with its day
+ * otherwise ("Thu, Dec 11 at 6:45 PM").
+ */
+export function clubWhen(isoTime: string, now: Date = new Date()): string {
+  const moment = new Date(isoTime);
+  const time = CLUB_TIME.format(moment);
+  return ISO_DAY.format(moment) === ISO_DAY.format(now) ? time : `${CLUB_SHORT_DAY.format(moment)} at ${time}`;
+}
+
 // How the site and the table write an event's time: "7:30PM". Older rows sometimes have a space or lower case.
 const STORED_TIME = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i;
 
