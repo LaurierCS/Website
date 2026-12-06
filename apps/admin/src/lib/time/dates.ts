@@ -48,6 +48,22 @@ export function clubToday(now: Date = new Date()): string {
   return ISO_DAY.format(now);
 }
 
+const CLUB_CLOCK = new Intl.DateTimeFormat('en-CA', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: CLUB_TIME_ZONE,
+});
+
+/**
+ * A moment (an ISO time, like a check-in's) as the club's day and 24-hour time, e.g. "2026-12-06 19:02": a shape
+ * spreadsheets read as a date and time.
+ */
+export function clubDateTime(isoTime: string): string {
+  const moment = new Date(isoTime);
+  return `${ISO_DAY.format(moment)} ${CLUB_CLOCK.format(moment)}`;
+}
+
 // How the site and the table write an event's time: "7:30PM". Older rows sometimes have a space or lower case.
 const STORED_TIME = /^(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\.?$/i;
 
