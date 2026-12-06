@@ -271,6 +271,7 @@ done in the dashboard (`16_drop_event_photos.sql` is step 17).
 | 20 | `19_drop_event_location.sql` | Drops the old free-text `events.location` once the admin and site that don't read it are deployed. Stops if an in-person event has only that text and no building | No |
 | 21 | `20_event_relationship_imports.sql` | Adds atomic CSV imports for event hosts, related events, document metadata and photo guest tags | No |
 | 22 | `21_event_checkin.sql` | Event check-in: `event_checkin` (on or off, the code, an optional Google Form) and `event_attendance` (who came), both admins only; `checkin_window`, `checkin_event` and `import_attendance`; live updates for attendance | No |
+| 23 | `22_checkin_function.sql` | What the `checkin` Edge Function runs: `checkin_status`, `checkin_submit` and the rate-limit counts in `checkin_attempts` (hashed IPs only). Only the service role can call them, and it gets no rights on any table | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
@@ -328,6 +329,20 @@ the team shows at the event, and the team sees who came on the event's Check-in 
 - Attendance is kept, never edited: a mistake is removed and added again.
 
 After applying it, regenerate the admin's database types.
+
+[Step 23](22_checkin_function.sql) is what the `checkin` Edge Function needs. The function signs in with the
+service role key, which can't see `v2` at all; instead of opening the tables to it, it may run four functions
+and nothing else. They run as their owner, so visitors with the anon key can't call them and skip the rate limits.
+
+- **`checkin_status()`** is `checkin_event()` without the event's id, plus what the page's guest list shows: the
+  event's day and place, and how many are on its list (a count, never who).
+- **`checkin_submit(code, first_name, last_name, email, source)`** checks someone in to the event whose check-in
+  is open and on, if the code is its code, ignoring case. It answers `closed`, `wrong_code`, `redirect` (with the
+  event's Google Form; nothing is saved), `already` or `saved`. `source` is `qr` or `typed`. With `saved` and
+  `already` comes their line on the list (1 for the first in, the same if they come back) and when they got on it.
+- **`checkin_recent_attempts(ip_hash)`** and **`checkin_record_attempt(ip_hash, kind)`** count tries per IP over
+  the last 10 minutes, for the function's limits (10 wrong codes, 30 tries). Only an HMAC of the IP is stored, and
+  rows older than 10 minutes are deleted as new tries come in.
 
 ## Later
 
