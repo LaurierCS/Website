@@ -194,6 +194,79 @@ export type Database = {
         }
         Relationships: []
       }
+      event_attendance: {
+        Row: {
+          added_by: string | null
+          answers: NonNullable<Json>
+          created_at: string
+          email: string
+          event_id: string
+          first_name: string
+          id: string
+          last_name: string
+          source: string
+        }
+        Insert: {
+          added_by?: string | null
+          answers?: NonNullable<Json>
+          created_at?: string
+          email: string
+          event_id: string
+          first_name: string
+          id?: string
+          last_name: string
+          source: string
+        }
+        Update: {
+          added_by?: string | null
+          answers?: NonNullable<Json>
+          created_at?: string
+          email?: string
+          event_id?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          source?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_attendance_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_checkin: {
+        Row: {
+          code: string | null
+          enabled: boolean
+          event_id: string
+          form_url: string | null
+        }
+        Insert: {
+          code?: string | null
+          enabled?: boolean
+          event_id: string
+          form_url?: string | null
+        }
+        Update: {
+          code?: string | null
+          enabled?: boolean
+          event_id?: string
+          form_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_checkin_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_documents: {
         Row: {
           created_at: string
@@ -400,6 +473,7 @@ export type Database = {
           start_time: string | null
           stream_url: string | null
           title: string
+          checkin_window: unknown
         }
         Insert: {
           building_code?: string | null
@@ -636,6 +710,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      checkin_event: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          closes_at: string
+          enabled: boolean
+          event_id: string
+          opens_at: string
+          state: string
+          title: string
+        }[]
+      }
+      checkin_window: {
+        Args: { e: Omit<Database["v2"]["Tables"]["events"]["Row"], "checkin_window"> }
+        Returns: unknown
+      }
+      import_attendance: {
+        Args: { event_id: string; rows: Json }
+        Returns: {
+          added: number
+          skipped: number
+        }[]
+      }
       import_companies: {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
