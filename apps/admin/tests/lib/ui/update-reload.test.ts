@@ -1,4 +1,4 @@
-import { reloadForUpdate, shouldReloadForUpdate } from '../../../src/lib/other/update-reload';
+import { reloadForUpdate, shouldReloadForUpdate } from '../../../src/lib/ui/update-reload';
 
 const NOW = Date.parse('2026-11-22T12:00:00Z');
 

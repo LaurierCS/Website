@@ -12,7 +12,7 @@ import {
   listGuests,
   updateGuest,
 } from '../../src/lib/data/guests';
-import { downloadFile } from '../../src/lib/other/download';
+import { downloadFile } from '../../src/lib/ui/download';
 import { UnavailableError } from '../../src/lib/server/errors';
 import type { Company } from '../../src/types/company';
 import type { Guest, GuestBookLine } from '../../src/types/guest';
@@ -25,7 +25,7 @@ vi.mock('../../src/lib/data/guests');
 vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/events');
 vi.mock('../../src/lib/data/event-hosts');
-vi.mock('../../src/lib/other/download');
+vi.mock('../../src/lib/ui/download');
 
 const MTP = sampleEvent({ id: '0b6f4c1e-3a2d-4e5f-8a9b-1c2d3e4f5a6b', title: 'Meet the Professionals', date: '2026-11-19' });
 const HACK_NIGHT = sampleEvent({ id: '7e8f9a0b-1c2d-4e3f-9a4b-5c6d7e8f9a0b', title: 'Hack Night', date: '2026-10-30' });

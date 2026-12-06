@@ -4,7 +4,7 @@
  */
 import { Download } from 'lucide-react';
 import type { CsvFile } from '../../lib/csv/csv-formats';
-import { downloadFile } from '../../lib/other/download';
+import { downloadFile } from '../../lib/ui/download';
 import { Button } from './Button';
 
 type ExportCsvButtonProps = {

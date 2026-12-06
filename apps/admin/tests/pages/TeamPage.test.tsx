@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { downloadFile } from '../../src/lib/other/download';
+import { downloadFile } from '../../src/lib/ui/download';
 import { UnavailableError } from '../../src/lib/server/errors';
 import { deleteMember, listTeam, setMemberPublic } from '../../src/lib/data/team';
 import type { TeamMember } from '../../src/types/team';
@@ -9,7 +9,7 @@ import { renderApp } from '../renderApp';
 
 vi.mock('../../src/lib/auth/auth');
 vi.mock('../../src/lib/data/team');
-vi.mock('../../src/lib/other/download');
+vi.mock('../../src/lib/ui/download');
 
 const SAM: TeamMember = {
   id: '6f1c2b8e-2d1a-4c5e-9b7f-0a1b2c3d4e5f',

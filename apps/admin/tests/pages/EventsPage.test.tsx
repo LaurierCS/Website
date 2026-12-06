@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { downloadFile } from '../../src/lib/other/download';
+import { downloadFile } from '../../src/lib/ui/download';
 import { UnavailableError } from '../../src/lib/server/errors';
 import { deleteEvent, listEvents } from '../../src/lib/data/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
@@ -8,7 +8,7 @@ import { renderApp } from '../renderApp';
 
 vi.mock('../../src/lib/auth/auth');
 vi.mock('../../src/lib/data/events');
-vi.mock('../../src/lib/other/download');
+vi.mock('../../src/lib/ui/download');
 
 import { sampleEvent } from '../fixtures/events';
 

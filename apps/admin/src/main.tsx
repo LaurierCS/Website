@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import { App } from './App';
 import { loadConfig } from './lib/config/config';
-import { reloadForUpdate } from './lib/other/update-reload';
+import { reloadForUpdate } from './lib/ui/update-reload';
 import { SetupPage } from './pages/SetupPage';
 
 const root = document.getElementById('root');
