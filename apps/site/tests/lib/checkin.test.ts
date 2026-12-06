@@ -87,6 +87,17 @@ describe('parseCheckinStatus', () => {
     expect(parseCheckinStatus({ state: 'closed', next: null })).toEqual({ state: 'closed', next: null });
   });
 
+  it("reads the next event's slug, and none when it has none or the function doesn't send one", () => {
+    const next = { title: 'Game Night', opensAt: '2026-12-10T22:45:00Z' };
+
+    expect(parseCheckinStatus({ state: 'closed', next: { ...next, slug: 'game-night' } })).toEqual({
+      state: 'closed',
+      next: { ...next, slug: 'game-night' },
+    });
+    expect(parseCheckinStatus({ state: 'closed', next: { ...next, slug: null } })).toMatchObject({ next: { slug: null } });
+    expect(parseCheckinStatus({ state: 'closed', next })).toMatchObject({ next: { slug: null } });
+  });
+
   it('refuses anything else', () => {
     expect(parseCheckinStatus({ state: 'open', event: { title: 'Game Night' } })).toBeNull();
     expect(parseCheckinStatus({ state: 'closed', next: { title: 'Game Night', opensAt: 'tomorrow' } })).toBeNull();
@@ -153,7 +164,7 @@ describe('guestListWhen', () => {
 
 describe('checkedInTime', () => {
   it('is the time in Toronto', () => {
-    expect(checkedInTime('2026-12-11T00:02:00Z')).toBe('7:02PM');
+    expect(checkedInTime('2026-12-11T00:02:00Z')).toBe('7:02 PM');
   });
 });
 
@@ -161,13 +172,13 @@ describe('opensAtText', () => {
   const evening = new Date('2026-12-10T20:00:00Z'); // 3pm Thursday in Toronto
 
   it('gives just the time when check-in opens later today in Toronto', () => {
-    expect(opensAtText('2026-12-10T23:45:00Z', evening)).toEqual({ today: true, text: '6:45PM' });
+    expect(opensAtText('2026-12-10T23:45:00Z', evening)).toEqual({ today: true, text: '6:45 PM' });
   });
 
   it('gives the day too when it opens on another day', () => {
     expect(opensAtText('2026-12-17T23:45:00+00:00', evening)).toEqual({
       today: false,
-      text: 'Thursday 17 December at 6:45PM',
+      text: 'Thursday 17 December at 6:45 PM',
     });
   });
 });

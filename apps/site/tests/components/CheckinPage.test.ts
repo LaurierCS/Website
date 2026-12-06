@@ -20,6 +20,8 @@ const REVIEW: CheckinStatus = {
   },
 };
 
+const HACK_NIGHT = { title: 'Hack Night', opensAt: '2026-12-17T23:45:00Z', slug: 'hack-night' };
+
 /** The check-in page as a visitor's browser gets it. */
 async function renderPage(status: CheckinStatus | null, code: string | null = null): Promise<HTMLElement> {
   const container = await AstroContainer.create();
@@ -94,20 +96,28 @@ describe('the guest list, while check-in is open', () => {
 });
 
 describe('the clipboard, while check-in is closed', () => {
-  it('says so, with the next event and when its check-in opens', async () => {
-    const page = await renderPage({ state: 'closed', next: { title: 'Hack Night', opensAt: '2026-12-17T23:45:00Z' } });
+  it('says so, with the next event, when its check-in opens and a link to its page', async () => {
+    const page = await renderPage({ state: 'closed', next: HACK_NIGHT });
 
     expect(getByRole(page, 'heading', { level: 1 }).textContent).toBe(CHECKIN.closed.title);
     expect(getByRole(page, 'heading', { level: 2 }).textContent).toBe('Hack Night');
-    expect(page.textContent).toContain('Check-in opens Thursday 17 December at 6:45PM');
+    expect(page.textContent).toContain('Check-in opens Thursday 17 December at 6:45 PM');
     expect(page.querySelector('form')).toBeNull();
+    expect(getByRole(page, 'link', { name: CHECKIN.closed.viewEvent }).getAttribute('href')).toBe('/events/hack-night');
     expect(getByRole(page, 'link', { name: CHECKIN.closed.seeEvents }).getAttribute('href')).toBe('/#events');
   });
 
-  it('says when check-in opens later today', async () => {
-    const page = await renderPage({ state: 'closed', next: { title: 'Hack Night', opensAt: '2026-12-10T23:45:00Z' } });
+  it('only offers all events when the next event has no page yet', async () => {
+    const page = await renderPage({ state: 'closed', next: { ...HACK_NIGHT, slug: null } });
 
-    expect(page.textContent).toContain('Check-in opens today at 6:45PM');
+    expect(queryByRole(page, 'link', { name: CHECKIN.closed.viewEvent })).toBeNull();
+    expect(getByRole(page, 'link', { name: CHECKIN.closed.seeEvents })).toBeDefined();
+  });
+
+  it('says when check-in opens later today', async () => {
+    const page = await renderPage({ state: 'closed', next: { ...HACK_NIGHT, opensAt: '2026-12-10T23:45:00Z' } });
+
+    expect(page.textContent).toContain('Check-in opens today at 6:45 PM');
   });
 
   it('says nothing is on the list yet when nothing is coming up', async () => {
@@ -115,6 +125,7 @@ describe('the clipboard, while check-in is closed', () => {
 
     expect(page.textContent).toContain(CHECKIN.closed.nothingNext);
     expect(page.textContent).not.toContain(CHECKIN.closed.nextLabel);
+    expect(queryByRole(page, 'link', { name: CHECKIN.closed.viewEvent })).toBeNull();
   });
 });
 

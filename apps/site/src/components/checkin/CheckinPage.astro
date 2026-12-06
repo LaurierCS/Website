@@ -1,8 +1,8 @@
 ---
 /**
  * The check-in page. While an event's check-in is open, its guest list (`GuestList`). Otherwise the clipboard has
- * no list on it: just the next event and when its check-in opens, or, when check-in couldn't be loaded, a dashed
- * sheet that's never mistaken for "closed".
+ * no list on it: just the next event, when its check-in opens and a link to its page, or, when check-in couldn't be
+ * loaded, a dashed sheet that's never mistaken for "closed".
  */
 import { CHECKIN } from '../../content/checkin';
 import { type CheckinStatus, opensAtText } from '../../lib/checkin';
@@ -67,9 +67,16 @@ const KICKER = 'font-display text-sm font-bold tracking-(--label-spacing) upperc
                 <span class="border-t-2 border-line-quiet" />
                 <span class="border-t-2 border-line-quiet" />
               </div>
-              <ButtonLink href="/#events" variant="quiet" class="justify-self-start">
-                {CHECKIN.closed.seeEvents}
-              </ButtonLink>
+              <div class="grid gap-3 sm:flex">
+                {next?.slug && (
+                  <ButtonLink href={`/events/${next.slug}`} variant="primary">
+                    {CHECKIN.closed.viewEvent}
+                  </ButtonLink>
+                )}
+                <ButtonLink href="/#events" variant="quiet">
+                  {CHECKIN.closed.seeEvents}
+                </ButtonLink>
+              </div>
             </>
           )}
         </Clipboard>
