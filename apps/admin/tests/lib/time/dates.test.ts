@@ -1,5 +1,6 @@
 import {
   clubDateTime,
+  clubDay,
   clubTime,
   clubToday,
   clubWhen,
@@ -38,6 +39,18 @@ describe('clubDateTime', () => {
 describe('clubTime', () => {
   it("says a moment's time in Toronto, not UTC", () => {
     expect(clubTime('2026-12-11T00:02:00+00:00')).toBe('7:02 PM');
+  });
+});
+
+describe('clubDay', () => {
+  const evening = new Date('2026-12-10T23:00:00Z'); // 6pm Thursday in Toronto
+
+  it("is Today for a moment later the same day in Toronto, even when UTC is on the next day", () => {
+    expect(clubDay('2026-12-11T03:00:00+00:00', evening)).toBe('Today');
+  });
+
+  it('is the short day for another day', () => {
+    expect(clubDay('2026-12-17T23:45:00+00:00', evening)).toBe('Thu, Dec 17');
   });
 });
 

@@ -77,6 +77,12 @@ export function clubTime(isoTime: string): string {
   return CLUB_TIME.format(new Date(isoTime));
 }
 
+/** A moment's day in the club's zone, short, e.g. "Thu, Dec 11"; "Today" when it is today there. */
+export function clubDay(isoTime: string, now: Date = new Date()): string {
+  const moment = new Date(isoTime);
+  return ISO_DAY.format(moment) === ISO_DAY.format(now) ? 'Today' : CLUB_SHORT_DAY.format(moment);
+}
+
 /**
  * A moment as a status line says it: just the time when it is today in the club's zone ("6:45 PM"), with its day
  * otherwise ("Thu, Dec 11 at 6:45 PM").
