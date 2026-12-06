@@ -9,6 +9,8 @@ import { renderApp } from '../renderApp';
 vi.mock('../../src/lib/auth/auth');
 vi.mock('../../src/lib/data/events');
 vi.mock('../../src/lib/ui/download');
+// The Events page's check-in banner: nothing is coming up in these tests.
+vi.mock('../../src/lib/data/checkin', () => ({ getCheckinEvent: vi.fn(async () => null) }));
 
 import { sampleEvent } from '../fixtures/events';
 

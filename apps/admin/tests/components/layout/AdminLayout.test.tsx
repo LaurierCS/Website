@@ -8,6 +8,8 @@ import { renderApp } from '../../renderApp';
 vi.mock('../../../src/lib/auth/auth');
 vi.mock('../../../src/lib/data/events');
 vi.mock('../../../src/lib/data/team');
+// The Events page's check-in banner: nothing is coming up in these tests.
+vi.mock('../../../src/lib/data/checkin', () => ({ getCheckinEvent: vi.fn(async () => null) }));
 
 function sectionLink(name: 'Events' | 'Team') {
   return screen.getByRole('link', { name });
