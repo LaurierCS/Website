@@ -50,7 +50,7 @@ export function SlideCardPanel({ code, slug }: SlideCardPanelProps) {
   }
 
   return (
-    <section aria-labelledby="slide-card-title" className="grid content-start gap-4 rounded-card bg-slate px-5 py-5 sm:px-7 sm:py-6.5">
+    <section aria-labelledby="slide-card-title" className="grid grid-cols-1 content-start gap-4 rounded-card bg-slate px-5 py-5 sm:px-7 sm:py-6.5">
       <div className="grid gap-1">
         <h2 id="slide-card-title" className="text-xl font-extrabold sm:text-2xl">
           Card for the slides
@@ -82,7 +82,10 @@ export function SlideCardPanel({ code, slug }: SlideCardPanelProps) {
               {action === 'copied' ? 'Copied' : 'Copy image'}
             </Button>
             <Button variant="quiet" size="small" icon={<Download aria-hidden="true" className="size-4" />} onClick={download}>
-              Download <span className="max-sm:hidden">PNG</span>
+              {/* One piece of text, so the button's gap doesn't land inside "Download PNG". */}
+              <span>
+                Download <span className="max-sm:hidden">PNG</span>
+              </span>
             </Button>
           </div>
           {/* The button's new label isn't read out by itself, so the copy is announced here. */}
