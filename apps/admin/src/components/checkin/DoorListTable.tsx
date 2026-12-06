@@ -24,7 +24,7 @@ const CELL = 'max-w-0 truncate px-4.5 py-3 text-left';
 
 export function DoorListTable({ rows, questions, sort, now, onSort, onOpen, onRemove }: DoorListTableProps) {
   return (
-    <div className="overflow-x-auto rounded-field bg-well">
+    <div className="overflow-x-auto">
       <table className="w-full min-w-260 table-fixed text-sm">
         <colgroup>
           <col className="w-45" />

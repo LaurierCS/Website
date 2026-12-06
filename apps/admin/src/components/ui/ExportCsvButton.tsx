@@ -10,9 +10,11 @@ import { Button } from './Button';
 type ExportCsvButtonProps = {
   /** Builds the file when pressed; null while there is nothing ready to export. */
   getFile: (() => CsvFile) | null;
+  /** Says just "Export" where space is tight; screen readers still hear "Export CSV". */
+  short?: boolean;
 };
 
-export function ExportCsvButton({ getFile }: ExportCsvButtonProps) {
+export function ExportCsvButton({ getFile, short = false }: ExportCsvButtonProps) {
   return (
     <Button
       variant="quiet"
@@ -21,7 +23,10 @@ export function ExportCsvButton({ getFile }: ExportCsvButtonProps) {
       disabled={getFile === null}
       onClick={() => getFile && downloadFile(getFile())}
     >
-      Export CSV
+      {/* One piece of text, so the button's gap doesn't land inside "Export CSV". */}
+      <span>
+        Export <span className={short ? 'sr-only' : undefined}>CSV</span>
+      </span>
     </Button>
   );
 }
