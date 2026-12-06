@@ -21,6 +21,7 @@ const GAME_NIGHT: StatusRow = {
   buildingCode: 'BA',
   room: '201',
   attendance: 41,
+  slug: 'game-night',
 };
 
 const ON_LIST = { listNumber: 42, checkedInAt: '2026-12-11T00:02:00Z' } as const;
@@ -68,13 +69,19 @@ describe('status', () => {
     });
   });
 
-  it('is closed with the next event and when its check-in opens', async () => {
+  it('is closed with the next event, when its check-in opens and its slug', async () => {
     store.status.mockResolvedValue({ ...GAME_NIGHT, enabled: false, state: 'next' });
 
     expect((await handle({ action: 'status' })).body).toEqual({
       state: 'closed',
-      next: { title: 'Game Night', opensAt: '2026-12-10T22:45:00Z' },
+      next: { title: 'Game Night', opensAt: '2026-12-10T22:45:00Z', slug: 'game-night' },
     });
+  });
+
+  it('says the next event has no slug when it has none yet', async () => {
+    store.status.mockResolvedValue({ ...GAME_NIGHT, state: 'next', slug: null });
+
+    expect((await handle({ action: 'status' })).body).toMatchObject({ next: { slug: null } });
   });
 
   it.each([
