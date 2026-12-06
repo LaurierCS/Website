@@ -4,7 +4,9 @@
 // address, like #events). Otherwise the browser draws the top of the page first and jumps a moment later.
 //
 // Runs inline at the end of the page (BaseLayout), right as the page finishes being read. The page was hidden at
-// the start of <head> (`data-arriving`); without JavaScript it is never hidden.
+// the start of <head> (`data-arriving`); without JavaScript it is never hidden. It is plain JavaScript, not
+// TypeScript, because BaseLayout pastes its text into the page as it is (`?raw`), with no build step to strip
+// types.
 (() => {
   const page = document.documentElement;
   const key = `scroll:${location.pathname}${location.hash}`;
