@@ -2,7 +2,8 @@
 /**
  * The clipboard the check-in page's guest list is on: a board with a clip at the top holding one sheet (the slot),
  * and Krill peeking round its corner on a wide screen. `failed` swaps the sheet for a dashed one, so a failure is
- * never mistaken for an empty list.
+ * never mistaken for an empty list. A phone gets a smaller clip and tighter edges, and the board reaches 4px into
+ * the page's gutter, so the sheet keeps its width.
  */
 import { Image } from 'astro:assets';
 import { MASCOTS } from '../../assets/brand';
@@ -12,16 +13,22 @@ type Props = { failed?: boolean };
 const { failed = false } = Astro.props;
 ---
 
-<div class="relative pt-5.5">
+<div class="relative pt-4 max-sm:-mx-1 sm:pt-5.5">
   <div
-    class="relative rounded-(--radius-clipboard) border-2 border-line-quiet bg-window px-3 pt-8 pb-3 shadow-(--shadow-float) sm:px-7 sm:pt-11 sm:pb-7"
+    class="relative rounded-3xl border-2 border-line-quiet bg-window px-3.5 pt-8 pb-3.5 shadow-(--shadow-float) sm:rounded-(--radius-clipboard) sm:px-7 sm:pt-11.5 sm:pb-7"
   >
-    <div aria-hidden="true" class="absolute -top-5.5 left-1/2 h-13 w-40 -translate-x-1/2 rounded-(--radius-window) bg-muted">
-      <div class="absolute top-3 left-1/2 h-3.5 w-8 -translate-x-1/2 rounded-full bg-window"></div>
+    <div
+      aria-hidden="true"
+      class="absolute -top-4 left-1/2 h-9.5 w-27.5 -translate-x-1/2 rounded-xl bg-muted sm:-top-5.5 sm:h-13 sm:w-40 sm:rounded-(--radius-window)"
+    >
+      <div
+        class="absolute top-2.25 left-1/2 h-2.75 w-6.5 -translate-x-1/2 rounded-full bg-window sm:top-3 sm:h-3.5 sm:w-8"
+      >
+      </div>
     </div>
     <div
       class:list={[
-        'grid gap-5 rounded-(--radius-window) px-5 py-6 sm:px-8.5 sm:py-7.5',
+        'grid gap-4 rounded-xl px-5 py-5.5 sm:gap-5 sm:rounded-(--radius-window) sm:px-8.5 sm:py-7.5',
         failed ? 'border-2 border-dashed border-pink bg-page' : 'bg-raised',
       ]}
     >
