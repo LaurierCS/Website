@@ -28,6 +28,19 @@ export function clubToday(now: Date = new Date()): IsoDate {
   return CLUB_DATE.format(now);
 }
 
+// en-GB with hourCycle h23 writes "18:45", the shape the events table stores times in.
+const CLUB_CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CLUB_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** The time of day a moment is at in Toronto, as `HH:MM`. */
+export function clubClock(moment: Date): ClockTime {
+  return CLUB_CLOCK.format(moment);
+}
+
 /** The year and month a date falls in. */
 export function monthOf(date: IsoDate): YearMonth {
   const [year, month] = date.split('-').map(Number);
