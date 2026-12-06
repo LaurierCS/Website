@@ -43,6 +43,10 @@ export const routes: RouteObject[] = [
               { path: PATHS.newEvent, lazy: async () => ({ Component: (await import('./pages/NewEventPage')).NewEventPage }) },
               { path: PATHS.importEvents, lazy: async () => ({ Component: (await import('./pages/ImportEventsPage')).ImportEventsPage }) },
               { path: PATHS.editEvent, lazy: async () => ({ Component: (await import('./pages/EditEventPage')).EditEventPage }) },
+              {
+                path: PATHS.importAttendance,
+                lazy: async () => ({ Component: (await import('./pages/ImportAttendancePage')).ImportAttendancePage }),
+              },
               { path: PATHS.team, lazy: async () => ({ Component: (await import('./pages/TeamPage')).TeamPage }) },
               { path: PATHS.newMember, lazy: async () => ({ Component: (await import('./pages/NewMemberPage')).NewMemberPage }) },
               { path: PATHS.importTeam, lazy: async () => ({ Component: (await import('./pages/ImportTeamPage')).ImportTeamPage }) },
