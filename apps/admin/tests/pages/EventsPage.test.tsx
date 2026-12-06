@@ -42,6 +42,9 @@ function rowFor(title: string) {
   return within(row);
 }
 
+// The status as screen readers hear it: the copy at the end of a narrow ticket's date band is decorative.
+const SPOKEN = { ignore: '[aria-hidden="true"] *' };
+
 describe('EventsPage', () => {
   beforeEach(() => {
     mockAccess(SAM_ADMIN);
@@ -65,9 +68,18 @@ describe('EventsPage', () => {
     expect(review.getByText('7:30PM')).toBeInTheDocument();
     expect(review.getByText('N2085')).toBeInTheDocument();
     expect(review.getByText('Review session')).toBeInTheDocument();
-    expect(review.getByText('Past')).toBeInTheDocument();
-    expect(rowFor('Hack Night').getByText('Next up')).toBeInTheDocument();
-    expect(rowFor('CP312 Final Review').getByText('Upcoming')).toBeInTheDocument();
+    expect(review.getByText('Past', SPOKEN)).toBeInTheDocument();
+    expect(rowFor('Hack Night').getByText('Next up', SPOKEN)).toBeInTheDocument();
+    expect(rowFor('CP312 Final Review').getByText('Upcoming', SPOKEN)).toBeInTheDocument();
+  });
+
+  it('puts the status at the end of the date band too, where a narrow ticket shows it', async () => {
+    vi.mocked(listEvents).mockResolvedValue([HACK_NIGHT]);
+    renderApp('/events');
+    await screen.findByRole('heading', { name: 'Hack Night' });
+
+    const inBand = rowFor('Hack Night').getAllByText('Next up').filter((tag) => tag.closest('[aria-hidden="true"]'));
+    expect(inBand).toHaveLength(1);
   });
 
   it('keeps "next up" on the soonest event while searching, and counts what matches', async () => {
@@ -77,7 +89,7 @@ describe('EventsPage', () => {
 
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search by title' }), 'final');
 
-    expect(rowFor('CP312 Final Review').getByText('Upcoming')).toBeInTheDocument();
+    expect(rowFor('CP312 Final Review').getByText('Upcoming', SPOKEN)).toBeInTheDocument();
     expect(screen.getByText('1 of 3 events')).toBeInTheDocument();
   });
 

@@ -2,8 +2,9 @@
  * An event drawn as a ticket: a date stub coloured by its status, a perforated tear line, the picture, title,
  * its kind (a dot in the kind's accent), when and where, and a barcode end. It lays itself out by its own width,
  * not the screen's: a band across the top when narrow (a phone, or the ticket printer), a stub on the left when
- * wide. `actions` go at the end of the body, like Edit and Delete on the Events list. In a CSV import a ticket also
- * shows its `importKind` (new or updated) and puts a highlighter over the `marked` values that will change.
+ * wide. The status tag ends the band when narrow and sits beside the title when wide. `actions` go at the end of
+ * the body, like Edit and Delete on the Events list. In a CSV import a ticket also shows its `importKind` (new or
+ * updated) and puts a highlighter over the `marked` values that will change.
  */
 import { Calendar, Clock, ImageIcon, MapPin } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -50,7 +51,13 @@ export function Ticket({ face, status, actions, importKind, marked = NOTHING_MAR
   return (
     <div className="@container">
       <div className="grid overflow-hidden rounded-card bg-card shadow-(--shadow-cutout) @3xl:grid-cols-[8rem_minmax(0,1fr)_3.5rem]">
-        <TicketStub date={face.date} colours={look.stub} punched={look.faded} importKind={importKind} />
+        <TicketStub
+          date={face.date}
+          colours={look.stub}
+          punched={look.faded}
+          tag={{ tone: look.tag, label: look.label }}
+          importKind={importKind}
+        />
 
         {/* The tear line is this border; the two notches are bites out of the ticket at each end of it. */}
         <div className="relative grid grid-cols-[auto_minmax(0,1fr)] gap-4 border-t-3 border-dashed border-deep p-4 @3xl:grid-cols-[auto_minmax(0,1fr)_auto] @3xl:items-center @3xl:gap-5 @3xl:border-t-0 @3xl:border-l-3 @3xl:px-6 @3xl:py-5">
@@ -71,7 +78,11 @@ export function Ticket({ face, status, actions, importKind, marked = NOTHING_MAR
               >
                 <Marked on={marked.has('title')}>{face.title}</Marked>
               </h2>
-              <Tag tone={look.tag}>{look.label}</Tag>
+              {/* A narrow ticket shows the status at the end of its date band, so the title has the whole width;
+                  the band is hidden from screen readers, so here it stays as words for them. */}
+              <span className="sr-only @3xl:not-sr-only">
+                <Tag tone={look.tag}>{look.label}</Tag>
+              </span>
             </div>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-text-2">
               <Detail
