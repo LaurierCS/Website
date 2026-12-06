@@ -34,45 +34,49 @@ export function EditTabs({ current, speakerCount, checkinOpen, onSelect }: EditT
     buttons.current[tab]?.focus();
   }
 
+  // The strip scrolls sideways on a narrow phone. It hangs 2px over the wrapper's line so the chosen tab's
+  // underline covers it, inside the strip, where it isn't clipped and can't make the strip scroll up and down.
   return (
-    <div className="flex items-end gap-1 overflow-x-auto border-b-2 border-line">
-      <div role="tablist" aria-label="Parts of the event" className="flex gap-1" onKeyDown={onKeyDown}>
-        {EDIT_TABS.map((tab) => (
-          <button
-            key={tab}
-            ref={(button) => {
-              buttons.current[tab] = button;
-            }}
-            type="button"
-            role="tab"
-            id={tabId(tab)}
-            aria-controls={panelId(tab)}
-            aria-selected={tab === current}
-            tabIndex={tab === current ? 0 : -1}
-            onClick={() => onSelect(tab)}
-            className="-mb-0.5 inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-4 border-transparent px-2.5 font-display text-base font-bold sm:px-4 sm:text-lg whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white aria-selected:border-pink aria-selected:font-extrabold aria-selected:text-white"
-          >
-            <TabLabel tab={tab} />
-            {tab === 'speakers' && speakerCount !== undefined && speakerCount > 0 && (
-              <span className="rounded-full bg-pink px-2 font-display text-sm font-extrabold text-ink">{speakerCount}</span>
-            )}
-            {tab === 'checkin' && checkinOpen && (
-              <>
-                {' '}
-                <span className="sr-only">(open now)</span>
-                <span aria-hidden="true" className="size-2 rounded-full bg-live" />
-              </>
-            )}
-          </button>
-        ))}
+    <div className="border-b-2 border-line">
+      <div className="-mb-0.5 flex items-end gap-1 overflow-x-auto overflow-y-hidden">
+        <div role="tablist" aria-label="Parts of the event" className="flex gap-1" onKeyDown={onKeyDown}>
+          {EDIT_TABS.map((tab) => (
+            <button
+              key={tab}
+              ref={(button) => {
+                buttons.current[tab] = button;
+              }}
+              type="button"
+              role="tab"
+              id={tabId(tab)}
+              aria-controls={panelId(tab)}
+              aria-selected={tab === current}
+              tabIndex={tab === current ? 0 : -1}
+              onClick={() => onSelect(tab)}
+              className="inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-4 border-transparent px-2.5 font-display text-base font-bold sm:px-4 sm:text-lg whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white aria-selected:border-pink aria-selected:font-extrabold aria-selected:text-white"
+            >
+              <TabLabel tab={tab} />
+              {tab === 'speakers' && speakerCount !== undefined && speakerCount > 0 && (
+                <span className="rounded-full bg-pink px-2 font-display text-sm font-extrabold text-ink">{speakerCount}</span>
+              )}
+              {tab === 'checkin' && checkinOpen && (
+                <>
+                  {' '}
+                  <span className="sr-only">(open now)</span>
+                  <span aria-hidden="true" className="size-2 rounded-full bg-live" />
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+        <Link
+          to={PATHS.photos}
+          className="inline-flex min-h-12 shrink-0 items-center gap-1.5 border-b-4 border-transparent px-2.5 font-display text-base font-bold sm:px-4 sm:text-lg whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white"
+        >
+          Photos
+          <ArrowUpRight aria-hidden="true" className="size-4" />
+        </Link>
       </div>
-      <Link
-        to={PATHS.photos}
-        className="-mb-0.5 inline-flex min-h-12 shrink-0 items-center gap-1.5 border-b-4 border-transparent px-2.5 font-display text-base font-bold sm:px-4 sm:text-lg whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white"
-      >
-        Photos
-        <ArrowUpRight aria-hidden="true" className="size-4" />
-      </Link>
     </div>
   );
 }
