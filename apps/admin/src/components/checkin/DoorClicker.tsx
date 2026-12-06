@@ -30,7 +30,7 @@ export function DoorClicker({ eventId, checkin, state, now, room, roomFailure }:
   const status = checkinStatus(state, now);
 
   return (
-    <section aria-label="Check-in at the door" className="grid content-start gap-5 rounded-card bg-slate px-5 py-5 sm:px-7 sm:py-6.5">
+    <section aria-label="Check-in at the door" className="grid grid-cols-1 content-start gap-5 rounded-card bg-slate px-5 py-5 sm:px-7 sm:py-6.5">
       <div className="flex items-center gap-3">
         <p
           role="status"
