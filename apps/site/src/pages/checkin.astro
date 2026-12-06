@@ -1,0 +1,32 @@
+---
+// Rendered on every visit and never cached: whether check-in is open changes by the minute.
+export const prerender = false;
+
+import CheckinPage from '../components/checkin/CheckinPage.astro';
+import { CHECKIN } from '../content/checkin';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { type CheckinStatus, codeFromLink } from '../lib/checkin';
+import { UnavailableError } from '../lib/errors';
+import { getCheckinEndpoint, getCheckinStatus } from '../lib/queries/checkin';
+
+// A failed load shows its own state with a 503, so it's never mistaken for check-in being closed.
+let status: CheckinStatus | null = null;
+try {
+  status = await getCheckinStatus();
+} catch (error) {
+  if (!(error instanceof UnavailableError)) throw error;
+  console.error(error);
+  Astro.response.status = 503;
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<BaseLayout title={CHECKIN.pageTitle} description={CHECKIN.description}>
+  <CheckinPage
+    status={status}
+    endpoint={getCheckinEndpoint()}
+    code={codeFromLink(Astro.url.searchParams.get('p'))}
+    here={`${Astro.url.pathname}${Astro.url.search}`}
+    now={new Date()}
+  />
+</BaseLayout>

@@ -1,0 +1,79 @@
+---
+/**
+ * The check-in page. While an event's check-in is open, its guest list (`GuestList`). Otherwise the clipboard has
+ * no list on it: just the next event and when its check-in opens, or, when check-in couldn't be loaded, a dashed
+ * sheet that's never mistaken for "closed".
+ */
+import { CHECKIN } from '../../content/checkin';
+import { type CheckinStatus, opensAtText } from '../../lib/checkin';
+import ButtonLink from '../ui/ButtonLink.astro';
+import Clipboard from './Clipboard.astro';
+import GuestList from './GuestList.astro';
+
+type Props = {
+  /** Null when it couldn't be loaded. */
+  status: CheckinStatus | null;
+  endpoint: string;
+  /** The code from the QR code's link, if it brought one. */
+  code: string | null;
+  /** This page's own address, to load it again. */
+  here: string;
+  now: Date;
+};
+
+const { status, endpoint, code, here, now } = Astro.props;
+const next = status?.state === 'closed' ? status.next : null;
+const opens = next ? opensAtText(next.opensAt, now) : null;
+
+const KICKER = 'font-display text-sm font-bold tracking-(--label-spacing) uppercase';
+---
+
+<div class="mx-auto w-full max-w-(--max) px-4 pt-6 pb-16 sm:px-8 lg:px-24 lg:pt-10 lg:pb-24">
+  {
+    status?.state === 'open' ? (
+      <GuestList event={status.event} endpoint={endpoint} code={code} />
+    ) : (
+      <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_35rem] lg:items-start lg:gap-16">
+        <header class="grid gap-3.5 lg:pt-20" role={status === null ? 'alert' : undefined}>
+          <p class:list={[KICKER, status === null ? 'text-pink' : 'text-yellow']}>{CHECKIN.closed.kicker}</p>
+          <h1 class="text-4xl font-extrabold text-balance lg:text-6xl">
+            {status === null ? CHECKIN.failed.title : CHECKIN.closed.title}
+          </h1>
+          <p class="max-w-sm text-text-2">{status === null ? CHECKIN.failed.body : CHECKIN.closed.body}</p>
+        </header>
+
+        <Clipboard failed={status === null}>
+          {status === null ? (
+            <ButtonLink href={here} variant="quiet" class="justify-self-start">
+              {CHECKIN.failed.tryAgain}
+            </ButtonLink>
+          ) : (
+            <>
+              {next && opens ? (
+                <div class="grid gap-1">
+                  <p class="font-display text-xs font-bold tracking-(--label-spacing) text-pink uppercase">
+                    {CHECKIN.closed.nextLabel}
+                  </p>
+                  <h2 class="text-2xl font-extrabold text-balance">{next.title}</h2>
+                  <p class="text-text-2">
+                    {opens.today ? CHECKIN.closed.opensToday : CHECKIN.closed.opensLater} {opens.text}
+                  </p>
+                </div>
+              ) : (
+                <p class="font-display text-xl font-extrabold">{CHECKIN.closed.nothingNext}</p>
+              )}
+              <div aria-hidden="true" class="grid gap-2.5 border-t-2 border-dashed border-line pt-4.5">
+                <span class="border-t-2 border-line-quiet" />
+                <span class="border-t-2 border-line-quiet" />
+                <span class="border-t-2 border-line-quiet" />
+              </div>
+              <ButtonLink href="/#events" variant="quiet" class="justify-self-start">
+                {CHECKIN.closed.seeEvents}
+              </ButtonLink>
+            </>
+          )}
+        </Clipboard>
+      </div>
+    )
+  }
+</div>
