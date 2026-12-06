@@ -63,7 +63,7 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
   );
 
   return (
-    <section aria-labelledby="door-list-title" className="grid grid-cols-1 gap-4 rounded-card bg-slate px-5 py-5 sm:px-7 sm:py-6">
+    <section aria-labelledby="door-list-title" className="grid grid-cols-1 gap-3 rounded-card bg-slate px-4.5 py-5 sm:gap-4 sm:px-7 sm:py-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 id="door-list-title" className="text-xl font-extrabold sm:text-2xl">
           Door list
@@ -99,7 +99,8 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
           No one has checked in yet. They'll show up here the moment they do.
         </p>
       ) : (
-        <div className="grid gap-0">
+        // One dark well holds the people and Show all, so Show all reads as the list's last line.
+        <div className="overflow-hidden rounded-field bg-well">
           <div className="max-md:hidden">
             <DoorListTable
               rows={rows}
@@ -118,7 +119,7 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
             <button
               type="button"
               onClick={() => setShowAll((shown) => !shown)}
-              className="mx-auto mt-1 min-h-11 cursor-pointer px-4 font-display text-sm font-bold text-sky underline-offset-4 hover:underline"
+              className="block min-h-11 w-full cursor-pointer px-4 font-display text-sm font-bold text-sky underline-offset-4 hover:underline"
             >
               {showAll ? 'Show the latest' : `Show all ${sorted.length}`}
             </button>
@@ -126,9 +127,9 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:hidden">
+      <div className="grid grid-cols-2 gap-2 sm:hidden">
         {addButton('w-full')}
-        <ExportCsvButton getFile={exportList} />
+        <ExportCsvButton getFile={exportList} short />
       </div>
 
       {open && <AttendeeSheet attendee={open} onClose={() => setOpen(null)} />}

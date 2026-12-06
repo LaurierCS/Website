@@ -16,20 +16,21 @@ type DoorListRowsProps = {
 
 export function DoorListRows({ rows, now, onOpen, onRemove }: DoorListRowsProps) {
   return (
-    <ul className="overflow-hidden rounded-field bg-well">
+    <ul>
       {rows.map((attendee) => {
         const justIn = isJustIn(attendee, now);
         const name = `${attendee.firstName} ${attendee.lastName}`;
         return (
-          <li key={attendee.id} className={`flex items-center gap-2 py-1 pr-2 pl-3.5 ${justIn ? 'bg-yellow/10' : ''}`}>
+          <li key={attendee.id} className={`flex items-center gap-2 pr-2 ${justIn ? 'bg-yellow/10' : ''}`}>
             <button
               type="button"
               onClick={() => onOpen(attendee)}
               aria-label={`See all of ${name}`}
-              className="grid min-h-11 min-w-0 flex-1 cursor-pointer content-center text-left"
+              // The padding is on the button, so the whole row is the tap target.
+              className="grid min-w-0 flex-1 cursor-pointer content-center gap-0.5 py-3 pl-3.5 text-left"
             >
               <span className="truncate font-display text-base font-bold">{name}</span>
-              <span className={`truncate text-sm ${justIn ? 'text-yellow' : 'text-muted'}`}>
+              <span className={`truncate text-xs ${justIn ? 'text-yellow' : 'text-muted'}`}>
                 {usernameOf(attendee.email)} · {clubTime(attendee.createdAt)}
               </span>
             </button>
