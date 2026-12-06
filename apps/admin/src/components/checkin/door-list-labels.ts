@@ -12,15 +12,18 @@ export const COLUMN_LABELS: Readonly<Record<SortColumn, string>> = {
   source: 'How',
 };
 
-/** How someone got on the list, e.g. "QR code" or "Added by Sam". */
+/**
+ * How someone got on the list, in a word or two so it fits its column: "QR Code" when they scanned it, "Link" when
+ * they opened the check-in page and typed the code, "Admin: <name>" when an exec added them, or "Imported".
+ */
 export function howLabel({ source, addedBy }: Pick<Attendee, 'source' | 'addedBy'>): string {
   switch (source) {
     case 'qr':
-      return 'QR code';
+      return 'QR Code';
     case 'typed':
-      return 'Typed the code';
+      return 'Link';
     case 'manual':
-      return addedBy ? `Added by ${addedBy.split(' ')[0]}` : 'Added by hand';
+      return addedBy ? `Admin: ${addedBy}` : 'Admin';
     case 'import':
       return 'Imported';
   }

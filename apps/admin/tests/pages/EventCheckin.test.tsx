@@ -307,7 +307,7 @@ describe('the door list', () => {
     expect(lastNamesIn(shown)).toEqual(['Rivera', 'Natarajan', 'Ferreira']);
     expect(rows[0]).toHaveTextContent('· just now');
     expect(rows[1]).not.toHaveTextContent('just now');
-    expect(rows[2]).toHaveTextContent('Added by Sam');
+    expect(rows[2]).toHaveTextContent('Admin: Sam Rivera');
     expect(within(await doorList()).getByRole('list')).toHaveTextContent('rive1234');
   });
 

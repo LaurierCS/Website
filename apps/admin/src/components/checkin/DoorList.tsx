@@ -70,7 +70,6 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
         </h2>
         <p className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 font-display text-sm font-bold text-live max-sm:ml-auto">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-live" />
-          {list && <span className="sm:hidden">{list.length} ·</span>}
           live
         </p>
         <div className="ml-auto flex gap-3 max-sm:hidden">
