@@ -17,6 +17,9 @@
   --color-paper: var(--bg-light);
   --color-receipt: var(--bg-receipt);
   --color-line: var(--border);
+  --color-well: var(--well);
+  --color-slide: var(--slide);
+  --color-live: var(--live);
   --color-pink: var(--pink);
   --color-orange: var(--orange);
   --color-yellow: var(--yellow);

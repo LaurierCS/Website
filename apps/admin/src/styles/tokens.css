@@ -13,6 +13,8 @@
   --bg-receipt: #fff8ec; /* the warm paper of a print order, like a till receipt */
   --page: #0e263d;
   --border: #475569;
+  --well: #1e2a3d; /* a sunken panel inside a card, like the check-in counter */
+  --slide: #121a2b; /* the check-in card shown on a projector: darker than the page, so it reads from the back */
 
   /* The five accents. Text on an accent uses its -ink partner for contrast. */
   --pink: #ff9fc4;
@@ -31,6 +33,9 @@
   --danger: #ff6170;
   --danger-ink: #4a0a14; /* text on --danger, and the solid shadow under a danger button */
   --danger-soft: #ffa0a8; /* outlines and text of a quieter danger action on the dark background */
+
+  /* Live: something happening right now, like check-in being open. Never used for decoration. */
+  --live: #6ee7a8;
 
   /* Partner brands, used only where people must recognise them (the Discord sign-in). */
   --discord: #5865f2;
