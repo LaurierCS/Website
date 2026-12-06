@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dayMarks } from '../../src/components/events/day-marks';
-import type { ClubEvent } from '../../src/lib/club-events';
+import { dayMarks } from '../../../src/components/events/day-marks';
+import type { ClubEvent } from '../../../src/lib/club-events';
 
 const event = (id: string, date: string): ClubEvent => ({
   id,
