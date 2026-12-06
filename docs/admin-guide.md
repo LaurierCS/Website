@@ -60,7 +60,7 @@ Notion) and sign in again; nothing you saved is lost.
 
 ### Change or delete an event
 
-1. On **Events**, find the event (the search box looks through titles) and press **Edit**. The page has three
+1. On **Events**, find the event (the search box looks through titles) and press **Edit**. The page has four
    tabs, and each saves on its own. Switching tabs keeps what you've typed.
 2. **Details**: change what you need and press **Save changes**. Only what you changed is saved. To swap the
    picture, press **Choose a different picture**. To take it off, press **Remove picture**.
@@ -73,7 +73,14 @@ Notion) and sign in again; nothing you saved is lost.
    a social), **In collaboration with** (clubs and companies running it with us, picked from Companies),
    **Resources** (slides, recordings, practice exams: a link or a PDF/PowerPoint file, added and deleted straight
    away) and **Last time** (the earlier event it follows on from).
-5. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
+5. **Check-in** is for the door, and everything on it saves straight away. Turn check-in on with the switch: the
+   event gets a 4-letter code, and people can check in from 15 minutes before it starts until it ends (it needs a
+   start time). While it's open the tab has a green dot. The big counter shows how many are in the room, live.
+   Press **Copy image** and paste the card into the intro slide, or **Download PNG**: phones scan its QR code, or
+   people type the code at lauriercs.org/checkin. If the code gets out (say, a photo of the slide is posted),
+   press **New code**; the old code and QR code stop working, so update the slide. To send people to a Google
+   Form instead of checking them in here, press **Use a Google Form instead** and paste its link.
+6. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
    site straight away and can't be undone.
 
 ![The events list with Edit and Delete on each event](admin-guide/04-events-list.png)
