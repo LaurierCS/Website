@@ -23,6 +23,8 @@ export type StatusRow = Readonly<{
   room: string | null;
   /** How many are on its list. */
   attendance: number;
+  /** Its page's link name (lauriercs.org/events/<slug>), or null until it has one. */
+  slug: string | null;
 }>;
 
 export type SubmitResult = 'closed' | 'wrong_code' | 'redirect' | 'already' | 'saved';
@@ -49,7 +51,8 @@ const ok = (body: unknown): Reply => ({ status: 200, body });
 
 /**
  * Open while the event's window is open and check-in is on, with what the guest list shows: the event's day and
- * place, and how many are on it. Otherwise closed, with the next event if there is one.
+ * place, and how many are on it. Otherwise closed, with the next event if there is one, and its slug so the page
+ * can link to it.
  */
 export function toStatus(row: StatusRow | null): unknown {
   if (row?.state === 'open' && row.enabled) {
@@ -57,7 +60,7 @@ export function toStatus(row: StatusRow | null): unknown {
     return { state: 'open', event: { title, date, format, buildingCode, room, attendance } };
   }
   // An event on now with check-in off has no "next" to wait for; neither does one with no start time yet.
-  const next = row?.state === 'next' && row.opensAt ? { title: row.title, opensAt: row.opensAt } : null;
+  const next = row?.state === 'next' && row.opensAt ? { title: row.title, opensAt: row.opensAt, slug: row.slug } : null;
   return { state: 'closed', next };
 }
 

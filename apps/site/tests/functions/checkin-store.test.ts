@@ -18,6 +18,7 @@ const STATUS_ROW = {
   building_code: 'BA',
   room: null,
   attendance: 0,
+  slug: 'game-night',
 };
 
 const SAM = { code: 'KQRT', firstName: 'Sam', lastName: 'Rivera', email: 'rive1234@mylaurier.ca', source: 'qr' } as const;
@@ -36,6 +37,7 @@ describe('supabaseStore', () => {
       buildingCode: 'BA',
       room: null,
       attendance: 0,
+      slug: 'game-night',
     });
     expect(rpc).toHaveBeenCalledWith('checkin_status', undefined);
   });
@@ -96,6 +98,7 @@ describe('supabaseStore', () => {
   it.each([
     ['a status with an unknown state', 'status', [{ ...STATUS_ROW, state: 'later' }]],
     ['a status without a count', 'status', [{ ...STATUS_ROW, attendance: null }]],
+    ['a status with a slug that is not text', 'status', [{ ...STATUS_ROW, slug: 3 }]],
     ['counts that are not numbers', 'recentAttempts', [{ submits: '3', wrong_codes: 0 }]],
     ['an unknown result', 'submit', [{ result: 'maybe', form_url: null }]],
     ['a redirect without a form', 'submit', [{ result: 'redirect', form_url: null }]],

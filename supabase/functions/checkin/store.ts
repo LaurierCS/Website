@@ -37,7 +37,8 @@ async function call(rpc: Rpc, fn: string, args?: Readonly<Record<string, unknown
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === 'string';
 
 function toStatusRow(row: Row): StatusRow {
-  const { title, enabled, state, opens_at: opensAt, date, format, building_code: buildingCode, room, attendance } = row;
+  const { title, enabled, state, opens_at: opensAt, date, format, building_code: buildingCode, room, attendance, slug } =
+    row;
   if (
     typeof title !== 'string' ||
     typeof enabled !== 'boolean' ||
@@ -47,11 +48,12 @@ function toStatusRow(row: Row): StatusRow {
     (format !== 'in_person' && format !== 'online') ||
     !isTextOrNull(buildingCode) ||
     !isTextOrNull(room) ||
-    typeof attendance !== 'number'
+    typeof attendance !== 'number' ||
+    !isTextOrNull(slug)
   ) {
     throw new StoreError('checkin_status', 'unexpected row');
   }
-  return { title, enabled, state, opensAt, date, format, buildingCode, room, attendance };
+  return { title, enabled, state, opensAt, date, format, buildingCode, room, attendance, slug };
 }
 
 function toSubmitted(row: Row | undefined): Submitted {
