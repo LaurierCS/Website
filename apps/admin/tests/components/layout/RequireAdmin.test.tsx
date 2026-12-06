@@ -8,6 +8,8 @@ import { renderApp } from '../../renderApp';
 
 vi.mock('../../../src/lib/auth/auth');
 vi.mock('../../../src/lib/data/events');
+// The Events page's check-in banner: nothing is coming up in these tests.
+vi.mock('../../../src/lib/data/checkin', () => ({ getCheckinEvent: vi.fn(async () => null) }));
 
 describe('RequireAdmin', () => {
   it('sends a signed-out visitor to the login page', async () => {

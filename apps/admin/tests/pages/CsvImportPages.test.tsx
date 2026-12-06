@@ -20,6 +20,8 @@ vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/events');
 vi.mock('../../src/lib/data/guests');
 vi.mock('../../src/lib/data/team');
+// The Events page's check-in banner: nothing is coming up in these tests.
+vi.mock('../../src/lib/data/checkin', () => ({ getCheckinEvent: vi.fn(async () => null) }));
 
 const HACK_NIGHT = sampleEvent({
   id: '1c7a0d3f-8b52-4e6c-9f4d-3a2b1c0d9e8f',

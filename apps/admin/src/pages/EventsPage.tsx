@@ -1,11 +1,12 @@
 /**
  * The Events section, where the admin lands after sign-in: every event as a ticket, newest first, with a title
  * search, a link to add one, export to and import from CSV, and edit and delete on each. After a save it says
- * which event was saved.
+ * which event was saved. Above the list, a banner leads to the check-in that is open now, or the next one.
  */
 import { Plus, RotateCw } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { DOODLES } from '../assets/brand';
+import { CheckinBanner } from '../components/checkin/CheckinBanner';
 import { EventListSkeleton } from '../components/events/EventListSkeleton';
 import { SearchableEvents } from '../components/events/SearchableEvents';
 import { Button } from '../components/ui/Button';
@@ -49,6 +50,8 @@ export function EventsPage() {
           <SavedNotice message={`Saved "${saved}".`} onDismiss={() => navigate('.', { replace: true, state: null })} />
         </div>
       )}
+
+      <CheckinBanner />
 
       <div className="mt-8">
         <EventResults />
