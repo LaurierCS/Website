@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { listBuildings } from '../../src/lib/data/buildings';
+import { getEventCheckin } from '../../src/lib/data/checkin';
 import { listCompanies } from '../../src/lib/data/companies';
 import { addLinkDocument, listDocuments } from '../../src/lib/data/event-documents';
 import { listHosts } from '../../src/lib/data/event-hosts';
@@ -11,6 +12,7 @@ import { getEvent, listEvents } from '../../src/lib/data/events';
 import { UnavailableError } from '../../src/lib/server/errors';
 import { sampleEvent } from '../fixtures/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
+import { NO_CHECKIN } from '../../src/types/attendance';
 import { renderApp } from '../renderApp';
 
 vi.mock('../../src/lib/auth/auth');
@@ -22,6 +24,8 @@ vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/event-documents');
 vi.mock('../../src/lib/data/event-related');
 vi.mock('../../src/lib/data/event-hosts');
+// The Check-in tab's dot reads the event's check-in on every tab.
+vi.mock('../../src/lib/data/checkin');
 
 const FINAL_REVIEW = sampleEvent({ id: '0b6f9c2e-7a41-4d5b-8e3c-2f1a9b8c7d6e', title: 'CP312 Final Review', date: '2026-12-05', category: 'review' });
 const MIDTERM_REVIEW = sampleEvent({ id: '1c7a0d3f-8b52-4e6c-9f4d-3a2b1c0d9e8f', title: 'CP312 Midterm Review', date: '2026-10-15', category: 'review' });
@@ -29,6 +33,7 @@ const LWICS = { id: '2d8b1e4f-9c6a-4f7d-8e5b-0c1d2e3f4a5b', name: 'LWICS', colou
 const TOPIC_ID = '3e9c2f5a-0d7b-4a8e-9f6c-1d2e3f4a5b6c';
 
 beforeEach(() => {
+  vi.mocked(getEventCheckin).mockResolvedValue({ settings: NO_CHECKIN, window: null });
   mockAccess(SAM_ADMIN);
   vi.mocked(getEvent).mockResolvedValue(FINAL_REVIEW);
   vi.mocked(listEvents).mockResolvedValue([FINAL_REVIEW, MIDTERM_REVIEW]);

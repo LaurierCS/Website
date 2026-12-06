@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { listBuildings } from '../../src/lib/data/buildings';
+import { getEventCheckin } from '../../src/lib/data/checkin';
 import { listCompanies } from '../../src/lib/data/companies';
 import { listDocuments } from '../../src/lib/data/event-documents';
 import { listHosts, saveHosts } from '../../src/lib/data/event-hosts';
@@ -16,6 +17,7 @@ import type { Guest } from '../../src/types/guest';
 import type { TeamMember } from '../../src/types/team';
 import { sampleEvent } from '../fixtures/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
+import { NO_CHECKIN } from '../../src/types/attendance';
 import { renderApp } from '../renderApp';
 
 vi.mock('../../src/lib/auth/auth');
@@ -27,6 +29,8 @@ vi.mock('../../src/lib/data/companies');
 vi.mock('../../src/lib/data/event-documents');
 vi.mock('../../src/lib/data/event-related');
 vi.mock('../../src/lib/data/event-hosts');
+// The Check-in tab's dot reads the event's check-in on every tab.
+vi.mock('../../src/lib/data/checkin');
 vi.mock('../../src/lib/data/guests');
 vi.mock('../../src/lib/data/team');
 
@@ -63,6 +67,7 @@ const MICHELLE: TeamMember = {
 };
 
 beforeEach(() => {
+  vi.mocked(getEventCheckin).mockResolvedValue({ settings: NO_CHECKIN, window: null });
   mockAccess(SAM_ADMIN);
   vi.mocked(getEvent).mockResolvedValue(MTP);
   vi.mocked(listEvents).mockResolvedValue([MTP]);

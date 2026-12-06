@@ -1,18 +1,22 @@
 /**
- * Editing an event, in tabs: Details (the form), Speakers, and On the page (what's in store, partners, resources,
- * last time). It loads the event from the URL's id. Details saves only the fields the exec changed, stamps the
- * ticket "Reissued" and goes back to the list, which says what was saved; the other tabs each save on their own.
- * Every tab stays on the page while another is shown, so switching never loses what's been typed.
+ * Editing an event, in tabs: Details (the form), Speakers, On the page (what's in store, partners, resources,
+ * last time) and Check-in. It loads the event from the URL's id. Details saves only the fields the exec changed,
+ * stamps the ticket "Reissued" and goes back to the list, which says what was saved; the other tabs each save on
+ * their own. Every tab stays on the page while another is shown, so switching never loses what's been typed.
+ * Check-in is the exception: it has nothing to type, so it is only built while open, which keeps its live
+ * connection closed while the exec works on other tabs.
  */
 import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { EditTabs } from '../components/events/EditTabs';
+import { CheckinPanel } from '../components/checkin/CheckinPanel';
 import { type EditTab, editTabFrom, editTabSearch, panelId, tabId } from '../components/events/edit-tabs';
 import { EventExtras } from '../components/events/EventExtras';
 import { EventForm } from '../components/events/EventForm';
 import { EventSpeakersPanel } from '../components/events/EventSpeakersPanel';
 import { Button } from '../components/ui/Button';
 import { FormPageHeading } from '../components/ui/FormPageHeading';
+import { useCheckinState } from '../hooks/useCheckin';
 import { useEventHosts } from '../hooks/useEventHosts';
 import { useEvent, useUpdateEvent } from '../hooks/useEvents';
 import { messageFor, saveErrorFor } from '../lib/server/errors';
@@ -66,10 +70,16 @@ function EditForm({ event }: { event: Event }) {
   const [params, setParams] = useSearchParams();
   const tab = editTabFrom(params.get('tab'));
   const hosts = useEventHosts(event.id);
+  const checkin = useCheckinState(event.id);
 
   return (
     <>
-      <EditTabs current={tab} speakerCount={hosts.data?.length} onSelect={(next) => setParams(editTabSearch(next), { replace: true })} />
+      <EditTabs
+        current={tab}
+        speakerCount={hosts.data?.length}
+        checkinOpen={checkin?.kind === 'open'}
+        onSelect={(next) => setParams(editTabSearch(next), { replace: true })}
+      />
       <TabPanel tab="details" current={tab}>
         <EventForm
           kind="edit"
@@ -95,6 +105,9 @@ function EditForm({ event }: { event: Event }) {
       </TabPanel>
       <TabPanel tab="page" current={tab}>
         <EventExtras event={event} />
+      </TabPanel>
+      <TabPanel tab="checkin" current={tab}>
+        {tab === 'checkin' && <CheckinPanel event={event} />}
       </TabPanel>
     </>
   );
