@@ -1,20 +1,23 @@
 /**
  * The door list: everyone checked in to the event, live. A table on wide screens and simple rows on a phone,
  * newest first, showing the latest few until "Show all". Execs can add someone by hand, take someone off (after
- * asking), and export the list for FOSSA.
+ * asking), export the list for FOSSA, and import one (a Google Form's responses) on a wide screen.
  */
 import { RotateCw, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { generatePath } from 'react-router';
 import { useRemoveAttendee } from '../../hooks/useAttendance';
 import { type DoorListSort, NEWEST_FIRST, nextSort, sortAttendees } from '../../lib/checkin/door-list';
 import { attendanceExport } from '../../lib/csv/attendance-csv';
 import { csvFile } from '../../lib/csv/csv-formats';
 import { messageFor } from '../../lib/server/errors';
 import { clubToday } from '../../lib/time/dates';
+import { PATHS } from '../../paths';
 import type { Attendee } from '../../types/attendance';
 import { Button } from '../ui/Button';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { ExportCsvButton } from '../ui/ExportCsvButton';
+import { ImportCsvLink } from '../ui/ImportCsvLink';
 import { AddAttendeeSheet } from './AddAttendeeSheet';
 import { AttendeeSheet } from './AttendeeSheet';
 import { DoorListRows } from './DoorListRows';
@@ -72,6 +75,7 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
         </p>
         <div className="ml-auto flex gap-3 max-sm:hidden">
           {addButton('')}
+          <ImportCsvLink to={generatePath(PATHS.importAttendance, { id: eventId })} />
           <ExportCsvButton getFile={exportList} />
         </div>
       </div>
