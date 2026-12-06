@@ -1,16 +1,22 @@
 /**
- * The tabs on an event's edit page: its details (the form), its speakers, and the rest of what its page on the
- * site shows. The tab is in the URL (`?tab=speakers`), so it survives a refresh and a link can open a tab. A new
+ * The tabs on an event's edit page: its details (the form), its speakers, the rest of what its page on the site
+ * shows, and check-in at the door. The tab is in the URL (`?tab=speakers`), so it survives a refresh and a link can open a tab. A new
  * tab is one more entry here and its panel on the page.
  */
 
-export const EDIT_TABS = ['details', 'speakers', 'page'] as const;
+export const EDIT_TABS = ['details', 'speakers', 'page', 'checkin'] as const;
 export type EditTab = (typeof EDIT_TABS)[number];
 
 export const EDIT_TAB_LABELS: Readonly<Record<EditTab, string>> = {
   details: 'Details',
   speakers: 'Speakers',
   page: 'On the page',
+  checkin: 'Check-in',
+};
+
+/** Shorter labels where a phone's tab strip has no room for the full one. */
+export const EDIT_TAB_PHONE_LABELS: Readonly<Partial<Record<EditTab, string>>> = {
+  page: 'Page',
 };
 
 /** The tab a URL asks for; Details when it asks for none, or for one there isn't. */

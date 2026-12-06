@@ -1,22 +1,25 @@
 /**
- * The tab strip on an event's edit page (Details, Speakers, On the page) and a link out to its photos. They are
- * real tabs for screen readers and keyboards: the arrow keys move between them, and only the chosen tab's panel
- * shows. Speakers carries how many the event has, once they've loaded.
+ * The tab strip on an event's edit page (Details, Speakers, On the page, Check-in) and a link out to its photos.
+ * They are real tabs for screen readers and keyboards: the arrow keys move between them, and only the chosen tab's
+ * panel shows. Speakers carries how many the event has, once they've loaded, and Check-in a green dot while it is
+ * open, so the door is one glance away from any tab.
  */
 import { ArrowUpRight } from 'lucide-react';
 import { type KeyboardEvent, useRef } from 'react';
 import { Link } from 'react-router';
 import { PATHS } from '../../paths';
-import { EDIT_TAB_LABELS, EDIT_TABS, type EditTab, panelId, tabId } from './edit-tabs';
+import { EDIT_TAB_LABELS, EDIT_TAB_PHONE_LABELS, EDIT_TABS, type EditTab, panelId, tabId } from './edit-tabs';
 
 type EditTabsProps = {
   current: EditTab;
   /** How many speakers the event has; left off until they've loaded. */
   speakerCount: number | undefined;
+  /** Whether check-in is open right now. */
+  checkinOpen: boolean;
   onSelect: (tab: EditTab) => void;
 };
 
-export function EditTabs({ current, speakerCount, onSelect }: EditTabsProps) {
+export function EditTabs({ current, speakerCount, checkinOpen, onSelect }: EditTabsProps) {
   const buttons = useRef<Partial<Record<EditTab, HTMLButtonElement | null>>>({});
 
   // Left and right (and Home and End) move between the tabs, the way a tab strip works everywhere else.
@@ -47,22 +50,43 @@ export function EditTabs({ current, speakerCount, onSelect }: EditTabsProps) {
             aria-selected={tab === current}
             tabIndex={tab === current ? 0 : -1}
             onClick={() => onSelect(tab)}
-            className="-mb-0.5 inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-4 border-transparent px-4 font-display text-lg font-bold whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white aria-selected:border-pink aria-selected:font-extrabold aria-selected:text-white"
+            className="-mb-0.5 inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-2 border-b-4 border-transparent px-2.5 font-display text-base font-bold sm:px-4 sm:text-lg whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white aria-selected:border-pink aria-selected:font-extrabold aria-selected:text-white"
           >
-            {EDIT_TAB_LABELS[tab]}
+            <TabLabel tab={tab} />
             {tab === 'speakers' && speakerCount !== undefined && speakerCount > 0 && (
               <span className="rounded-full bg-pink px-2 font-display text-sm font-extrabold text-ink">{speakerCount}</span>
+            )}
+            {tab === 'checkin' && checkinOpen && (
+              <>
+                {' '}
+                <span className="sr-only">(open now)</span>
+                <span aria-hidden="true" className="size-2 rounded-full bg-live" />
+              </>
             )}
           </button>
         ))}
       </div>
       <Link
         to={PATHS.photos}
-        className="-mb-0.5 inline-flex min-h-12 shrink-0 items-center gap-1.5 border-b-4 border-transparent px-4 font-display text-lg font-bold whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white"
+        className="-mb-0.5 inline-flex min-h-12 shrink-0 items-center gap-1.5 border-b-4 border-transparent px-2.5 font-display text-base font-bold sm:px-4 sm:text-lg whitespace-nowrap text-text-2 transition-colors duration-150 hover:text-white"
       >
         Photos
         <ArrowUpRight aria-hidden="true" className="size-4" />
       </Link>
     </div>
+  );
+}
+
+/** A tab's label, or its shorter one on a phone. Screen readers always hear the full one. */
+function TabLabel({ tab }: { tab: EditTab }) {
+  const phoneLabel = EDIT_TAB_PHONE_LABELS[tab];
+  if (phoneLabel === undefined) return EDIT_TAB_LABELS[tab];
+  return (
+    <>
+      <span aria-hidden="true" className="sm:hidden">
+        {phoneLabel}
+      </span>
+      <span className="max-sm:sr-only">{EDIT_TAB_LABELS[tab]}</span>
+    </>
   );
 }
