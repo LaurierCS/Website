@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMonths,
+  clubClock,
   clubToday,
   dayOfMonth,
   fullDate,
@@ -12,6 +13,13 @@ import {
   termOf,
   weekdayName,
 } from '../../src/lib/dates';
+
+describe('clubClock', () => {
+  it("gives Toronto's time of day on the 24-hour clock, not UTC's", () => {
+    expect(clubClock(new Date('2026-12-10T23:45:00Z'))).toBe('18:45');
+    expect(clubClock(new Date('2026-12-11T05:05:00Z'))).toBe('00:05');
+  });
+});
 
 describe('clubToday', () => {
   it("gives Toronto's date, not UTC's: 11pm on the 26th in Toronto is still the 26th", () => {
