@@ -1,0 +1,25 @@
+---
+/**
+ * A form's button, pressing like the site's other buttons (looks in `button-looks.ts`). Off while `disabled`, it
+ * stops lifting and fades, so it's clear nothing happens on a press.
+ */
+import type { HTMLAttributes } from 'astro/types';
+import { BUTTON_BASE, BUTTON_VARIANTS, type ButtonVariant } from './button-looks';
+
+type Props = Omit<HTMLAttributes<'button'>, 'class'> & { variant: ButtonVariant; class?: string };
+
+const { variant, class: className, type = 'button', ...attributes } = Astro.props;
+---
+
+<button
+  type={type}
+  {...attributes}
+  class:list={[
+    BUTTON_BASE,
+    BUTTON_VARIANTS[variant],
+    'cursor-pointer disabled:pointer-events-none disabled:opacity-60',
+    className,
+  ]}
+>
+  <slot />
+</button>
