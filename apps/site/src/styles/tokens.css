@@ -66,6 +66,7 @@
   /* Shape */
   --radius-window: 14px;
   --radius-ticket: 20px; /* an event ticket stub, the same as the admin's */
+  --radius-clipboard: 28px; /* the clipboard holding the guest list on the check-in page */
   --ticket-stub: 8.25rem; /* the date stub's width when a ticket is side by side */
   --ticket-band: 3.5rem; /* the date band's height when a ticket is top-down */
   --ticket-notch: 10px; /* the radius of the notches cut out where the seam meets the edges */

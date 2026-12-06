@@ -1,0 +1,38 @@
+---
+/**
+ * The clipboard the check-in page's guest list is on: a board with a clip at the top holding one sheet (the slot),
+ * and Krill peeking round its corner on a wide screen. `failed` swaps the sheet for a dashed one, so a failure is
+ * never mistaken for an empty list.
+ */
+import { Image } from 'astro:assets';
+import { MASCOTS } from '../../assets/brand';
+
+type Props = { failed?: boolean };
+
+const { failed = false } = Astro.props;
+---
+
+<div class="relative pt-5.5">
+  <div
+    class="relative rounded-(--radius-clipboard) border-2 border-line-quiet bg-window px-3 pt-8 pb-3 shadow-(--shadow-float) sm:px-7 sm:pt-11 sm:pb-7"
+  >
+    <div aria-hidden="true" class="absolute -top-5.5 left-1/2 h-13 w-40 -translate-x-1/2 rounded-(--radius-window) bg-muted">
+      <div class="absolute top-3 left-1/2 h-3.5 w-8 -translate-x-1/2 rounded-full bg-window"></div>
+    </div>
+    <div
+      class:list={[
+        'grid gap-5 rounded-(--radius-window) px-5 py-6 sm:px-8.5 sm:py-7.5',
+        failed ? 'border-2 border-dashed border-pink bg-page' : 'bg-raised',
+      ]}
+    >
+      <slot />
+    </div>
+  </div>
+  <Image
+    src={MASCOTS.krill}
+    alt=""
+    width={120}
+    densities={[1, 2]}
+    class="pointer-events-none absolute -right-12 bottom-16 h-auto w-30 max-lg:hidden"
+  />
+</div>
