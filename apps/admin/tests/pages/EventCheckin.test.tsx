@@ -436,6 +436,16 @@ describe('the door list', () => {
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(failure);
   });
 
+  it('leads to importing people from a CSV file', async () => {
+    renderApp(AT_CHECKIN);
+    await table();
+
+    expect(within(await doorList()).getByRole('link', { name: 'Import CSV' })).toHaveAttribute(
+      'href',
+      `/events/${GAME_NIGHT.id}/attendance/import`,
+    );
+  });
+
   it('exports the list as a CSV file', async () => {
     renderApp(AT_CHECKIN);
     await table();
