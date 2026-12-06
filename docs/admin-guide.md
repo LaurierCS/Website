@@ -82,7 +82,12 @@ Notion) and sign in again; nothing you saved is lost.
    Form instead of checking them in here, press **Use a Google Form instead** and paste its link.
    Under that is the **Door list**, newest first and live. Press a column's heading to sort by it, and a first
    name to see everything about that person. **Add attendee** adds someone by their Laurier username (say their
-   phone died), × takes someone off after asking, and **Export CSV** saves the list for FOSSA.
+   phone died), × takes someone off after asking, and **Export CSV** saves the list for FOSSA. **Import CSV** adds
+   people from a file: an earlier export, or a Google Form's responses (Responses, then **Download responses**).
+   It needs first name, last name and email columns, keeps every other column as an answer, and skips anyone
+   already on the list. Check the order, then press **Import**.
+   The top of **Events** shows the event check-in is about: **Live now** in green while it's open, with the count
+   and the code, or **Next up** with when check-in opens. Press its button to go straight to the Check-in tab.
 6. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
    site straight away and can't be undone.
 
