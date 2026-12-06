@@ -106,7 +106,7 @@ describe('getting on the list', () => {
     expect(document.activeElement).toBe(title);
     expect(document.querySelector('[data-done-number]')?.textContent).toBe('42');
     expect(document.querySelector('[data-done-name]')?.textContent).toBe('Sam Rivera');
-    expect(document.querySelector('[data-done-time]')?.textContent).toBe('Checked in at 7:02PM');
+    expect(document.querySelector('[data-done-time]')?.textContent).toBe('Checked in at 7:02 PM');
     const earlier = [...document.querySelectorAll('[data-earlier-number]')].map((number) => number.textContent);
     expect(earlier).toEqual(['39', '40', '41']);
   });
@@ -260,7 +260,7 @@ describe('remembering them on this device', () => {
     expect(document.querySelector('[data-done-kicker]')?.textContent).toBe(CHECKIN.done.saved);
     expect(document.querySelector('[data-done-title]')?.textContent).toBe('See you inside, Sam.');
     expect(document.querySelector('[data-done-number]')?.textContent).toBe('42');
-    expect(document.querySelector('[data-done-time]')?.textContent).toBe('Checked in at 7:02PM');
+    expect(document.querySelector('[data-done-time]')?.textContent).toBe('Checked in at 7:02 PM');
     expect(document.activeElement).toBe(document.body);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

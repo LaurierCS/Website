@@ -32,6 +32,7 @@ export const CHECKIN = {
     opensToday: 'Check-in opens today at',
     opensLater: 'Check-in opens',
     nothingNext: 'Nothing on the list yet.',
+    viewEvent: 'View event',
     seeEvents: 'See all events',
   },
   failed: {

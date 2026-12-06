@@ -5,7 +5,7 @@
  * wrong before sending.
  */
 import { z } from 'zod';
-import { clubClock, clubToday, dayOfMonth, longDate, monthName, posterTime, weekdayName } from './dates';
+import { clubClock, clubToday, dayOfMonth, longDate, monthName, sentenceTime, weekdayName } from './dates';
 import { placeLabel } from './places';
 
 /** The email domains a Laurier student or staff member checks in with; the first is the default. */
@@ -57,12 +57,17 @@ const OpenEventSchema = z.object({
 });
 export type OpenEvent = Readonly<z.infer<typeof OpenEventSchema>>;
 
+/** The event coming up while check-in is closed: when its check-in opens, and its page's slug once it has one. */
+const NextEventSchema = z.object({
+  title: z.string().min(1),
+  opensAt: z.iso.datetime({ offset: true }),
+  // Missing reads as none, so the page still loads while the function is older than the site.
+  slug: z.string().min(1).nullable().default(null),
+});
+
 const CheckinStatusSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('open'), event: OpenEventSchema }),
-  z.object({
-    state: z.literal('closed'),
-    next: z.object({ title: z.string().min(1), opensAt: z.iso.datetime({ offset: true }) }).nullable(),
-  }),
+  z.object({ state: z.literal('closed'), next: NextEventSchema.nullable() }),
 ]);
 
 /** Open for an event, or closed, with the next event and when its check-in opens when there is one. */
@@ -124,15 +129,15 @@ export function guestListWhen(event: OpenEvent): string {
   return place ? `${day} · ${place}` : day;
 }
 
-/** "7:02PM": when someone checked in, in Toronto, the way the site writes times. */
+/** "7:02 PM": when someone checked in, in Toronto. */
 export function checkedInTime(checkedInAt: string): string {
-  return posterTime(clubClock(new Date(checkedInAt)));
+  return sentenceTime(clubClock(new Date(checkedInAt)));
 }
 
-/** When check-in opens, the way the page says it: "6:45PM" today, or "Thursday 10 December at 6:45PM". */
+/** When check-in opens, the way the page says it: "6:45 PM" today, or "Thursday 10 December at 6:45 PM". */
 export function opensAtText(opensAt: string, now: Date = new Date()): Readonly<{ today: boolean; text: string }> {
   const moment = new Date(opensAt);
-  const time = posterTime(clubClock(moment));
+  const time = sentenceTime(clubClock(moment));
   const day = clubToday(moment);
   return day === clubToday(now) ? { today: true, text: time } : { today: false, text: `${longDate(day)} at ${time}` };
 }
