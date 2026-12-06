@@ -1,6 +1,8 @@
 import {
   clubDateTime,
+  clubTime,
   clubToday,
+  clubWhen,
   endTimeFor,
   formatLength,
   minutesBetween,
@@ -30,6 +32,25 @@ describe('shortEventDay', () => {
 describe('clubDateTime', () => {
   it("writes a moment as the club's day and 24-hour time, even when UTC is already the next day", () => {
     expect(clubDateTime('2026-12-11T00:02:00.123456+00:00')).toBe('2026-12-10 19:02');
+  });
+});
+
+describe('clubTime', () => {
+  it("says a moment's time in Toronto, not UTC", () => {
+    expect(clubTime('2026-12-11T00:02:00+00:00')).toBe('7:02 PM');
+  });
+});
+
+describe('clubWhen', () => {
+  const evening = new Date('2026-12-10T23:00:00Z'); // 6pm Thursday in Toronto
+
+  it('says only the time for a moment later the same day in Toronto', () => {
+    // 10pm Thursday in Toronto is already Friday in UTC.
+    expect(clubWhen('2026-12-11T03:00:00+00:00', evening)).toBe('10:00 PM');
+  });
+
+  it('adds the day for a moment on another day', () => {
+    expect(clubWhen('2026-12-17T23:45:00+00:00', evening)).toBe('Thu, Dec 17 at 6:45 PM');
   });
 });
 
