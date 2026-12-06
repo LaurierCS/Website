@@ -55,17 +55,24 @@ export async function planImportFile<Column extends string, Item extends Readonl
   file: File,
   saved: readonly Item[],
 ): Promise<ImportPlan<Item, Fields>> {
+  const read = await readImportFile(file);
+  return read.ok ? planImport(format, read.text, saved) : problemsOnly([read.problem]);
+}
+
+/** The text of a chosen file, or what stops it being read: it is far too big, or the browser can't open it. */
+export async function readImportFile(
+  file: File,
+): Promise<Readonly<{ ok: true; text: string }> | Readonly<{ ok: false; problem: ImportProblem }>> {
   if (file.size > MAX_FILE_BYTES) {
-    return problemsOnly([{ rowNumber: null, message: 'This file is over 1 MB, which is far bigger than a club list. Check it is the right file.' }]);
+    const message = 'This file is over 1 MB, which is far bigger than a club list. Check it is the right file.';
+    return { ok: false, problem: { rowNumber: null, message } };
   }
-  let text: string;
   try {
-    text = await file.text();
+    return { ok: true, text: await file.text() };
   } catch {
     // The browser couldn't read the file, e.g. it was moved or deleted after it was chosen.
-    return problemsOnly([{ rowNumber: null, message: "This file couldn't be opened. Choose it again." }]);
+    return { ok: false, problem: { rowNumber: null, message: "This file couldn't be opened. Choose it again." } };
   }
-  return planImport(format, text, saved);
 }
 
 /** The rows a ready import saves. */

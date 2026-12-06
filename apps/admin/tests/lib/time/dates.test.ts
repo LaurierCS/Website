@@ -1,4 +1,5 @@
 import {
+  clubDateTime,
   clubToday,
   endTimeFor,
   formatLength,
@@ -23,6 +24,12 @@ describe('shortEventDay', () => {
   it('writes a day short, with no year and no leading zero', () => {
     expect(shortEventDay('2026-11-21')).toBe('Sat, Nov 21');
     expect(shortEventDay('2026-12-01')).toBe('Tue, Dec 1');
+  });
+});
+
+describe('clubDateTime', () => {
+  it("writes a moment as the club's day and 24-hour time, even when UTC is already the next day", () => {
+    expect(clubDateTime('2026-12-11T00:02:00.123456+00:00')).toBe('2026-12-10 19:02');
   });
 });
 
