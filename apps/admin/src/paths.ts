@@ -6,6 +6,8 @@ export const PATHS = {
   importEvents: '/events/import',
   /** Fill in with React Router's `generatePath(PATHS.editEvent, { id })`. */
   editEvent: '/events/:id',
+  /** Fill in with React Router's `generatePath(PATHS.importAttendance, { id })`. */
+  importAttendance: '/events/:id/attendance/import',
   team: '/team',
   newMember: '/team/new',
   importTeam: '/team/import',
