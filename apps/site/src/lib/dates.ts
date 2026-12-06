@@ -124,9 +124,18 @@ export function monthTitle({ year, month }: YearMonth): string {
   return MONTH_YEAR.format(asUtc(isoDate(year, month, 1)));
 }
 
-/** "7:00PM" for "19:00", the way the posters write times. */
-export function posterTime(time: ClockTime): string {
+function twelveHour(time: ClockTime, between: string): string {
   const [hours, minutes] = time.split(':').map(Number);
   const twelve = hours % 12 === 0 ? 12 : hours % 12;
-  return `${twelve}:${String(minutes).padStart(2, '0')}${hours < 12 ? 'AM' : 'PM'}`;
+  return `${twelve}:${String(minutes).padStart(2, '0')}${between}${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "7:00PM" for "19:00", the way the posters write times. */
+export function posterTime(time: ClockTime): string {
+  return twelveHour(time, '');
+}
+
+/** "7:00 PM" for "19:00": a time in a sentence or on a form, where it reads as words rather than a poster. */
+export function sentenceTime(time: ClockTime): string {
+  return twelveHour(time, ' ');
 }

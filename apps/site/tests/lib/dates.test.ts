@@ -10,6 +10,7 @@ import {
   monthName,
   monthTitle,
   posterTime,
+  sentenceTime,
   termOf,
   weekdayName,
 } from '../../src/lib/dates';
@@ -76,6 +77,13 @@ describe('formatting', () => {
     ['00:15', '12:15AM'],
   ])('writes %s as %s', (time, written) => {
     expect(posterTime(time)).toBe(written);
+  });
+});
+
+describe('sentenceTime', () => {
+  it('writes a time with a space before AM or PM', () => {
+    expect(sentenceTime('19:02')).toBe('7:02 PM');
+    expect(sentenceTime('00:05')).toBe('12:05 AM');
   });
 });
 
