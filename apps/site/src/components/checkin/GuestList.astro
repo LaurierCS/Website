@@ -1,0 +1,196 @@
+---
+/**
+ * Check-in while it's open: tonight's guest list on a clipboard. Earlier names are blurred out, your line is the
+ * next number, and adding yourself writes your name on it with a tick. The form sends to the `checkin` Edge
+ * Function from the browser (`scripts/checkin-form.ts`), so what someone typed stays put if they need another go.
+ * Everything marked `data-when="done"` is what replaces the form once they're on the list, or when this device
+ * already checked them in to this event. The event's title and day say which event that is.
+ */
+import { Image } from 'astro:assets';
+import { MASCOTS } from '../../assets/brand';
+import { CHECKIN } from '../../content/checkin';
+import { guestListWhen, LAURIER_DOMAINS, type OpenEvent } from '../../lib/checkin';
+import Button from '../ui/Button.astro';
+import Icon from '../ui/Icon.astro';
+import Clipboard from './Clipboard.astro';
+import CodeTiles from './CodeTiles.astro';
+import EarlierNames from './EarlierNames.astro';
+
+type Props = { event: OpenEvent; endpoint: string; code: string | null };
+
+const { event, endpoint, code } = Astro.props;
+const { fields } = CHECKIN;
+const count = event.attendance;
+const when = guestListWhen(event);
+// The two lines before yours, as many as there are.
+const earlier = [count - 1, count].filter((number) => number >= 1);
+
+const CAPTION = 'font-display text-xs font-bold tracking-(--label-spacing) text-muted uppercase';
+const UNDERLINE = 'border-b-2 border-line transition-colors duration-(--dur-fast) focus-within:border-sky';
+const INPUT = 'min-h-10 w-full min-w-0 bg-transparent text-lg text-white focus:outline-none';
+const PROBLEM = 'text-sm text-pink';
+---
+
+<div
+  data-checkin
+  data-event-title={event.title}
+  data-event-date={event.date}
+  class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_35rem] lg:items-start lg:gap-16">
+  <header class="grid gap-3.5 lg:pt-20">
+    <div data-when="form" class="contents">
+      <p class="font-display text-sm font-bold tracking-(--label-spacing) text-yellow uppercase">
+        <span class="lg:hidden">{CHECKIN.open.kickerWithCount(count)}</span>
+        <span class="max-lg:hidden">{CHECKIN.open.kicker}</span>
+      </p>
+    </div>
+    <p data-when="done" hidden class="font-display text-sm font-bold tracking-(--label-spacing) text-pink uppercase">
+      <span data-done-kicker></span>
+    </p>
+    <div class="flex items-center justify-between gap-4">
+      <h1 data-when="form" class="min-w-0 text-4xl font-extrabold lg:text-6xl">{CHECKIN.open.title}</h1>
+      <h1 data-when="done" data-done-title tabindex="-1" hidden class="min-w-0 text-4xl font-extrabold wrap-break-word focus:outline-none lg:text-6xl">
+      </h1>
+      <Image src={MASCOTS.krill} alt="" width={56} densities={[1, 2]} class="h-auto w-14 shrink-0 lg:hidden" />
+    </div>
+    <div data-when="form" class="contents">
+      <p class="max-w-sm text-text-2 max-lg:hidden">{CHECKIN.open.intro}</p>
+      <p class="flex items-center gap-2.5 font-display text-base font-bold text-pink max-lg:hidden">
+        <Icon name="users" class="size-4.5" />
+        {CHECKIN.open.onList(count)}
+      </p>
+    </div>
+  </header>
+
+  <div class="grid gap-5">
+    <Clipboard>
+      <div class="flex items-end justify-between gap-4">
+        <div class="grid min-w-0 gap-1">
+          <p class="font-display text-xs font-bold tracking-(--label-spacing) text-pink uppercase">
+            {CHECKIN.sheet.caption}<span class="lg:hidden"> · {when}</span>
+          </p>
+          <h2 class="text-2xl font-extrabold text-balance">{event.title}</h2>
+        </div>
+        <p class="shrink-0 pb-1 font-display text-sm font-bold text-muted max-lg:hidden">{when}</p>
+      </div>
+
+      <div data-when="form" class="grid gap-5">
+        {earlier.length > 0 && <EarlierNames numbers={earlier} phone={1} />}
+
+        <form
+          data-checkin-form
+          data-endpoint={endpoint}
+          data-source={code ? 'qr' : 'typed'}
+          novalidate
+          class="grid gap-5 border-t-2 border-dashed border-yellow pt-4.5"
+        >
+          <p class="flex items-center gap-3 font-display text-base font-extrabold text-yellow">
+            <span>{count + 1}</span>{' '}
+            <span class="font-bold">{CHECKIN.sheet.yourLine}</span>
+          </p>
+
+          <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid gap-1.5">
+              <label for="checkin-first-name" class={CAPTION}>{fields.firstName}</label>
+              <div class={UNDERLINE}>
+                <input
+                  id="checkin-first-name"
+                  name="firstName"
+                  autocomplete="given-name"
+                  maxlength={60}
+                  aria-describedby="checkin-first-name-problem"
+                  class={INPUT}
+                />
+              </div>
+              <p id="checkin-first-name-problem" data-problem="firstName" class={PROBLEM} hidden></p>
+            </div>
+            <div class="grid gap-1.5">
+              <label for="checkin-last-name" class={CAPTION}>{fields.lastName}</label>
+              <div class={UNDERLINE}>
+                <input
+                  id="checkin-last-name"
+                  name="lastName"
+                  autocomplete="family-name"
+                  maxlength={60}
+                  aria-describedby="checkin-last-name-problem"
+                  class={INPUT}
+                />
+              </div>
+              <p id="checkin-last-name-problem" data-problem="lastName" class={PROBLEM} hidden></p>
+            </div>
+          </div>
+
+          <div class="grid gap-1.5">
+            <label for="checkin-username" class={CAPTION}>{fields.username}</label>
+            <div class={`flex items-center gap-2.5 ${UNDERLINE}`}>
+              <input
+                id="checkin-username"
+                name="username"
+                autocomplete="username"
+                autocapitalize="none"
+                spellcheck="false"
+                aria-describedby="checkin-username-problem"
+                class={INPUT}
+              />
+              <div class="relative shrink-0">
+                <select
+                  name="domain"
+                  aria-label={fields.domain}
+                  class="min-h-8 cursor-pointer appearance-none rounded-full bg-chip py-1 pr-8 pl-3 font-display text-sm font-bold text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky"
+                >
+                  {LAURIER_DOMAINS.map((domain) => <option value={domain}>@{domain}</option>)}
+                </select>
+                <Icon name="chevron-down" class="pointer-events-none absolute top-1/2 right-3 size-3.5 -translate-y-1/2 text-text-2" />
+              </div>
+            </div>
+            <p id="checkin-username-problem" data-problem="username" class={PROBLEM} hidden></p>
+          </div>
+
+          <div class="grid gap-1.5">
+            <CodeTiles id="checkin-code" label={fields.code} problemId="checkin-code-problem" code={code} />
+            <p id="checkin-code-problem" data-problem="code" class={PROBLEM} hidden></p>
+          </div>
+
+          <p data-message role="status" class="font-bold text-pink empty:hidden"></p>
+
+          <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs text-muted sm:max-w-64">{CHECKIN.privacy}</p>
+            <Button type="submit" variant="primary" data-submit class="gap-2 max-sm:w-full">
+              <Icon name="pencil" class="size-4.5" />
+              <span data-submit-label>{CHECKIN.submit}</span>
+            </Button>
+          </div>
+        </form>
+      </div>
+
+      <div data-when="done" hidden class="grid gap-5">
+        <EarlierNames numbers={[null, null, null]} done />
+        <div class="flex items-center gap-4 rounded-xl border-2 border-yellow bg-window px-4 py-3.5">
+          <span data-done-number class="font-display text-lg font-extrabold text-yellow"></span>
+          <div class="grid min-w-0 flex-1">
+            <p data-done-name class="truncate font-display text-xl font-extrabold"></p>
+            <p data-done-time class="text-sm text-muted"></p>
+          </div>
+          <span class="grid size-11 shrink-0 place-items-center rounded-full bg-pink text-ink">
+            <Icon name="check" class="size-5" />
+          </span>
+        </div>
+        <div aria-hidden="true" class="grid gap-2.5 pt-2">
+          <span class="border-t-2 border-line-quiet"></span>
+          <span class="border-t-2 border-line-quiet"></span>
+          <span class="border-t-2 border-line-quiet"></span>
+        </div>
+      </div>
+    </Clipboard>
+
+    <p data-remembered hidden class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+      <span data-not-you></span>
+      <button type="button" data-forget class="cursor-pointer font-bold text-sky underline underline-offset-4">
+        {CHECKIN.forget}
+      </button>
+    </p>
+  </div>
+</div>
+
+<script>
+  import '../../scripts/checkin-form';
+</script>
