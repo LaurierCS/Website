@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { copyCardImage, downloadCardImage } from '../../src/lib/checkin/card-image';
-import { listAttendance, watchAttendance } from '../../src/lib/data/attendance';
+import { addAttendee, listAttendance, removeAttendee, watchAttendance } from '../../src/lib/data/attendance';
 import { listBuildings } from '../../src/lib/data/buildings';
 import { getEventCheckin, newCheckinCode, setCheckinEnabled, setCheckinFormUrl } from '../../src/lib/data/checkin';
 import { listCompanies } from '../../src/lib/data/companies';
@@ -11,7 +11,9 @@ import { listPartners } from '../../src/lib/data/event-partners';
 import { listRelated } from '../../src/lib/data/event-related';
 import { listTopics } from '../../src/lib/data/event-topics';
 import { getEvent, listEvents } from '../../src/lib/data/events';
-import { UnavailableError } from '../../src/lib/server/errors';
+import { ConflictError, UnavailableError } from '../../src/lib/server/errors';
+import { clubToday } from '../../src/lib/time/dates';
+import { downloadFile } from '../../src/lib/ui/download';
 import { type Attendee, type EventCheckin, NO_CHECKIN } from '../../src/types/attendance';
 import { sampleEvent } from '../fixtures/events';
 import { mockAccess, SAM_ADMIN } from '../mocks/auth';
@@ -30,6 +32,7 @@ vi.mock('../../src/lib/data/checkin');
 vi.mock('../../src/lib/data/attendance');
 // jsdom can't draw the card as an image, so copying and saving it are checked by what they are asked to do.
 vi.mock('../../src/lib/checkin/card-image');
+vi.mock('../../src/lib/ui/download');
 
 const GAME_NIGHT = sampleEvent({
   id: '0b6f9c2e-7a41-4d5b-8e3c-2f1a9b8c7d6e',
@@ -46,16 +49,17 @@ const OPEN: EventCheckin = {
   window: { opensAt: minutesFromNow(-30), closesAt: minutesFromNow(120) },
 };
 
-const attendee = (firstName: string, lastName: string, minutesAgo: number): Attendee => ({
+const attendee = (firstName: string, lastName: string, minutesAgo: number, more: Partial<Attendee> = {}): Attendee => ({
   id: crypto.randomUUID(),
   eventId: GAME_NIGHT.id,
   firstName,
   lastName,
-  email: 'rive1234@mylaurier.ca',
+  email: `${lastName.slice(0, 4).toLowerCase().padEnd(4, 'x')}1234@mylaurier.ca`,
   answers: {},
   source: 'qr',
   addedBy: null,
   createdAt: minutesFromNow(-minutesAgo),
+  ...more,
 });
 
 beforeEach(() => {
@@ -77,6 +81,8 @@ beforeEach(() => {
   vi.mocked(setCheckinFormUrl).mockResolvedValue();
   vi.mocked(copyCardImage).mockResolvedValue();
   vi.mocked(downloadCardImage).mockResolvedValue();
+  vi.mocked(addAttendee).mockResolvedValue();
+  vi.mocked(removeAttendee).mockResolvedValue();
 });
 
 // The edit page loads lazily, so its first render can take longer than a find's usual second on a busy run.
@@ -247,13 +253,6 @@ describe('the Check-in tab', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("The card couldn't be saved. Try again.");
   });
 
-  it('says when the list behind the count could not be loaded', async () => {
-    vi.mocked(listAttendance).mockRejectedValue(new UnavailableError("The door list couldn't be loaded."));
-    renderApp(AT_CHECKIN);
-
-    expect(await within(await doorClicker()).findByRole('alert')).toHaveTextContent("The door list couldn't be loaded.");
-  });
-
   it('offers to try again when check-in could not be loaded', async () => {
     vi.mocked(getEventCheckin).mockRejectedValueOnce(new UnavailableError("This event's check-in couldn't be loaded."));
     renderApp(AT_CHECKIN);
@@ -281,5 +280,186 @@ describe('the Check-in tab', () => {
     await screen.findByRole('tab', { name: 'Check-in (open now)' }, FIRST_RENDER);
 
     expect(watchAttendance).not.toHaveBeenCalled();
+  });
+});
+
+describe('the door list', () => {
+  const doorList = async () => screen.findByRole('region', { name: 'Door list' }, FIRST_RENDER);
+  /** The table wide screens show; phones get the same people as rows. */
+  const table = async () => within(await doorList()).findByRole('table');
+  const lastNamesIn = (shown: HTMLElement) =>
+    within(shown)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[1]?.textContent);
+
+  it('shows everyone newest first, how they got in, and the person who just came in', async () => {
+    vi.mocked(listAttendance).mockResolvedValue([
+      attendee('Priya', 'Natarajan', 3),
+      attendee('Sam', 'Rivera', 0.5),
+      attendee('Ana', 'Ferreira', 10, { source: 'manual', addedBy: 'Sam Rivera', email: 'aferreira@wlu.ca' }),
+    ]);
+    renderApp(AT_CHECKIN);
+    const shown = await table();
+    const rows = within(shown).getAllByRole('row').slice(1);
+
+    expect(within(shown).getByRole('columnheader', { name: 'Checked in' })).toHaveAttribute('aria-sort', 'descending');
+    expect(lastNamesIn(shown)).toEqual(['Rivera', 'Natarajan', 'Ferreira']);
+    expect(rows[0]).toHaveTextContent('· just now');
+    expect(rows[1]).not.toHaveTextContent('just now');
+    expect(rows[2]).toHaveTextContent('Added by Sam');
+    expect(within(await doorList()).getByRole('list')).toHaveTextContent('rive1234');
+  });
+
+  it('sorts by a column when its header is pressed, and back the other way', async () => {
+    vi.mocked(listAttendance).mockResolvedValue([
+      attendee('Sam', 'Rivera', 1),
+      attendee('Jordan', 'Li', 2),
+      attendee('Priya', 'Natarajan', 3),
+    ]);
+    renderApp(AT_CHECKIN);
+    const shown = await table();
+
+    await userEvent.click(within(shown).getByRole('button', { name: 'Last name' }));
+    expect(lastNamesIn(shown)).toEqual(['Li', 'Natarajan', 'Rivera']);
+    expect(within(shown).getByRole('columnheader', { name: 'Last name' })).toHaveAttribute('aria-sort', 'ascending');
+
+    await userEvent.click(within(shown).getByRole('button', { name: 'Last name' }));
+    expect(lastNamesIn(shown)).toEqual(['Rivera', 'Natarajan', 'Li']);
+  });
+
+  it('shows the latest five until Show all', async () => {
+    const names = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus'];
+    vi.mocked(listAttendance).mockResolvedValue(names.map((name, index) => attendee(name, `Person${name}`, index + 2)));
+    renderApp(AT_CHECKIN);
+    const shown = await table();
+    expect(within(shown).getAllByRole('row')).toHaveLength(1 + 5);
+
+    await userEvent.click(within(await doorList()).getByRole('button', { name: 'Show all 7' }));
+    expect(within(shown).getAllByRole('row')).toHaveLength(1 + 7);
+  });
+
+  it('adds a column for each Google Form question, and shows all of someone when their name is pressed', async () => {
+    const answer = 'Interested in the hackathon, and in volunteering at the next career fair if there is room.';
+    vi.mocked(listAttendance).mockResolvedValue([
+      attendee('Sam', 'Rivera', 2, { source: 'import', answers: { 'Anything else?': answer } }),
+    ]);
+    renderApp(AT_CHECKIN);
+    const shown = await table();
+
+    expect(within(shown).getByRole('columnheader', { name: 'Anything else?' })).toBeInTheDocument();
+    await userEvent.click(within(shown).getByRole('button', { name: 'See all of Sam Rivera' }));
+
+    const sheet = screen.getByRole('dialog', { name: 'Sam Rivera' });
+    expect(sheet).toHaveTextContent('rive1234@mylaurier.ca');
+    expect(sheet).toHaveTextContent('Imported');
+    expect(sheet).toHaveTextContent(answer);
+  });
+
+  /** Opens "Add someone" and fills in a name and username. */
+  async function fillAddSheet(firstName: string, lastName: string, username: string) {
+    await userEvent.click(within(await doorList()).getAllByRole('button', { name: 'Add attendee' })[0]!);
+    const sheet = screen.getByRole('dialog', { name: 'Add someone' });
+    await userEvent.type(within(sheet).getByLabelText('First name'), firstName);
+    await userEvent.type(within(sheet).getByLabelText('Last name'), lastName);
+    await userEvent.type(within(sheet).getByLabelText('Laurier username'), username);
+    return sheet;
+  }
+
+  it('adds someone by their Laurier username, as the signed-in exec', async () => {
+    renderApp(AT_CHECKIN);
+    const sheet = await fillAddSheet('Jordan', 'Li', 'LIXX2087');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Add to the list' }));
+
+    expect(addAttendee).toHaveBeenCalledWith(
+      GAME_NIGHT.id,
+      { firstName: 'Jordan', lastName: 'Li', username: 'lixx2087', domain: 'mylaurier.ca' },
+      'Sam Rivera',
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it("checks the username against the domain's rule before adding", async () => {
+    renderApp(AT_CHECKIN);
+    const sheet = await fillAddSheet('Ana', 'Ferreira', 'aferreira');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Add to the list' }));
+
+    expect(within(sheet).getByLabelText('Laurier username')).toHaveAccessibleDescription(/4 letters and 4 numbers/);
+    expect(addAttendee).not.toHaveBeenCalled();
+
+    await userEvent.selectOptions(within(sheet).getByRole('combobox', { name: 'Email domain' }), '@wlu.ca');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Add to the list' }));
+    expect(addAttendee).toHaveBeenCalledWith(
+      GAME_NIGHT.id,
+      { firstName: 'Ana', lastName: 'Ferreira', username: 'aferreira', domain: 'wlu.ca' },
+      'Sam Rivera',
+    );
+  });
+
+  it('says when someone is already on the list', async () => {
+    const already = 'lixx2087@mylaurier.ca is already checked in.';
+    vi.mocked(addAttendee).mockRejectedValue(new ConflictError(already, 'username'));
+    renderApp(AT_CHECKIN);
+    const sheet = await fillAddSheet('Jordan', 'Li', 'lixx2087');
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Add to the list' }));
+
+    expect(await within(sheet).findByText(already)).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('Laurier username')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('asks before taking someone off the list, and leaves them on when cancelled', async () => {
+    const sam = attendee('Sam', 'Rivera', 2);
+    vi.mocked(listAttendance).mockResolvedValue([sam]);
+    renderApp(AT_CHECKIN);
+    const shown = await table();
+
+    await userEvent.click(within(shown).getByRole('button', { name: 'Remove Sam Rivera' }));
+    const dialog = screen.getByRole('dialog', { name: 'Take Sam Rivera off the list?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(removeAttendee).not.toHaveBeenCalled();
+
+    await userEvent.click(within(shown).getByRole('button', { name: 'Remove Sam Rivera' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(removeAttendee).toHaveBeenCalledWith(sam);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the question open with the reason when someone could not be taken off', async () => {
+    const failure = "Sam Rivera couldn't be taken off the list.";
+    vi.mocked(listAttendance).mockResolvedValue([attendee('Sam', 'Rivera', 2)]);
+    vi.mocked(removeAttendee).mockRejectedValue(new UnavailableError(failure));
+    renderApp(AT_CHECKIN);
+
+    await userEvent.click(within(await table()).getByRole('button', { name: 'Remove Sam Rivera' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(failure);
+  });
+
+  it('exports the list as a CSV file', async () => {
+    renderApp(AT_CHECKIN);
+    await table();
+    await userEvent.click(within(await doorList()).getAllByRole('button', { name: 'Export CSV' })[0]!);
+
+    expect(downloadFile).toHaveBeenCalledWith(
+      expect.objectContaining({ name: `lcs-attendance-${clubToday()}.csv`, text: expect.stringContaining('Rivera') }),
+    );
+  });
+
+  it('says when no one has checked in yet', async () => {
+    vi.mocked(listAttendance).mockResolvedValue([]);
+    renderApp(AT_CHECKIN);
+
+    expect(await within(await doorList()).findByText(/No one has checked in yet/)).toBeInTheDocument();
+  });
+
+  it('offers to try again when the list could not be loaded', async () => {
+    vi.mocked(listAttendance).mockRejectedValueOnce(new UnavailableError("The door list couldn't be loaded."));
+    renderApp(AT_CHECKIN);
+    const failure = await within(await doorList()).findByRole('alert');
+
+    expect(failure).toHaveTextContent("The door list couldn't be loaded.");
+    await userEvent.click(within(failure).getByRole('button', { name: 'Try again' }));
+    expect(await table()).toBeInTheDocument();
   });
 });
