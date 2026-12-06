@@ -1,0 +1,40 @@
+---
+/**
+ * The 4-letter code as four tiles, like the code on the screen. Underneath is one ordinary text field (so typing,
+ * pasting, autofill and screen readers all work as usual) laid over the tiles and made invisible; the script
+ * copies its letters into the tiles and lights the one the next letter goes in.
+ */
+type Props = { id: string; label: string; problemId: string; code: string | null };
+
+const { id, label, problemId, code } = Astro.props;
+const letters = Array.from({ length: 4 }, (_, index) => code?.[index] ?? '');
+---
+
+<div class="grid gap-2">
+  <label for={id} class="font-display text-xs font-bold tracking-(--label-spacing) text-muted uppercase">{label}</label>
+  <div class="relative w-fit" data-code-tiles>
+    <div aria-hidden="true" class="flex gap-2 sm:gap-2.5">
+      {
+        letters.map((letter) => (
+          <span
+            data-code-tile
+            class="grid h-15 w-12 place-items-center rounded-xl border-2 border-line bg-window font-display text-3xl font-extrabold text-yellow transition-colors sm:w-13 duration-(--dur-fast) data-active:border-yellow"
+          >
+            {letter}
+          </span>
+        ))
+      }
+    </div>
+    <input
+      id={id}
+      name="code"
+      value={code ?? ''}
+      maxlength={4}
+      autocomplete="one-time-code"
+      autocapitalize="characters"
+      spellcheck="false"
+      aria-describedby={problemId}
+      class="absolute inset-0 cursor-text opacity-0"
+    />
+  </div>
+</div>
