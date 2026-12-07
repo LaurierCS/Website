@@ -1,0 +1,28 @@
+---
+/**
+ * The pause button in a chat window's title bar: it stops the mascots' # about-lcs chat on the message it is on, and
+ * starts it again. `scripts/about-chat.ts` shows it once the chat is running and handles it. Use it with
+ * `slot="actions"` to put it in the window's title bar.
+ */
+---
+
+<button
+  type="button"
+  data-chat-toggle
+  aria-label="Pause the chat"
+  aria-pressed="false"
+  class="hidden size-7 place-items-center rounded-full text-muted transition-[scale,background-color,color] duration-(--dur-fast) ease-(--ease-spring) group-data-live:grid hover:bg-chip hover:text-white active:scale-90"
+>
+  <svg class="size-3.5 group-data-paused:hidden" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+    <rect x="3" y="2" width="3.5" height="12" rx="1"></rect>
+    <rect x="9.5" y="2" width="3.5" height="12" rx="1"></rect>
+  </svg>
+  <svg
+    class="hidden size-3.5 group-data-paused:block"
+    viewBox="0 0 16 16"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M4 2.5v11a1 1 0 0 0 1.5.86l9-5.5a1 1 0 0 0 0-1.72l-9-5.5A1 1 0 0 0 4 2.5Z"></path>
+  </svg>
+</button>

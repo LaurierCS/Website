@@ -1,0 +1,86 @@
+---
+/**
+ * The mascots' # about-lcs chat itself: what screen readers get in one go, then the messages as they are posted
+ * and who is typing next. It goes inside an `<about-chat>` (`scripts/about-chat.ts`) with a pause button, which
+ * runs it. The page is sent with the first three messages already posted; people without JavaScript or with
+ * reduced motion see every message at once.
+ */
+import { Image } from 'astro:assets';
+import { MASCOT_FACES } from '../../assets/brand';
+import { HERO, TYPISTS } from '../../content/home';
+import { POSTED_AT_START } from '../../lib/chat';
+import { TYPIST_STYLES } from './typist-styles';
+
+type Props = {
+  /** How tall the chat stands while it runs, as height classes for the list; a wider window can show more of it. */
+  height?: string;
+  /** Classes for the chat's box, for a window that sizes the chat itself instead of a set height. */
+  class?: string;
+};
+
+const { height = 'h-72 sm:h-56', class: className } = Astro.props;
+const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
+---
+
+<p class="sr-only">{HERO.about.summary}</p>
+
+<div class:list={['relative flex flex-col', className]} aria-hidden="true">
+  {/*
+    While the chat runs, it is a fixed-height view with the newest message at the bottom, so nothing below it
+    moves as messages arrive. It fits three messages (taller on a phone, where they wrap more); the script takes
+    down any older message that would not fully fit. Without motion or script, it grows to show every message.
+  */}
+  <ol
+    data-chat-messages
+    class:list={[
+      'flex flex-col justify-end gap-3.5 overflow-hidden px-4 pt-4 pb-2 motion-reduce:h-auto noscript:h-auto',
+      height,
+    ]}
+  >
+    {
+      HERO.about.lines.map((line, index) => (
+        <li
+          data-by={line.by}
+          data-posted={index < POSTED_AT_START ? '' : undefined}
+          class="hidden gap-3 transition-[opacity,translate] duration-(--dur-base) ease-brand starting:translate-y-3 starting:opacity-0 data-posted:flex motion-reduce:flex noscript:flex"
+        >
+          <span
+            class:list={[
+              'grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border-2 bg-raised',
+              TYPIST_STYLES[line.by].bubble,
+            ]}
+          >
+            <Image src={MASCOT_FACES[line.by]} alt="" width={28} densities={[1, 2]} class="h-auto w-7" />
+          </span>
+          <span class="flex flex-col gap-0.5">
+            <span class:list={['font-display font-extrabold', TYPIST_STYLES[line.by].text]}>
+              {NAMES.get(line.by)}
+            </span>
+            <span data-text class="text-sm leading-relaxed text-text-2">{line.text}</span>
+          </span>
+        </li>
+      ))
+    }
+  </ol>
+
+  <p class="flex h-7 items-center px-4 pb-3 text-xs font-medium motion-reduce:hidden noscript:hidden">
+    {
+      TYPISTS.map(({ id, name }) => (
+        <span
+          data-typing-line={id}
+          class:list={['hidden items-center gap-2 data-active:flex', TYPIST_STYLES[id].text]}
+        >
+          <span class="flex gap-0.5">
+            {[0, 150, 300].map((delay) => (
+              <span
+                class:list={['size-1.5 animate-typing-dot rounded-full', TYPIST_STYLES[id].dot]}
+                style={{ animationDelay: `${delay}ms` }}
+              />
+            ))}
+          </span>
+          {name} is typing…
+        </span>
+      ))
+    }
+  </p>
+</div>
