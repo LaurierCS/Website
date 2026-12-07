@@ -274,6 +274,7 @@ done in the dashboard (`16_drop_event_photos.sql` is step 17).
 | 23 | `22_checkin_function.sql` | What the `checkin` Edge Function runs: `checkin_status`, `checkin_submit` and the rate-limit counts in `checkin_attempts` (hashed IPs only). Only the service role can call them, and it gets no rights on any table | No |
 | 24 | `23_checkin_status_slug.sql` | `checkin_status` also returns the event's `slug`, so the check-in page can link to the next event's page | No |
 | 25 | `24_home_page.sql` | The home page's live desktop: `home_settings` (drawing on or off, the sticky note's lines, the room poster in the new `site-media` bucket), `polls` and `poll_options` (vote counts, one poll open at a time) and `doodle_strokes`. Anyone reads them, live; votes and strokes are only saved by the `hero` Edge Function (`hero_vote`, `hero_draw`, rate limits in `hero_attempts`), and admins change polls and clear the board through `start_poll`, `close_poll`, `undo_recent_strokes` and `clear_board` | No |
+| 26 | `25_event_feedback.sql` | Feedback keys on site check-ins, one named response per person, the open window, and service-role functions to read and save it; admins can read responses live | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete its buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
@@ -349,6 +350,11 @@ and nothing else. They run as their owner, so visitors with the anon key can't c
 [Step 24](23_checkin_status_slug.sql) adds the event's `slug` to `checkin_status()`, so while check-in is closed
 the page can link to the next event. The function is dropped and made again (Postgres can't add a column to what
 a function returns), with the same rights: only the service role may run it.
+
+[Step 26](25_event_feedback.sql) adds a private feedback key to site check-ins and lets the service role read or
+save one named response per person. `feedback_window()` is the only place that sets the opening and closing times;
+admins can read responses and watch them update live. Review and run the dry-run checks in the PR before applying
+the step, then confirm that the Check-in tab still updates live.
 
 ## Later
 
