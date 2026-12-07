@@ -34,6 +34,7 @@
   --color-screen: var(--bg-screen);
   --color-repo: var(--bg-repo);
   --color-board: var(--bg-board);
+  --color-file: var(--bg-file);
   --color-github-action: var(--brand-github-action);
   --color-pink: var(--pink);
   --color-orange: var(--orange);

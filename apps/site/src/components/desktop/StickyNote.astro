@@ -1,0 +1,23 @@
+---
+/**
+ * The yellow sticky note stuck on the desktop, a little crooked: "to do" and the lines execs write in the admin.
+ * The desktop leaves it off when there are none.
+ */
+import { DESKTOP } from '../../content/desktop';
+
+type Props = { lines: readonly string[]; class?: string };
+
+const { lines, class: className } = Astro.props;
+---
+
+<div
+  class:list={[
+    'w-max min-w-33 max-w-40 -rotate-4 bg-yellow p-2.5 font-display text-ink shadow-(--shadow-card)',
+    className,
+  ]}
+>
+  <p class="text-xs font-extrabold">{DESKTOP.stickyHeading}</p>
+  <ul class="text-sm leading-normal font-bold">
+    {lines.map((line) => <li>{line}</li>)}
+  </ul>
+</div>

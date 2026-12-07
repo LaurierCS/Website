@@ -1,0 +1,48 @@
+---
+/**
+ * What a desktop icon looks like: a folder in its colour, or a page with its kind on a label (PDF, TXT), and its
+ * name under it. The link or button around it says what it does; the picture itself is decoration.
+ */
+type Props = Readonly<
+  { label: string } & (
+    | { shape: 'folder'; color: 'blue' | 'orange' | 'sky' }
+    | { shape: 'file'; badge: string; color: 'pink' | 'yellow' }
+  )
+>;
+
+const props = Astro.props;
+
+const FOLDER_FILL = { blue: 'fill-blue', orange: 'fill-orange', sky: 'fill-sky' } as const;
+const BADGE_FILL = { pink: 'bg-pink', yellow: 'bg-yellow' } as const;
+---
+
+<span class="flex h-14 items-end justify-center" aria-hidden="true">
+  {
+    props.shape === 'folder' ? (
+      <svg class="h-12.5 w-16" viewBox="0 0 65 51">
+        <path
+          d="M.5 6.5C.5 3.5 2.5.5 6.5.5h16l6 8h30c4 0 6 3 6 6v30c0 4-2 6-6 6h-52c-4 0-6-2-6-6Z"
+          class:list={['stroke-ink', FOLDER_FILL[props.color]]}
+        />
+      </svg>
+    ) : (
+      <span class="relative">
+        <svg class="h-14 w-10.5" viewBox="0 0 43 57">
+          <path
+            d="M.5 4.5c0-2 2-4 4-4h26l12 12v40c0 2-2 4-4 4h-34c-2 0-4-2-4-4Z"
+            class="fill-file stroke-ink"
+          />
+        </svg>
+        <span
+          class:list={[
+            'absolute top-8.5 left-1.5 rounded-sm px-1 py-px font-display text-xs leading-none font-extrabold text-ink',
+            BADGE_FILL[props.color],
+          ]}
+        >
+          {props.badge}
+        </span>
+      </span>
+    )
+  }
+</span>
+<span class="font-display text-sm leading-tight font-bold">{props.label}</span>
