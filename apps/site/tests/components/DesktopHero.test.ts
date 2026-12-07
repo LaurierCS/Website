@@ -1,4 +1,4 @@
-import { getByRole, getByText, queryByRole, within } from '@testing-library/dom';
+import { getByRole, getByText, queryByRole, queryByText, within } from '@testing-library/dom';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { JSDOM } from 'jsdom';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -8,7 +8,7 @@ import { HERO } from '../../src/content/home';
 import type { ClubEvent } from '../../src/lib/club-events';
 import type { Stroke } from '../../src/lib/doodles';
 import type { HomeSettings } from '../../src/lib/home-settings';
-import { socialLink } from '../../src/lib/site';
+import { PAGE_LINKS, socialLink } from '../../src/lib/site';
 
 const NEXT: ClubEvent = {
   id: 'game-night',
@@ -20,7 +20,11 @@ const NEXT: ClubEvent = {
   photoUrl: null,
 };
 
-const SETTINGS: HomeSettings = { drawingOn: true, stickyLines: [], roomPosterUrl: null };
+const SETTINGS: HomeSettings = {
+  drawingOn: true,
+  stickyLines: ['Go to Game Night', 'Update my resume'],
+  roomPosterUrl: null,
+};
 const STROKES: readonly Stroke[] = [
   { id: 1, tool: 'brush', color: 'pink', size: 6, points: [100, 800, 400, 700] },
   { id: 2, tool: 'eraser', color: null, size: 12, points: [500, 500] },
@@ -104,5 +108,50 @@ describe('DesktopHero', () => {
     const chosen = await renderDesktop({ settings: { ...SETTINGS, roomPosterUrl: url } });
     expect(chosen.querySelector(`img[src="${url}"]`)).not.toBeNull();
     expect(page.querySelector(`img[src="${url}"]`)).toBeNull();
+  });
+
+  it('opens each folder and file at its page in a new tab, saying where it goes', () => {
+    for (const icon of DESKTOP.icons) {
+      const link = getByRole(page, 'link', { name: `${icon.label}, ${icon.where} (opens in a new tab)` });
+      expect(link.getAttribute('href')).toBe(icon.href);
+      expect(link.getAttribute('target')).toBe('_blank');
+    }
+  });
+
+  it('opens about.txt in a Notepad window, with the club, its parts and a way to the team', () => {
+    const open = getByRole(page, 'button', { name: DESKTOP.about.label });
+    expect(open.getAttribute('aria-haspopup')).toBe('dialog');
+    const notepad = page.querySelector<HTMLElement>(`dialog#${open.getAttribute('aria-controls')}`);
+    if (!notepad) throw new Error('about.txt opens no window.');
+
+    // The window is closed until about.txt is opened, so its contents are hidden from the accessibility tree.
+    expect(within(notepad).getByRole('heading', { level: 2, name: DESKTOP.about.title, hidden: true })).toBeDefined();
+    expect(within(notepad).getByText(DESKTOP.about.intro)).toBeDefined();
+    for (const part of DESKTOP.about.parts) {
+      expect(within(notepad).getByRole('heading', { level: 3, name: part.heading, hidden: true })).toBeDefined();
+    }
+    const team = within(notepad).getByRole('link', { name: DESKTOP.about.teamLink.command, hidden: true });
+    expect(team.getAttribute('href')).toBe(DESKTOP.about.teamLink.href);
+    // The window opens with focus on it, so Enter follows it, as the hint beside it says.
+    expect(team.hasAttribute('autofocus')).toBe(true);
+    expect(within(notepad).getByRole('button', { name: DESKTOP.about.close, hidden: true })).toBeDefined();
+  });
+
+  it("sticks the execs' to-do lines on the desktop", () => {
+    expect(getByText(page, DESKTOP.stickyHeading)).toBeDefined();
+    expect(getByText(page, 'Update my resume').tagName).toBe('LI');
+  });
+
+  it('leaves the sticky note off when there are no lines', async () => {
+    const bare = await renderDesktop({ settings: { ...SETTINGS, stickyLines: [] } });
+    expect(queryByText(bare, DESKTOP.stickyHeading)).toBeNull();
+  });
+
+  it("docks a tile for each of the home page's sections", () => {
+    const dock = getByRole(page, 'navigation', { name: 'Home page sections' });
+    const links = within(dock).getAllByRole('link');
+    expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual(
+      PAGE_LINKS.map((link) => [link.label, link.href]),
+    );
   });
 });
