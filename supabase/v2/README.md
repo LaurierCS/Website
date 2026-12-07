@@ -46,6 +46,8 @@ erDiagram
   events ||--o{ event_related : "is listed by"
   events ||--o| event_checkin : "has check-in settings"
   events ||--o{ event_attendance : "was attended by"
+  event_attendance ||--o| event_feedback : "has feedback"
+  events ||--o{ event_feedback : "has feedback"
 
   events {
     uuid id PK
@@ -171,7 +173,16 @@ erDiagram
     jsonb answers
     text source "qr | typed | manual | import"
     text added_by "nullable; manual only"
+    text feedback_key_hash UK "nullable; site check-ins only; never readable by admins"
     timestamptz created_at
+  }
+  event_feedback {
+    uuid attendance_id PK, FK
+    uuid event_id FK
+    numeric rating "0.5 to 5, in halves"
+    text comment "nullable; 1 to 1,000 characters"
+    timestamptz created_at
+    timestamptz updated_at
   }
   site_data_versions {
     text area PK
