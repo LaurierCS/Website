@@ -19,6 +19,7 @@
   --color-line: var(--border);
   --color-well: var(--well);
   --color-slide: var(--slide);
+  --color-board: var(--board);
   --color-live: var(--live);
   --color-pink: var(--pink);
   --color-orange: var(--orange);
