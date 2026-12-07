@@ -80,6 +80,15 @@ npx supabase secrets set "CHECKIN_HASH_KEY=$(-join ($bytes | ForEach-Object { $_
 npx supabase functions deploy checkin --no-verify-jwt
 ```
 
+The home page's poll and Paint board need the `hero` function, after v2 step 25 is applied. Its secret is made the
+same way, as its own key:
+
+```powershell
+$bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+npx supabase secrets set "HERO_HASH_KEY=$(-join ($bytes | ForEach-Object { $_.ToString('x2') }))"
+npx supabase functions deploy hero --no-verify-jwt
+```
+
 - **Migrations** are in `supabase/migrations/` and listed in [`supabase/README.md`](../supabase/README.md). Apply
   with `npx supabase db push --remote`. On LCS-Site they were run by hand instead, because `db push` refuses
   while the project has older migrations the repo does not have yet:
@@ -97,12 +106,15 @@ npx supabase functions deploy checkin --no-verify-jwt
   Update this table when you apply one.
 - **`--no-verify-jwt` is required.** The gateway's JWT check rejects this project's sessions; `verify-member`
   verifies the caller itself with `auth.getUser()` and refuses anyone not signed in. `checkin` is for visitors who
-  aren't signed in: it only accepts a check-in with the event's code, and limits tries per IP.
+  aren't signed in: it only accepts a check-in with the event's code, and limits tries per IP. `hero` is for them
+  too: it limits votes and strokes per IP, and the database only takes a vote while the poll is open.
 - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to the functions by Supabase. The service role
   key never goes anywhere else. The site finds `checkin` from its own `DATABASE_URL`, so it needs no new setting.
 - Problems with check-in: Supabase → **Edge Functions → checkin → Logs**. `checkin.store_failed` says what the
   database answered; `checkin.misconfigured` means `CHECKIN_HASH_KEY` is missing. The page says check-in couldn't
   load.
+- Problems with the home page's poll or board: **Edge Functions → hero → Logs**, `hero.store_failed` or
+  `hero.misconfigured` (`HERO_HASH_KEY` is missing).
 
 ## Checking it works
 
