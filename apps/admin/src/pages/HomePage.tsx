@@ -35,15 +35,14 @@ export function HomePage() {
           Changes here save straight away.
         </p>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Equal rows, so the four cards are one size on desktop whatever each holds. */}
+      <div className="grid gap-6 lg:auto-rows-fr lg:grid-cols-2">
         <Poll polls={polls} />
         <Board />
         <StickyNote />
         <RoomPoster />
-        <div className="lg:col-span-2">
-          <Past polls={polls} />
-        </div>
       </div>
+      <Past polls={polls} />
     </main>
   );
 }
