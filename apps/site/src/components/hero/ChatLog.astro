@@ -16,9 +16,14 @@ type Props = {
   height?: string;
   /** Classes for the chat's box, for a window that sizes the chat itself instead of a set height. */
   class?: string;
+  /**
+   * Leaves out the chat's own room above the messages and below the typing line, and sets the messages a little
+   * closer, for a window that already pads it, like the call's, so three messages fit beside the crew-cam.
+   */
+  tight?: boolean;
 };
 
-const { height = 'h-72 sm:h-56', class: className } = Astro.props;
+const { height = 'h-72 sm:h-56', class: className, tight = false } = Astro.props;
 const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
 ---
 
@@ -33,7 +38,8 @@ const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
   <ol
     data-chat-messages
     class:list={[
-      'flex flex-col justify-end gap-3.5 overflow-hidden px-4 pt-4 pb-2 motion-reduce:h-auto noscript:h-auto',
+      'flex flex-col justify-end overflow-hidden px-4 motion-reduce:h-auto noscript:h-auto',
+      tight ? 'gap-3 pt-1' : 'gap-3.5 pt-4 pb-2',
       height,
     ]}
   >
@@ -56,14 +62,21 @@ const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
             <span class:list={['font-display font-extrabold', TYPIST_STYLES[line.by].text]}>
               {NAMES.get(line.by)}
             </span>
-            <span data-text class="text-sm leading-relaxed text-text-2">{line.text}</span>
+            <span data-text class:list={['text-sm text-text-2', tight ? 'leading-normal' : 'leading-relaxed']}>
+              {line.text}
+            </span>
           </span>
         </li>
       ))
     }
   </ol>
 
-  <p class="flex h-7 items-center px-4 pb-3 text-xs font-medium motion-reduce:hidden noscript:hidden">
+  <p
+    class:list={[
+      'flex items-center px-4 text-xs font-medium motion-reduce:hidden noscript:hidden',
+      tight ? 'h-5' : 'h-7 pb-3',
+    ]}
+  >
     {
       TYPISTS.map(({ id, name }) => (
         <span
