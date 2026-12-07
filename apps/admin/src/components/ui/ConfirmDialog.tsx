@@ -1,11 +1,11 @@
 /**
  * Asks "are you sure?" before something that can't be taken back: deleting, leaving with unsaved changes, or
- * replacing something people are already using, like a check-in code. It
+ * replacing something people are already using, like a check-in code, or ending something early, like a poll. It
  * is the browser's own modal dialog, so focus stays inside it, starts on Cancel, Escape cancels and the page
  * behind can't be clicked. A mascot peeks over the top. On phones it sits at the bottom of the screen, near the
  * thumb. Render it only while asking.
  */
-import { type LucideIcon, RefreshCw, Trash, TriangleAlert } from 'lucide-react';
+import { type LucideIcon, Lock, RefreshCw, Trash, TriangleAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useId, useRef } from 'react';
 import { MASCOTS, type MascotName } from '../../assets/brand';
@@ -37,6 +37,13 @@ const KINDS = {
     body: "Anyone using the old one will need the new one, and it can't be brought back.",
     confirmIcon: RefreshCw,
     mascot: 'coco',
+  },
+  close: {
+    chip: 'Voting ends',
+    chipIcon: Lock,
+    body: "It can't be opened again.",
+    confirmIcon: Lock,
+    mascot: 'krill',
   },
 } as const satisfies Record<string, DialogKind>;
 
