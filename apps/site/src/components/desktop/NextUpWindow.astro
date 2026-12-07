@@ -1,0 +1,63 @@
+---
+/**
+ * The desktop's next-up.ics: the soonest event as a calendar file, with its date on a little calendar page, and
+ * a link that adds it to your own calendar. The title opens the event's page. With nothing coming up it says so
+ * and points to the events.
+ */
+import { DESKTOP } from '../../content/desktop';
+import type { ClubEvent } from '../../lib/club-events';
+import { dayOfMonth, monthName, posterTime, weekdayName } from '../../lib/dates';
+import { ACCENT_FILL, TICKET_ACCENTS } from '../events/event-accents';
+import CodeWindow from '../ui/CodeWindow.astro';
+import Icon from '../ui/Icon.astro';
+
+type Props = { event: ClubEvent | undefined; class?: string };
+
+const { event, class: className } = Astro.props;
+
+// The same colour as the soonest event's ticket in "Coming up", so the file and the ticket it matches agree.
+const fill = ACCENT_FILL[TICKET_ACCENTS[0]];
+const when = event && `${weekdayName(event.date)} ${event.time ? posterTime(event.time) : 'time TBA'}`;
+const link =
+  'inline-flex items-center gap-1.5 self-start font-display font-extrabold text-sky underline-offset-4 hover:underline';
+---
+
+<CodeWindow fileName={DESKTOP.nextUp.fileName} class:list={['shadow-(--shadow-card)', className]}>
+  {
+    event ? (
+      <div class="grid gap-3.5 p-4.5">
+        <div class="flex items-center gap-4">
+          <span class:list={['flex flex-col items-center rounded-xl px-3.5 py-2 font-display text-ink', fill]}>
+            <span class="text-sm font-extrabold uppercase">{monthName(event.date)}</span>
+            <span class="text-4xl leading-none font-extrabold">{dayOfMonth(event.date)}</span>
+          </span>
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <span class="font-display text-xs font-extrabold tracking-label text-yellow uppercase">
+              {DESKTOP.nextUp.caption}
+            </span>
+            <a
+              href={`/events/${event.slug}`}
+              class="font-display text-2xl leading-tight font-extrabold underline-offset-4 hover:underline"
+            >
+              {event.title}
+            </a>
+            <span class="text-sm text-text-2">
+              {`${when} · ${event.location ?? 'location TBA'}`}
+            </span>
+          </span>
+        </div>
+        <a href={`/events/${event.slug}/calendar.ics`} download={`${event.slug}.ics`} class={link}>
+          <Icon name="calendar-plus" class="size-4" />
+          {DESKTOP.nextUp.addToCalendar}
+        </a>
+      </div>
+    ) : (
+      <div class="grid gap-2 p-4.5">
+        <p class="font-display text-lg font-extrabold">{DESKTOP.nextUp.nothing}</p>
+        <a href={DESKTOP.nextUp.allEvents.href} class={link}>
+          {DESKTOP.nextUp.allEvents.label}
+        </a>
+      </div>
+    )
+  }
+</CodeWindow>

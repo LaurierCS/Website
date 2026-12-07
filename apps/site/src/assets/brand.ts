@@ -3,6 +3,8 @@
  * is a file in this folder plus, at most, one entry here.
  */
 import type { ImageMetadata } from 'astro';
+import crewCamPoster from './crew-cam/default-poster.webp';
+import crewCamRoom from './crew-cam/room.webp';
 import asterisk from './doodles/asterisk.svg';
 import brackets from './doodles/brackets.svg';
 import jumps from './doodles/jumps.svg';
@@ -53,6 +55,12 @@ export type ObjectName = keyof typeof OBJECTS;
 
 /** The clubhouse's isometric floor, drawn as an inline SVG so it stays sharp at any size. */
 export const ROOM_FLOOR = roomFloor;
+
+/**
+ * The desktop hero's crew-cam: the clubhouse corner with its neon strips and LCS sign, from the Figma design, and
+ * the poster on its wall until an exec chooses another in the admin.
+ */
+export const CREW_CAM = { room: crewCamRoom, defaultPoster: crewCamPoster } as const;
 
 const letterFiles = import.meta.glob<ImageMetadata>('./letters/*.png', { eager: true, import: 'default' });
 

@@ -1,0 +1,56 @@
+---
+/**
+ * The desktop's LCS Paint window: the board everyone draws on, as it was when the page was sent, each stroke in its
+ * palette colour and the eraser in the board's own. Visitors can't draw on it yet. Left out of the page while
+ * drawing is off in the admin.
+ */
+import { DESKTOP } from '../../content/desktop';
+import type { DoodleColor, Stroke } from '../../lib/doodles';
+import { BOARD_VIEW, strokePath } from '../../lib/stroke-paths';
+import CodeWindow from '../ui/CodeWindow.astro';
+
+type Props = { strokes: readonly Stroke[]; class?: string };
+
+const { strokes, class: className } = Astro.props;
+
+const STROKE_COLORS: Readonly<Record<DoodleColor, string>> = {
+  pink: 'var(--color-pink)',
+  orange: 'var(--color-orange)',
+  yellow: 'var(--color-yellow)',
+  blue: 'var(--color-blue)',
+  sky: 'var(--color-sky)',
+  white: 'var(--color-white)',
+};
+const described = strokes.length === 1 ? 'one stroke' : `${strokes.length} strokes`;
+---
+
+<CodeWindow fileName={DESKTOP.paint.fileName} class:list={['shadow-(--shadow-card)', className]}>
+  <div class="relative p-3">
+    <svg
+      role="img"
+      aria-label={`The LCS Paint board, with ${described} on it`}
+      viewBox={`0 0 ${BOARD_VIEW.width} ${BOARD_VIEW.height}`}
+      class="block aspect-8/3 w-full rounded-(--radius-screen) border border-line bg-board"
+    >
+      {
+        strokes.map((stroke) => (
+          <path
+            d={strokePath(stroke)}
+            fill="none"
+            stroke={stroke.color ? STROKE_COLORS[stroke.color] : 'var(--color-board)'}
+            stroke-width={stroke.size}
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        ))
+      }
+    </svg>
+    {
+      strokes.length === 0 && (
+        <p class="absolute inset-0 grid place-items-center font-display text-sm font-bold text-muted">
+          {DESKTOP.paint.empty}
+        </p>
+      )
+    }
+  </div>
+</CodeWindow>

@@ -1,0 +1,121 @@
+---
+/**
+ * The call window's webcam: the clubhouse corner with its neon strips and LCS sign, a poster on the wall, and Doug,
+ * Coco and Krill at the laptop. They nod at the keys with a "…" over their head while it is their turn to type in
+ * the chat beside it (`scripts/typing-bubbles.ts`), the same as in the clubhouse. The picture keeps the Figma
+ * webcam's 390 × 312 shape and scales to its column.
+ */
+import { Image } from 'astro:assets';
+import { CREW_CAM, OBJECTS } from '../../assets/brand';
+import { DESKTOP } from '../../content/desktop';
+import { TYPISTS } from '../../content/home';
+import { pointStyle, SPOT_CLASSES, spotStyle } from '../hero/clubhouse-layout';
+import { TYPIST_STYLES } from '../hero/typist-styles';
+import { CAM_BUBBLE_POINTS, CAM_PIECES, CAMERA_SPOT, POSTER_ON_WALL } from './crew-cam-layout';
+
+/** The poster an exec chose in the admin, or null for the site's own. */
+type Props = { posterUrl: string | null };
+
+const { posterUrl } = Astro.props;
+
+// Each piece draws at about a third of the clubhouse's size here, so the smaller pictures are enough.
+const PIECE_SIZES = '(min-width: 64rem) 120px, 30vw';
+const poster = 'size-full object-cover';
+---
+
+<div
+  role="img"
+  aria-label={DESKTOP.call.camDescription}
+  class="relative aspect-5/4 w-full overflow-hidden rounded-(--radius-screen) bg-board"
+>
+  <Image
+    src={CREW_CAM.room}
+    alt=""
+    widths={[390, 780]}
+    sizes="(min-width: 64rem) 390px, 92vw"
+    class="absolute inset-0 size-full"
+    loading="eager"
+  />
+
+  {/* Hung on the right-hand wall: a flat picture, sloped along the wall from its top-left corner. */}
+  <div
+    class="absolute origin-top-left overflow-hidden border-2 border-white"
+    style={{
+      left: `${POSTER_ON_WALL.left}%`,
+      top: `${POSTER_ON_WALL.top}%`,
+      width: `${POSTER_ON_WALL.width}%`,
+      height: `${POSTER_ON_WALL.height}%`,
+      transform: `skewY(${POSTER_ON_WALL.slope}deg)`,
+    }}
+  >
+    {
+      posterUrl ? (
+        <img src={posterUrl} alt="" class={poster} loading="lazy" decoding="async" />
+      ) : (
+        <Image src={CREW_CAM.defaultPoster} alt="" widths={[120, 240]} sizes="120px" class={poster} />
+      )
+    }
+  </div>
+
+  {
+    CAM_PIECES.map((piece) => (
+      <Image
+        src={piece.image}
+        alt=""
+        widths={[150, 300]}
+        sizes={PIECE_SIZES}
+        class:list={[
+          'absolute h-auto motion-reduce:animate-none',
+          SPOT_CLASSES,
+          piece.typist === 'anyone'
+            ? 'origin-center data-typing:animate-busy'
+            : 'origin-bottom data-typing:animate-tap',
+        ]}
+        style={spotStyle(piece.spot)}
+        data-typist={piece.typist}
+      />
+    ))
+  }
+  {
+    TYPISTS.map(({ id }) => (
+      <span
+        data-typing-bubble={id}
+        class:list={[
+          'absolute flex -translate-x-1/2 -translate-y-full scale-75 gap-0.5 rounded-full border bg-white px-1.5 py-1 opacity-0 transition-[opacity,scale] duration-(--dur-fast) ease-(--ease-spring) data-active:scale-100 data-active:opacity-100',
+          TYPIST_STYLES[id].bubble,
+        ]}
+        style={pointStyle(CAM_BUBBLE_POINTS[id])}
+      >
+        {[0, 150, 300].map((delay) => (
+          <span
+            class:list={['size-1 animate-typing-dot rounded-full motion-reduce:animate-none', TYPIST_STYLES[id].dot]}
+            style={{ animationDelay: `${delay}ms` }}
+          />
+        ))}
+      </span>
+    ))
+  }
+
+  <Image
+    src={OBJECTS.camera}
+    alt=""
+    widths={[80, 160]}
+    sizes="40px"
+    class:list={['absolute h-auto', SPOT_CLASSES]}
+    style={spotStyle(CAMERA_SPOT)}
+  />
+
+  <span
+    class="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-page/80 px-2 py-0.5 font-display text-xs font-extrabold"
+  >
+    <span class="size-1.5 rounded-full bg-orange"></span>
+    {DESKTOP.call.camLabel}
+  </span>
+  <span class="absolute bottom-2.5 left-2.5 rounded-md bg-page/80 px-2 py-0.5 font-display text-xs font-bold">
+    {DESKTOP.call.nameplate}
+  </span>
+</div>
+
+<script>
+  import '../../scripts/typing-bubbles';
+</script>
