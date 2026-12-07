@@ -17,6 +17,8 @@ the hosted project (`docs/redesign.md`).
 | `v2/` | The planned schema for the redesigned site, with its data move and storage. Not applied yet; see `v2/README.md` |
 | `functions/verify-member/` | Checks a signed-in person is in the LCS Discord server or LCS Notion workspace, and records it. A missing secret answers 503 and logs `verify-member.misconfigured` |
 | `functions/checkin/` | Checks students in at lauriercs.org/checkin: whether check-in is open, and saving a check-in once the code is right. Needs v2 step 23. A missing secret answers 503 and logs `checkin.misconfigured` |
+| `functions/hero/` | What visitors do on the home page's hero: a vote in the open poll, and strokes on the Paint board, limited per IP. Needs v2 step 25. A missing secret answers 503 and logs `hero.misconfigured` |
+| `functions/_shared/` | What the functions share: calling `v2` database functions, CORS for the site, and hashing visitors' IPs |
 
 Setting up auth, deploying the functions (always with `--no-verify-jwt`) and the secrets they need:
 [`docs/admin.md`](../docs/admin.md).
