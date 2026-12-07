@@ -58,17 +58,34 @@ document.addEventListener('click', (event) => {
 
   event.preventDefault();
   history.pushState(null, '', link.hash);
-  // `force`: a link in the phone menu is followed as the menu closes, while Lenis may still be stopped for it.
-  lenis.scrollTo(section, {
-    immediate: reducedMotion.matches,
-    duration: linkScrollSeconds(Math.abs(section.getBoundingClientRect().top)),
-    easing: easeInOutQuart,
-    force: true,
-    onComplete: () => {
-      // Like a jump, the next Tab starts from the section. A section isn't focusable on its own, so it's made
-      // focusable by script only (-1 keeps it out of the Tab order).
-      if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
-      section.focus({ preventScroll: true });
-    },
-  });
+  whenRunning(() =>
+    lenis.scrollTo(section, {
+      immediate: reducedMotion.matches,
+      duration: linkScrollSeconds(Math.abs(section.getBoundingClientRect().top)),
+      easing: easeInOutQuart,
+      onComplete: () => {
+        // Like a jump, the next Tab starts from the section. A section isn't focusable on its own, so it's made
+        // focusable by script only (-1 keeps it out of the Tab order).
+        if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
+        section.focus({ preventScroll: true });
+      },
+    }),
+  );
 });
+
+/**
+ * Runs `scroll` now, or as soon as Lenis is running again. A link in a window (the phone menu, about.txt) is
+ * followed as the window closes, while Lenis is still stopped for it; Lenis starts again a moment later, and
+ * starting cancels any scroll already under way, so the scroll waits for it.
+ */
+function whenRunning(scroll: () => void): void {
+  if (!lenis.isStopped) {
+    scroll();
+    return;
+  }
+  const stopWaiting = lenis.on('scroll', () => {
+    if (lenis.isStopped) return;
+    stopWaiting();
+    scroll();
+  });
+}

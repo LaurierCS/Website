@@ -1,13 +1,27 @@
 // @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type ScrollOptions = { immediate?: boolean; force?: boolean; onComplete?: () => void };
+type ScrollOptions = { immediate?: boolean; onComplete?: () => void };
 
 const scrollTo = vi.fn<(target: Element, options: ScrollOptions) => void>();
+
+/** Stands in for Lenis being stopped while a window is open, and for it telling listeners when it starts again. */
+const lenisState = { stopped: false, listeners: new Set<() => void>() };
+function startLenis(): void {
+  lenisState.stopped = false;
+  for (const listener of [...lenisState.listeners]) listener();
+}
 
 vi.mock('lenis', () => ({
   default: class {
     scrollTo = scrollTo;
+    get isStopped() {
+      return lenisState.stopped;
+    }
+    on(_event: 'scroll', listener: () => void) {
+      lenisState.listeners.add(listener);
+      return () => lenisState.listeners.delete(listener);
+    }
   },
 }));
 
@@ -26,6 +40,8 @@ beforeAll(async () => {
 beforeEach(() => {
   scrollTo.mockReset();
   reducedMotion = false;
+  lenisState.stopped = false;
+  lenisState.listeners.clear();
   history.replaceState(null, '', '/');
   document.body.innerHTML = `
     <a id="to-team" href="/#team">Team</a>
@@ -48,7 +64,7 @@ describe('a link to a section of the same page', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(scrollTo).toHaveBeenCalledWith(
       document.getElementById('team'),
-      expect.objectContaining({ immediate: false, force: true }),
+      expect.objectContaining({ immediate: false }),
     );
     expect(location.hash).toBe('#team');
   });
@@ -60,6 +76,17 @@ describe('a link to a section of the same page', () => {
     const section = document.getElementById('team');
     expect(document.activeElement).toBe(section);
     expect(section?.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('waits for smooth scrolling to start again when the link is in a window that is closing', () => {
+    lenisState.stopped = true;
+    click('to-team');
+    expect(scrollTo).not.toHaveBeenCalled();
+    expect(location.hash).toBe('#team');
+
+    startLenis();
+    expect(scrollTo).toHaveBeenCalledOnce();
+    expect(scrollTo).toHaveBeenCalledWith(document.getElementById('team'), expect.anything());
   });
 
   it('jumps straight there with reduced motion on', () => {
