@@ -48,6 +48,33 @@ export function clubToday(now: Date = new Date()): string {
   return ISO_DAY.format(now);
 }
 
+const CLUB_WALL_CLOCK = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: CLUB_TIME_ZONE,
+});
+
+/** What the club's clocks read at `moment`, written as if it were UTC, so the two can be subtracted. */
+function clubWallTime(moment: Date): number {
+  const parts = Object.fromEntries(CLUB_WALL_CLOCK.formatToParts(moment).map((part) => [part.type, part.value]));
+  return Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day), Number(parts.hour), Number(parts.minute));
+}
+
+/**
+ * The last minute of a `YYYY-MM-DD` day in the club's zone (11:59 PM there), as an ISO time: what "closes on Friday"
+ * means wherever the admin is. The zone's offset is read for that day, so it is right on both sides of a clock change.
+ */
+export function clubEndOfDay(isoDate: string): string {
+  const wanted = Date.parse(`${isoDate}T23:59:00Z`);
+  const guess = new Date(wanted);
+  const offset = clubWallTime(guess) - wanted;
+  return new Date(wanted - offset).toISOString();
+}
+
 const CLUB_CLOCK = new Intl.DateTimeFormat('en-CA', {
   hour: '2-digit',
   minute: '2-digit',

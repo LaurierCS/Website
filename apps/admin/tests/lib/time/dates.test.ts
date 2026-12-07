@@ -1,6 +1,7 @@
 import {
   clubDateTime,
   clubDay,
+  clubEndOfDay,
   clubTime,
   clubToday,
   clubWhen,
@@ -130,5 +131,19 @@ describe('event lengths', () => {
 
   it.each([[30, '30 min'], [60, '1 hour'], [90, '1 h 30 min'], [120, '2 hours']])('writes %i minutes as %j', (minutes, label) => {
     expect(formatLength(minutes)).toBe(label);
+  });
+});
+
+describe('clubEndOfDay', () => {
+  it('is 11:59 PM in Waterloo, in winter and in summer', () => {
+    expect(clubEndOfDay('2026-12-19')).toBe('2026-12-20T04:59:00.000Z');
+    expect(clubEndOfDay('2026-07-01')).toBe('2026-07-02T03:59:00.000Z');
+  });
+
+  it('uses the offset after the clock changes on the day itself', () => {
+    // Clocks went back at 2 AM on Sunday 2026-11-01, so that evening is already on standard time.
+    expect(clubEndOfDay('2026-11-01')).toBe('2026-11-02T04:59:00.000Z');
+    // And forward on 2026-03-08.
+    expect(clubEndOfDay('2026-03-08')).toBe('2026-03-09T03:59:00.000Z');
   });
 });
