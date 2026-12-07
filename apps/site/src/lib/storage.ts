@@ -5,8 +5,8 @@
 import { getSupabase } from './supabase';
 
 /**
- * The buckets the site shows pictures from: event posters, team headshots, guest headshots, company logos, and
- * photos from the camera.
+ * The buckets the site shows pictures from: event posters, team headshots, guest headshots, company logos, photos
+ * from the camera, and the home page's pictures that execs change, like the room poster.
  */
 export const BUCKETS = {
   events: 'event-media',
@@ -14,6 +14,7 @@ export const BUCKETS = {
   guests: 'guest-photos',
   logos: 'company-logos',
   photos: 'event-photos',
+  site: 'site-media',
 } as const;
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
 

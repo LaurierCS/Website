@@ -21,6 +21,8 @@
   /* The clubroom laptop: its screen, and GitHub's own dark page open on it. */
   --bg-screen: #0b1220;
   --bg-repo: #0d1117;
+  /* The desktop hero's LCS Paint board and crew-cam, darker than a window, like a screen inside it. */
+  --bg-board: #0b1222;
 
   /* The five accents. Text on an accent uses its -ink partner for contrast. */
   --pink: #ff9fc4;
@@ -65,6 +67,7 @@
 
   /* Shape */
   --radius-window: 14px;
+  --radius-screen: 10px; /* a picture inside a window, like the crew-cam and the Paint board */
   --radius-ticket: 20px; /* an event ticket stub, the same as the admin's */
   --radius-clipboard: 28px; /* the clipboard holding the guest list on the check-in page */
   --ticket-stub: 8.25rem; /* the date stub's width when a ticket is side by side */
@@ -160,6 +163,8 @@
   --couch-left: max(var(--couch-left-least), 100% - var(--couch-width) + 4.5rem);
   --radius-lid: 1.625rem;
   --max: 1280px;
+  /* The home page desktop's one column on a tablet: 832px of windows and 2rem either side, centred. */
+  --max-tablet: 896px;
   /* How far a jump to a section stops short of it, so the header that stays at the top doesn't cover its title. */
   --header-clearance: 6rem;
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { keptUntilChanged, toSiteVersions, type SiteVersions } from '../../src/lib/site-versions';
 
-const VERSIONS: SiteVersions = { events: 3, team: 7, speakers: 1, photos: 0 };
+const VERSIONS: SiteVersions = { events: 3, team: 7, speakers: 1, photos: 0, home: 2 };
 
 describe('toSiteVersions', () => {
   it("reads each area's number, ignoring areas the site doesn't read", () => {
@@ -10,6 +10,7 @@ describe('toSiteVersions', () => {
       { area: 'events', version: 3 },
       { area: 'speakers', version: 1 },
       { area: 'photos', version: 0 },
+      { area: 'home', version: 2 },
       { area: 'sponsors', version: 9 },
     ];
     expect(toSiteVersions(rows)).toEqual(VERSIONS);
