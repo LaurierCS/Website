@@ -21,6 +21,7 @@ export type Database = {
           user_id: string
           verified_until: string
         }
+        ComputedFields: never
         Insert: {
           provider: string
           updated_at?: string
@@ -47,6 +48,7 @@ export type Database = {
           time: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           date: string
@@ -76,6 +78,7 @@ export type Database = {
           area: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           area: string
           version?: number
@@ -98,6 +101,7 @@ export type Database = {
           picture_url: string | null
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           department?: string | null
@@ -135,7 +139,7 @@ export type Database = {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       [_ in never]: never
@@ -152,6 +156,7 @@ export type Database = {
           created_at: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -161,6 +166,25 @@ export type Database = {
           code?: string
           created_at?: string
           name?: string
+        }
+        Relationships: []
+      }
+      checkin_attempts: {
+        Row: {
+          created_at: string
+          ip_hash: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ip_hash: string
+          kind: string
+        }
+        Update: {
+          created_at?: string
+          ip_hash?: string
+          kind?: string
         }
         Relationships: []
       }
@@ -174,6 +198,7 @@ export type Database = {
           logo_path: string | null
           name: string
         }
+        ComputedFields: never
         Insert: {
           card_logo_path?: string | null
           colour: string
@@ -194,6 +219,34 @@ export type Database = {
         }
         Relationships: []
       }
+      doodle_strokes: {
+        Row: {
+          color: string | null
+          created_at: string
+          id: number
+          points: number[]
+          size: number
+          tool: string
+        }
+        ComputedFields: never
+        Insert: {
+          color?: string | null
+          created_at?: string
+          id?: never
+          points: number[]
+          size: number
+          tool: string
+        }
+        Update: {
+          color?: string | null
+          created_at?: string
+          id?: never
+          points?: number[]
+          size?: number
+          tool?: string
+        }
+        Relationships: []
+      }
       event_attendance: {
         Row: {
           added_by: string | null
@@ -206,6 +259,7 @@ export type Database = {
           last_name: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           added_by?: string | null
           answers?: NonNullable<Json>
@@ -245,6 +299,7 @@ export type Database = {
           event_id: string
           form_url: string | null
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           enabled?: boolean
@@ -278,6 +333,7 @@ export type Database = {
           title: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           event_id: string
@@ -316,6 +372,7 @@ export type Database = {
           sort_order: number
           team_id: string | null
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           guest_id?: string | null
@@ -360,6 +417,7 @@ export type Database = {
           event_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           event_id: string
@@ -393,6 +451,7 @@ export type Database = {
           related_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           related_id: string
@@ -428,6 +487,7 @@ export type Database = {
           sort_order: number
           text: string
         }
+        ComputedFields: never
         Insert: {
           event_id: string
           icon?: string | null
@@ -475,6 +535,7 @@ export type Database = {
           title: string
           checkin_window: unknown
         }
+        ComputedFields: "checkin_window"
         Insert: {
           building_code?: string | null
           category: string
@@ -537,6 +598,7 @@ export type Database = {
           picture_path: string | null
           title: string | null
         }
+        ComputedFields: never
         Insert: {
           company_id?: string | null
           created_at?: string
@@ -565,12 +627,54 @@ export type Database = {
           },
         ]
       }
+      hero_attempts: {
+        Row: {
+          created_at: string
+          ip_hash: string
+          kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          ip_hash: string
+          kind: string
+        }
+        Update: {
+          created_at?: string
+          ip_hash?: string
+          kind?: string
+        }
+        Relationships: []
+      }
+      home_settings: {
+        Row: {
+          drawing_on: boolean
+          id: boolean
+          room_poster_path: string | null
+          sticky_lines: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          drawing_on?: boolean
+          id?: boolean
+          room_poster_path?: string | null
+          sticky_lines?: string[]
+        }
+        Update: {
+          drawing_on?: boolean
+          id?: boolean
+          room_poster_path?: string | null
+          sticky_lines?: string[]
+        }
+        Relationships: []
+      }
       photo_guests: {
         Row: {
           guest_id: string
           photo_id: string
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           guest_id: string
           photo_id: string
@@ -614,6 +718,7 @@ export type Database = {
           team_sort_order: number
           width: number
         }
+        ComputedFields: never
         Insert: {
           alt?: string | null
           created_at?: string
@@ -654,11 +759,71 @@ export type Database = {
           },
         ]
       }
+      poll_options: {
+        Row: {
+          id: string
+          label: string
+          poll_id: string
+          position: number
+          votes: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          poll_id: string
+          position: number
+          votes?: number
+        }
+        Update: {
+          id?: string
+          label?: string
+          poll_id?: string
+          position?: number
+          votes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      polls: {
+        Row: {
+          closed_at: string | null
+          closes_at: string
+          created_at: string
+          id: string
+          question: string
+          poll_open: boolean | null
+        }
+        ComputedFields: "poll_open"
+        Insert: {
+          closed_at?: string | null
+          closes_at: string
+          created_at?: string
+          id?: string
+          question: string
+        }
+        Update: {
+          closed_at?: string | null
+          closes_at?: string
+          created_at?: string
+          id?: string
+          question?: string
+        }
+        Relationships: []
+      }
       site_data_versions: {
         Row: {
           area: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           area: string
           version?: number
@@ -681,6 +846,7 @@ export type Database = {
           picture_path: string | null
           role: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           department: string
@@ -721,10 +887,74 @@ export type Database = {
           title: string
         }[]
       }
+      checkin_recent_attempts: {
+        Args: { ip_hash: string }
+        Returns: {
+          submits: number
+          wrong_codes: number
+        }[]
+      }
+      checkin_record_attempt: {
+        Args: { ip_hash: string; kind: string }
+        Returns: undefined
+      }
+      checkin_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          attendance: number
+          building_code: string
+          date: string
+          enabled: boolean
+          format: string
+          opens_at: string
+          room: string
+          slug: string
+          state: string
+          title: string
+        }[]
+      }
+      checkin_submit: {
+        Args: {
+          code: string
+          email: string
+          first_name: string
+          last_name: string
+          source: string
+        }
+        Returns: {
+          checked_in_at: string
+          form_url: string
+          list_number: number
+          result: string
+        }[]
+      }
       checkin_window: {
-        Args: { e: Omit<Database["v2"]["Tables"]["events"]["Row"], "checkin_window"> }
+        Args: {
+          e: Omit<
+            Database["v2"]["Tables"]["events"]["Row"],
+            Database["v2"]["Tables"]["events"]["ComputedFields"]
+          >
+        }
         Returns: unknown
       }
+      clear_board: { Args: Record<PropertyKey, never>; Returns: number }
+      close_poll: { Args: { poll_id: string }; Returns: number }
+      hero_draw: {
+        Args: { color: string; points: number[]; size: number; tool: string }
+        Returns: string
+      }
+      hero_recent_attempts: {
+        Args: { ip_hash: string }
+        Returns: {
+          strokes: number
+          votes: number
+        }[]
+      }
+      hero_record_attempt: {
+        Args: { ip_hash: string; kind: string }
+        Returns: undefined
+      }
+      hero_vote: { Args: { option_id: string }; Returns: string }
       import_attendance: {
         Args: { event_id: string; rows: Json }
         Returns: {
@@ -740,14 +970,8 @@ export type Database = {
         Args: { changed_rows: Json }
         Returns: undefined
       }
-      import_event_hosts: {
-        Args: { rows: Json }
-        Returns: undefined
-      }
-      import_event_related: {
-        Args: { rows: Json }
-        Returns: undefined
-      }
+      import_event_hosts: { Args: { rows: Json }; Returns: undefined }
+      import_event_related: { Args: { rows: Json }; Returns: undefined }
       import_events: {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
@@ -756,13 +980,39 @@ export type Database = {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
       }
-      import_photo_guests: {
-        Args: { rows: Json }
-        Returns: undefined
-      }
+      import_photo_guests: { Args: { rows: Json }; Returns: undefined }
       import_team: {
         Args: { changed_rows: Json; new_rows: Json }
         Returns: undefined
+      }
+      lines_fit: {
+        Args: { lines: string[]; max_length: number }
+        Returns: boolean
+      }
+      open_poll: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          closed_at: string | null
+          closes_at: string
+          created_at: string
+          id: string
+          question: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "polls"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      poll_open: {
+        Args: {
+          p: Omit<
+            Database["v2"]["Tables"]["polls"]["Row"],
+            Database["v2"]["Tables"]["polls"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
       }
       reorder_event_photos: {
         Args: { for_event: string; photo_ids: string[] }
@@ -773,6 +1023,16 @@ export type Database = {
         Returns: undefined
       }
       reorder_team_photos: { Args: { photo_ids: string[] }; Returns: undefined }
+      require_admin: { Args: Record<PropertyKey, never>; Returns: undefined }
+      start_poll: {
+        Args: { closes_at: string; options: string[]; question: string }
+        Returns: string
+      }
+      stroke_points_fit: {
+        Args: { points: number[]; tool: string }
+        Returns: boolean
+      }
+      undo_recent_strokes: { Args: Record<PropertyKey, never>; Returns: number }
     }
     Enums: {
       [_ in never]: never
