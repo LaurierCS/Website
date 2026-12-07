@@ -3,6 +3,7 @@
 // between visits and read again only once it changes (`lib/queries/home.ts`).
 export const prerender = false;
 
+import DesktopHero from '../components/desktop/DesktopHero.astro';
 import ComingUp from '../components/events/ComingUp.astro';
 import Hero from '../components/hero/Hero.astro';
 import MtpSpotlight from '../components/mtp/MtpSpotlight.astro';
@@ -10,6 +11,7 @@ import EverythingElse from '../components/posters/EverythingElse.astro';
 import Resources from '../components/resources/Resources.astro';
 import TeamCredits from '../components/team/TeamCredits.astro';
 import { EVERYTHING_ELSE, KIND_NAMES } from '../content/everything-else';
+import { HERO_LOOK } from '../content/home';
 import { MTP } from '../content/mtp';
 import { RESOURCES } from '../content/resources';
 import { TEAM } from '../content/team';
@@ -19,7 +21,9 @@ import { upcomingEvents } from '../lib/events';
 import { readHomeData } from '../lib/queries/home';
 
 // If Supabase can't be reached the visit gets the error page, rather than a page with sections missing.
-const { events, posterRows, mtpEdition, teamCrews, teamPhotos } = await readHomeData();
+const { events, posterRows, mtpEdition, teamCrews, teamPhotos, desktop } = await readHomeData({
+  desktop: HERO_LOOK === 'desktop',
+});
 // Today in Toronto, worked out on each visit.
 const today = clubToday();
 const upcoming = upcomingEvents(events, today);
@@ -29,7 +33,13 @@ const upcoming = upcomingEvents(events, today);
   title="Laurier Computing Society"
   description="Wilfrid Laurier's computer science club: midterm reviews, Meet the Professionals, hackathons and a community that codes together."
 >
-  <Hero nextEvent={upcoming[0]} />
+  {
+    desktop ? (
+      <DesktopHero nextEvent={upcoming[0]} settings={desktop.settings} strokes={desktop.strokes} />
+    ) : (
+      <Hero nextEvent={upcoming[0]} />
+    )
+  }
   <ComingUp events={events} upcoming={upcoming} today={today} />
   <MtpSpotlight copy={MTP} edition={mtpEdition} />
   {/* Until an event has a kind and a poster in the admin, there is nothing to show here. */}

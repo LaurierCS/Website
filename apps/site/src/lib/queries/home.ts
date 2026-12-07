@@ -8,6 +8,7 @@ import { postersByKind } from '../posters';
 import { keptUntilChanged, toSiteVersions, type SiteVersions } from '../site-versions';
 import { getSupabase } from '../supabase';
 import { crews } from '../team';
+import { getHomeSettings, listBoardStrokes } from './desktop';
 import { listClubEvents, listEventPosters } from './events';
 import { listTeamPhotos } from './photos';
 import { latestMtpEdition } from './speakers';
@@ -21,6 +22,9 @@ const posterRows = keptUntilChanged(['events'], () => listEventPosters().then(po
 const mtpEdition = keptUntilChanged(['events', 'speakers', 'photos'], latestMtpEdition);
 const teamCrews = keptUntilChanged(['team'], () => listPublicTeam().then(crews));
 const teamPhotos = keptUntilChanged(['photos'], listTeamPhotos);
+// The desktop hero's settings change only from the admin. Its board is read on every visit: strokes arrive all the
+// time, and counting each one as a change would throw away everything else the home area keeps.
+const homeSettings = keptUntilChanged(['home'], getHomeSettings);
 
 /**
  * Each area's version number right now: the one small read every visit makes.
@@ -34,17 +38,32 @@ async function readVersions(): Promise<SiteVersions> {
 
 /**
  * Every event, the event posters by kind, the latest Meet the Professionals, the public team by department and the
- * team photos, each read from Supabase only if it changed since it was last read.
+ * team photos, each read from Supabase only if it changed since it was last read. With `desktop`, also the desktop
+ * hero's settings and the strokes on its board; the clubhouse hero needs neither.
  * @throws UnavailableError when Supabase cannot be reached or refuses a read.
  */
-export async function readHomeData() {
+export async function readHomeData({ desktop }: Readonly<{ desktop: boolean }>) {
   const versions = await readVersions();
-  const [allEvents, posters, mtp, team, photos] = await Promise.all([
+  const [allEvents, posters, mtp, team, photos, desk] = await Promise.all([
     events(versions),
     posterRows(versions),
     mtpEdition(versions),
     teamCrews(versions),
     teamPhotos(versions),
+    desktop ? readDesktop(versions) : null,
   ]);
-  return { events: allEvents, posterRows: posters, mtpEdition: mtp, teamCrews: team, teamPhotos: photos };
+  return {
+    events: allEvents,
+    posterRows: posters,
+    mtpEdition: mtp,
+    teamCrews: team,
+    teamPhotos: photos,
+    desktop: desk,
+  };
+}
+
+/** The desktop hero's settings, and the board only when drawing is on: it is hidden otherwise. */
+async function readDesktop(versions: SiteVersions) {
+  const settings = await homeSettings(versions);
+  return { settings, strokes: settings.drawingOn ? await listBoardStrokes() : [] };
 }

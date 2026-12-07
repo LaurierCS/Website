@@ -3,6 +3,12 @@
  * the markup. The "Next up" card reads the events table instead.
  */
 
+/**
+ * Which hero the home page opens on: the desktop, or the clubhouse it replaced, kept so it can come back with a
+ * one-word change here.
+ */
+export const HERO_LOOK: 'desktop' | 'clubhouse' = 'desktop';
+
 /** One of the hero's numbers: what it counts up to, what follows it ("+"), and the accent it is printed in. */
 export type HeroStat = Readonly<{
   count: number;
