@@ -1,0 +1,46 @@
+---
+/**
+ * The desktop's dock: a tile for each section of the home page, the same links as the header's (`PAGE_LINKS`), each
+ * in its own accent. A tile lifts when pointed at.
+ */
+import { PAGE_LINKS } from '../../lib/site';
+import Icon from '../ui/Icon.astro';
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+
+// The accents in the design's order; a fifth section would start them again.
+const TILES = ['bg-yellow', 'bg-orange', 'bg-sky', 'bg-pink'] as const;
+---
+
+<nav
+  aria-label="Home page sections"
+  class:list={[
+    'rounded-3xl border border-white/15 bg-raised/90 px-4 pt-2.5 pb-2',
+    className,
+  ]}
+>
+  <ul class="flex gap-3.5">
+    {
+      PAGE_LINKS.map((page, index) => (
+        <li>
+          <a
+            href={page.href}
+            class="group flex flex-col items-center gap-1.5 rounded-xl font-display text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
+          >
+            <span
+              class:list={[
+                'grid size-13.5 place-items-center rounded-2xl text-ink transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:-translate-y-1.5 group-active:translate-y-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0',
+                TILES[index % TILES.length],
+              ]}
+            >
+              <Icon name={page.icon} class="size-7" />
+            </span>
+            {page.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

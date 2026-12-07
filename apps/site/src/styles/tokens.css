@@ -23,6 +23,7 @@
   --bg-repo: #0d1117;
   /* The desktop hero's LCS Paint board and crew-cam, darker than a window, like a screen inside it. */
   --bg-board: #0b1222;
+  --bg-file: #e2e8f0; /* the page of a file on the desktop, like practice exams and about.txt */
 
   /* The five accents. Text on an accent uses its -ink partner for contrast. */
   --pink: #ff9fc4;
