@@ -14,6 +14,7 @@
   --page: #0e263d;
   --border: #475569;
   --well: #1e2a3d; /* a sunken panel inside a card, like the check-in counter */
+  --board: #0b1222; /* the LCS Paint board visitors draw on, the same as on the site; the eraser paints with it */
   --slide: #121a2b; /* the check-in card shown on a projector: darker than the page, so it reads from the back */
 
   /* The five accents. Text on an accent uses its -ink partner for contrast. */

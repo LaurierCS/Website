@@ -12,6 +12,8 @@ export const BUCKETS = {
   guests: 'guest-photos',
   photos: 'event-photos',
   logos: 'company-logos',
+  /** Pictures on the home page that execs change, like the room poster. */
+  site: 'site-media',
 } as const;
 export type Bucket = (typeof BUCKETS)[keyof typeof BUCKETS];
 
