@@ -17,9 +17,16 @@ export type DoodleSpot = Readonly<{
 }>;
 
 /** The sections that have doodles, by the name each section passes in. */
-export type DoodleSection = 'events' | 'mtp' | 'everythingElse' | 'resources' | 'team';
+export type DoodleSection = 'desktop' | 'events' | 'mtp' | 'everythingElse' | 'resources' | 'team';
 
 export const DOODLE_SPOTS: Readonly<Record<DoodleSection, readonly DoodleSpot[]>> = {
+  desktop: [
+    // Around the windows, where the Figma desktop has them: by the call window's corner and under the next-up file.
+    { doodle: 'star4', place: { top: '8%', left: '34%' }, size: '2.5rem', motion: 'turn' },
+    { doodle: 'loops', place: { bottom: '-1%', right: '17%' }, size: '9rem', motion: 'still' },
+    { doodle: 'asterisk', place: { bottom: '8%', right: '4%' }, size: '3.5rem', motion: 'turn-back' },
+    { doodle: 'spark', place: { bottom: '2%', right: '1%' }, size: '2rem', motion: 'turn' },
+  ],
   events: [
     // The gap between the hero and this section's heading.
     { doodle: 'jumps', place: { top: '1.5%', left: '30%' }, size: '8rem', motion: 'still' },

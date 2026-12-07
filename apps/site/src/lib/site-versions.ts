@@ -7,7 +7,7 @@
 import { z } from 'zod';
 
 /** The areas of data Supabase counts changes to. */
-export const SITE_AREAS = ['events', 'team', 'speakers', 'photos'] as const;
+export const SITE_AREAS = ['events', 'team', 'speakers', 'photos', 'home'] as const;
 export type SiteArea = (typeof SITE_AREAS)[number];
 
 /** Each area's current version number. */
@@ -32,6 +32,7 @@ export function toSiteVersions(rows: unknown): SiteVersions {
     team: versionOf('team'),
     speakers: versionOf('speakers'),
     photos: versionOf('photos'),
+    home: versionOf('home'),
   };
 }
 

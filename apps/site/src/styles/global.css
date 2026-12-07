@@ -33,6 +33,7 @@
   --color-cardboard-ink: var(--cardboard-ink);
   --color-screen: var(--bg-screen);
   --color-repo: var(--bg-repo);
+  --color-board: var(--bg-board);
   --color-github-action: var(--brand-github-action);
   --color-pink: var(--pink);
   --color-orange: var(--orange);
@@ -94,6 +95,13 @@
     30% { translate: 0 -40%; opacity: 1; }
   }
 
+  /* The desktop terminal's cursor waiting at the prompt: on, off, on, like a real one. */
+  --animate-cursor: cursor 1s steps(1) infinite;
+
+  @keyframes cursor {
+    50% { opacity: 0; }
+  }
+
   /* A doodle in a section's edge, turning round slowly, one way or the other. */
   --animate-turn: turn var(--doodle-turn) linear infinite;
   --animate-turn-back: turn var(--doodle-turn-slow) linear infinite reverse;
@@ -108,6 +116,11 @@
    * variables, so the value is written here rather than in tokens.css.
    */
   --breakpoint-nav: 64rem;
+  /*
+   * The width where the home page's desktop has room for its windows side by side: the call beside the club's
+   * name, next-up.ics beside LCS Paint. Narrower, they sit in one column (`desk:` variant).
+   */
+  --breakpoint-desk: 75rem;
   /*
    * The narrowest a print's row of links can be and still fit "Connect" beside the GitHub button. Narrower, the
    * LinkedIn button shows just its icon (`@max-print-links:` variant), so the two stay on one line.
