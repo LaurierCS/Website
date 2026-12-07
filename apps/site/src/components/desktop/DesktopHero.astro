@@ -1,0 +1,66 @@
+---
+/**
+ * The top of the home page as a computer desktop: the club's name, and its windows open around it. The call window
+ * runs the mascots' chat beside the crew-cam, next-up.ics holds the soonest event, LCS Paint shows the board
+ * everyone draws on, and the terminal sits in the poll's spot while no poll is open. On a phone the windows stack,
+ * the call first and the board after the next event. On a tablet they keep to one centred column: the call across
+ * it, next-up.ics and the terminal side by side, and the board across it under them. Side by side (`desk:`), the
+ * name and the terminal take the left, the call and the board's row the right.
+ */
+import type { ClubEvent } from '../../lib/club-events';
+import type { Stroke } from '../../lib/doodles';
+import type { HomeSettings } from '../../lib/home-settings';
+import HeroHeading from '../hero/HeroHeading.astro';
+import Doodles from '../ui/Doodles.astro';
+import { DOODLE_SPOTS } from '../ui/doodle-spots';
+import CallWindow from './CallWindow.astro';
+import NextUpWindow from './NextUpWindow.astro';
+import PaintWindow from './PaintWindow.astro';
+import TerminalWindow from './TerminalWindow.astro';
+
+type Props = {
+  /** The soonest event, for next-up.ics; it says nothing is coming up without one. */
+  nextEvent: ClubEvent | undefined;
+  settings: HomeSettings;
+  strokes: readonly Stroke[];
+};
+
+const { nextEvent, settings, strokes } = Astro.props;
+---
+
+<section
+  aria-labelledby="hero-title"
+  class="relative isolate mx-auto grid max-w-(--max-tablet) grid-cols-1 gap-6 px-4 pt-4 pb-16 sm:grid-cols-2 sm:px-8 nav:pt-7 desk:max-w-(--max) desk:grid-cols-[minmax(0,23.5rem)_minmax(0,1fr)] desk:gap-x-8 desk:px-16"
+>
+  <Doodles spots={DOODLE_SPOTS.desktop} />
+
+  <HeroHeading class="sm:col-span-2 desk:col-span-1 desk:col-start-1 desk:row-start-1" />
+
+  <CallWindow
+    posterUrl={settings.roomPosterUrl}
+    class="sm:col-span-2 desk:col-span-1 desk:col-start-2 desk:row-span-2 desk:row-start-1"
+  />
+
+  {/*
+    Side by side, the next event and the board share a row of their own, the board on the left. Narrower, this box
+    steps aside (display: contents) and they take their places in the column with everything else.
+  */}
+  <div
+    class="contents desk:col-start-2 desk:row-start-3 desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(0,18.75rem)] desk:items-start desk:gap-6"
+  >
+    <NextUpWindow
+      event={nextEvent}
+      class="sm:col-start-1 sm:row-start-3 desk:col-start-2 desk:row-start-1"
+    />
+    {
+      settings.drawingOn && (
+        <PaintWindow
+          strokes={strokes}
+          class="sm:col-span-2 sm:row-start-4 desk:col-span-1 desk:col-start-1 desk:row-start-1"
+        />
+      )
+    }
+  </div>
+
+  <TerminalWindow class="sm:col-start-2 sm:row-start-3 desk:col-start-1 desk:row-start-3 desk:self-start" />
+</section>
