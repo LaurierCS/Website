@@ -1,0 +1,53 @@
+---
+/**
+ * The folders and files on the desktop: each folder opens its page elsewhere in a new tab (the recordings on
+ * YouTube, the rest on GitHub), and about.txt opens in Notepad. The sticky note with the execs' to-do lines is
+ * stuck on the desktop beside about.txt. Four to a row on a phone, three once the desktop sits beside the
+ * club's name.
+ */
+import { DESKTOP } from '../../content/desktop';
+import AboutNotepad from './AboutNotepad.astro';
+import { DESKTOP_ICON } from './desktop-icon-styles';
+import DesktopIconFace from './DesktopIconFace.astro';
+import StickyNote from './StickyNote.astro';
+
+type Props = { stickyLines: readonly string[]; class?: string };
+
+const { stickyLines, class: className } = Astro.props;
+// Read out after where a folder goes, since following it leaves this tab where it is.
+const NEW_TAB = '(opens in a new tab)';
+---
+
+<div
+  class:list={[
+    'grid grid-cols-4 items-start justify-items-center gap-y-6 sm:grid-cols-[repeat(4,6rem)] sm:gap-x-4 md:grid-cols-[repeat(3,6rem)]',
+    className,
+  ]}
+>
+  {/* `contents` lets the icons sit in the grid with the note; `role="list"` keeps them a list for screen readers. */}
+  <ul role="list" class="contents">
+    {
+      DESKTOP.icons.map((icon) => (
+        <li>
+          {/* Each opens another site, so in a new tab: the desktop stays where it was. */}
+          <a href={icon.href} target="_blank" rel="noopener" class={DESKTOP_ICON}>
+            <DesktopIconFace {...icon} />
+            <span class="sr-only">{`, ${icon.where} ${NEW_TAB}`}</span>
+          </a>
+        </li>
+      ))
+    }
+    <li>
+      <AboutNotepad />
+    </li>
+  </ul>
+
+  {
+    stickyLines.length > 0 && (
+      <StickyNote
+        lines={stickyLines}
+        class="col-start-3 col-end-5 row-start-2 mt-5 ml-3 justify-self-start md:col-end-4 md:mt-20 md:ml-0 md:justify-self-end desk:mt-5 desk:ml-3 desk:justify-self-start"
+      />
+    )
+  }
+</div>
