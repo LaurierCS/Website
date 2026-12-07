@@ -10,13 +10,19 @@ const { fileName, class: className } = Astro.props;
 ---
 
 <div class:list={['overflow-hidden rounded-(--radius-window) border border-line bg-window', className]}>
-  <div class="grid min-h-9 grid-cols-[1fr_auto_1fr] items-center bg-titlebar px-3.5 py-1">
+  {/*
+    The name is centred while there's room, and cut short with an ellipsis when there isn't, so it never runs over
+    the dots or the window's controls.
+  */}
+  <div
+    class="grid min-h-9 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 bg-titlebar px-3.5 py-1"
+  >
     <span class="flex gap-1.5" aria-hidden="true">
       <span class="size-2.5 rounded-full bg-pink"></span>
       <span class="size-2.5 rounded-full bg-yellow"></span>
       <span class="size-2.5 rounded-full bg-blue"></span>
     </span>
-    <span class="text-xs text-text-2" aria-hidden="true">{fileName}</span>
+    <span class="truncate text-xs text-text-2" aria-hidden="true">{fileName}</span>
     <span class="justify-self-end"><slot name="actions" /></span>
   </div>
   <slot />
