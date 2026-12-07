@@ -273,6 +273,7 @@ done in the dashboard (`16_drop_event_photos.sql` is step 17).
 | 22 | `21_event_checkin.sql` | Event check-in: `event_checkin` (on or off, the code, an optional Google Form) and `event_attendance` (who came), both admins only; `checkin_window`, `checkin_event` and `import_attendance`; live updates for attendance | No |
 | 23 | `22_checkin_function.sql` | What the `checkin` Edge Function runs: `checkin_status`, `checkin_submit` and the rate-limit counts in `checkin_attempts` (hashed IPs only). Only the service role can call them, and it gets no rights on any table | No |
 | 24 | `23_checkin_status_slug.sql` | `checkin_status` also returns the event's `slug`, so the check-in page can link to the next event's page | No |
+| 25 | `24_home_page.sql` | The home page's live desktop: `home_settings` (drawing on or off, the sticky note's lines, the room poster in the new `site-media` bucket), `polls` and `poll_options` (vote counts, one poll open at a time) and `doodle_strokes`. Anyone reads them, live; votes and strokes are only saved by the `hero` Edge Function (`hero_vote`, `hero_draw`, rate limits in `hero_attempts`), and admins change polls and clear the board through `start_poll`, `close_poll`, `undo_recent_strokes` and `clear_board` | No |
 | undo | `99_rollback.sql` | Drops `v2` and the new bucket rules (empty and delete the two buckets in the dashboard) | No |
 
 Until the new site goes live, the current admin still writes to `public`. **Re-run steps 3 to 5 right before
