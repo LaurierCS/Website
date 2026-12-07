@@ -25,9 +25,20 @@ type PictureFieldProps = {
   shownUrl: string | null;
   value: PictureChange;
   onChange: (change: PictureChange) => void;
+  /** The remove button's words, where taking the picture off puts something else back, like "Use the default". */
+  removeLabel?: string;
 };
 
-export function PictureField({ id, label, shape = 'free', currentUrl, shownUrl, value, onChange }: PictureFieldProps) {
+export function PictureField({
+  id,
+  label,
+  shape = 'free',
+  currentUrl,
+  shownUrl,
+  value,
+  onChange,
+  removeLabel = 'Remove picture',
+}: PictureFieldProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   // A square picture waiting to be cropped, before it becomes the field's value.
@@ -120,7 +131,7 @@ export function PictureField({ id, label, shape = 'free', currentUrl, shownUrl, 
                 // A new picture with nothing saved before goes back to none; a saved picture is marked for removal.
                 onClick={() => onChange(newFile ? { kind: 'keep' } : { kind: 'remove' })}
               >
-                Remove picture
+                {removeLabel}
               </Button>
             )}
           </div>
