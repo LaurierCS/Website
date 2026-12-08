@@ -22,8 +22,11 @@ export type ConcertSong = Readonly<{
 }>;
 
 export const CONCERT = {
-  /** How long the show lasts, how long the lights and the music take to come up, and to go down. In seconds. */
-  lengthS: 40,
+  /**
+   * How long the show lasts, how long the lights and the music take to come up, and to go down. In seconds. The
+   * show matches the song's 30-second clip, so the music doesn't stop before the lights do.
+   */
+  lengthS: 30,
   buildUpS: 2,
   fadeOutS: 1.5,
   /** The volume it starts at, 0 to 1. */
@@ -40,13 +43,13 @@ export const CONCERT = {
   finaleS: 5,
   songs: [
     {
-      title: 'Instant Crush',
-      artist: 'Daft Punk, Julian Casablancas',
-      cover: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e029b9b36b0e22870b9f542d937',
-      spotify: 'https://open.spotify.com/track/2cGxRwrMyEAp8dEbuZaVv6',
-      audio: '/concert/song1 - Instant Crush (feat. Julian Casablancas) - Daft Punk.mp3',
-      // 3:27, two seconds before the drop at 3:29, so the music fades in as the stage is set.
-      startAtS: 3 * 60 + 27,
+      title: 'Canned Heat',
+      artist: 'Jamiroquai',
+      cover: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02b735613556e4a572f98dbc28',
+      spotify: 'https://open.spotify.com/track/0RWqE2ZaulvnN1i40qIhDh',
+      audio: '/concert/song2 - Canned Heat - Jamiroquai.mp3',
+      // The clip is already trimmed to the part we want, so the show starts at its beginning.
+      startAtS: 0,
       pickedBy: 'Michelle',
     },
   ] satisfies readonly ConcertSong[],
