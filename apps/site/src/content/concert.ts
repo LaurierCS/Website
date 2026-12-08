@@ -3,8 +3,9 @@
  * lasts, and its words. One song is picked at random each time it starts. A song is one more entry.
  *
  * `audio` is a clip the page plays itself, so it can fade in, follow the volume tab and drive the bars round the
- * cards. Files in `public/concert/` are kept out of git (see .gitignore): only songs we may host (NCS, royalty
- * free) go live. With no file there, the show still runs, silently, with the bars on a steady beat.
+ * cards. Clips live in `public/concert/` and are committed with the site, so Vercel serves them like any other
+ * file. Keep them short (trimmed to the part the show plays) so the page stays light. If a clip is missing, the
+ * show still runs, silently, with the bars on a steady beat.
  */
 export type ConcertSong = Readonly<{
   title: string;
