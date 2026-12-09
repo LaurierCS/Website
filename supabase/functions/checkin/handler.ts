@@ -117,7 +117,8 @@ export async function handleCheckin(body: unknown, ipHash: string, store: Checki
     return ok({ result });
   }
   if (fields.action !== 'submit') {
-    return { status: 400, body: { error: 'invalid_input', problems: ['action must be status, submit, feedback_status or feedback.'] } };
+    const problem = 'action must be status, submit, feedback_status or feedback.';
+    return { status: 400, body: { error: 'invalid_input', problems: [problem] } };
   }
 
   const read = readSubmit(fields);

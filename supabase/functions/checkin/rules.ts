@@ -1,7 +1,7 @@
 /**
- * What the check-in and feedback pages may send, checked before anything reaches the database. No imports, so the rules run (and
- * are tested) the same anywhere. The admin and the site keep their own copies of the username rules for their
- * forms' messages; this copy is the one that decides, and the database's checks back it up.
+ * What the check-in and feedback pages may send, checked before anything reaches the database. No imports, so the
+ * rules run (and are tested) the same anywhere. The admin and the site keep their own copies of the username rules
+ * for their forms' messages; this copy is the one that decides, and the database's checks back it up.
  */
 
 export const LAURIER_DOMAINS = ['mylaurier.ca', 'wlu.ca'] as const;
@@ -43,7 +43,9 @@ export type ReadSubmit =
 export type Feedback = Readonly<{ key: string; rating: number; comment: string | null }>;
 
 /** A feedback key read from a request, or the input problem to return to its caller. */
-export type ReadKey = Readonly<{ kind: 'ok'; key: string }> | Readonly<{ kind: 'invalid'; problems: readonly string[] }>;
+export type ReadKey =
+  | Readonly<{ kind: 'ok'; key: string }>
+  | Readonly<{ kind: 'invalid'; problems: readonly string[] }>;
 
 /** Reads a non-empty feedback key without accepting values that can be echoed from malformed requests. */
 export function readKey(body: Readonly<Record<string, unknown>>): ReadKey {
@@ -61,7 +63,8 @@ export function readFeedback(body: Readonly<Record<string, unknown>>):
   const comment = typeof rawComment === 'string' ? rawComment.trim() : rawComment === undefined ? null : undefined;
   const problems = [...(keyResult.kind === 'invalid' ? keyResult.problems : [])];
 
-  if (typeof rating !== 'number' || !Number.isFinite(rating) || rating < 0.5 || rating > 5 || !Number.isInteger(rating * 2)) {
+  const halfStars = typeof rating === 'number' && Number.isFinite(rating) && Number.isInteger(rating * 2);
+  if (!halfStars || rating < 0.5 || rating > 5) {
     problems.push('rating must be a number from 0.5 to 5 in half-star increments.');
   }
   if (comment === undefined) problems.push('comment must be a string when provided.');
