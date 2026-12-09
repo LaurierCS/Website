@@ -1,15 +1,16 @@
 /**
- * Reading the home page's desktop from Supabase (the `v2` schema): the settings execs change in the admin, and
- * what is drawn on the Paint board. Anyone can read both; nobody writes to them from the site.
+ * Reading the home page's desktop from Supabase (the `v2` schema): the settings execs change in the admin, what is
+ * drawn on the Paint board and the open poll. Anyone can read them; nobody writes to them from the site's server.
+ * Votes and strokes go from the browser to the `hero` function, whose address is here too.
  */
-import { toStroke, type Stroke } from '../doodles';
+import { loadConfig } from '../config';
+import { STROKES_SHOWN, toStroke, type Stroke } from '../doodles';
 import { UnavailableError } from '../errors';
+import { type DesktopLink, heroEndpoint } from '../hero-api';
 import { toHomeSettings, type HomeSettings } from '../home-settings';
+import { toPoll, type Poll } from '../poll';
 import { BUCKETS, publicUrl } from '../storage';
 import { getSupabase } from '../supabase';
-
-/** How many of the newest strokes the page draws; the admin shows the same number. */
-export const STROKES_SHOWN = 2000;
 
 /**
  * The desktop's settings.
@@ -47,4 +48,32 @@ export async function listBoardStrokes(): Promise<readonly Stroke[]> {
       return stroke ?? [];
     })
     .toReversed();
+}
+
+/**
+ * The poll open now, or null when there is none. A poll that can't be shown is left out and logged, and the
+ * terminal takes its place.
+ * @throws UnavailableError when Supabase cannot be reached or refuses the read.
+ */
+export async function getOpenPoll(now: Date = new Date()): Promise<Poll | null> {
+  const { data, error } = await getSupabase()
+    .schema('v2')
+    .from('polls')
+    .select('id, question, closes_at, poll_options(id, position, label, votes)')
+    .is('closed_at', null)
+    .gt('closes_at', now.toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new UnavailableError('The poll could not be loaded.', { cause: error });
+  if (!data) return null;
+  const poll = toPoll(data);
+  if (!poll) console.warn('Left the poll off the desktop: it cannot be shown.', data);
+  return poll;
+}
+
+/** What the desktop's windows need in the browser: the `hero` function, and the project to watch live. */
+export function desktopLink(): DesktopLink {
+  const { supabaseUrl, supabaseAnonKey } = loadConfig();
+  return { endpoint: heroEndpoint(supabaseUrl), supabaseUrl, anonKey: supabaseAnonKey };
 }

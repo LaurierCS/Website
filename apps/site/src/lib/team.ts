@@ -69,9 +69,17 @@ export function toTeamMember(row: unknown, pictureUrl: (path: string) => string)
  */
 const SENIORITY = ['president', 'evp', 'vp', 'director'] as const;
 
-/** How senior a role is: its place in `SENIORITY`, or after all of them. "VP" is 2. */
+/** Titles spelled out in full, read as their short form so a vice president isn't taken for a president. */
+const SPELLED_OUT = [
+  [/executive\s+(vice[\s-]+president|vp)/g, 'evp'],
+  [/vice[\s-]+president/g, 'vp'],
+] as const;
+
+/** How senior a role is: its place in `SENIORITY`, or after all of them. "VP" and "Vice President" are 2. */
 export function seniority(role: string | null): number {
-  const words = new Set((role ?? '').toLowerCase().split(/[^a-z]+/));
+  const lower = (role ?? '').toLowerCase();
+  const title = SPELLED_OUT.reduce((text, [full, short]) => text.replace(full, short), lower);
+  const words = new Set(title.split(/[^a-z]+/));
   const rank = SENIORITY.findIndex((word) => words.has(word));
   return rank === -1 ? SENIORITY.length : rank;
 }
