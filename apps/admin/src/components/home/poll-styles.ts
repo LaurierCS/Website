@@ -4,11 +4,12 @@
  */
 type OptionLook = Readonly<{ bar: string; text: string }>;
 
+// No yellow: on the site that's the arcade's colour, and the poll sits beside it.
 const OPTION_LOOKS: readonly OptionLook[] = [
-  { bar: 'bg-yellow/35', text: 'text-yellow' },
+  { bar: 'bg-orange/35', text: 'text-orange' },
   { bar: 'bg-pink/35', text: 'text-pink' },
   { bar: 'bg-sky/35', text: 'text-sky' },
-  { bar: 'bg-orange/35', text: 'text-orange' },
+  { bar: 'bg-blue/35', text: 'text-blue' },
 ];
 
 /** The look for the option at `position` (1 for the first). */
