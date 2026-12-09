@@ -3,6 +3,8 @@
  * of the same page (the header's Events or Team, "See what's on") scrolls there instead of jumping. It lands below
  * the sticky header, the address gets the section's #name like a normal link, and keyboard focus moves to the
  * section so Tab carries on from there. With reduced motion on, both stay the browser's own instant scroll.
+ *
+ * Anything else that moves the page mid-glide, like dragging the scroll bar, takes over from the glide.
  */
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
@@ -19,6 +21,11 @@ const WHEEL_GLIDE = 0.07;
  * down the page and stops dead. In seconds, plus seconds per pixel of distance, and the least and most it takes.
  */
 const LINK_SCROLL = { base: 0.5, perPx: 0.0004, least: 0.8, most: 2 } as const;
+/**
+ * How far (in pixels) the page can be from where the glide put it before it counts as moved by something else:
+ * past rounding, short of any real move.
+ */
+const OFF_GLIDE_PX = 2;
 /** Speeds up gently and slows down well before it arrives. */
 const easeInOutQuart = (t: number): number => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
 
@@ -35,6 +42,19 @@ const lenis = new Lenis({
   // Lists that scroll on their own (like the ticket archive) keep scrolling themselves, not the page.
   allowNestedScroll: true,
 });
+
+// While Lenis glides it ignores every other scroll, so dragging the scroll bar mid-glide had the two fighting, the
+// page jumping between the bar and the glide every frame. The page being somewhere the glide didn't put it means
+// something else moved it: the glide stops where the page is and leaves it to them.
+window.addEventListener(
+  'scroll',
+  () => {
+    if (lenis.isScrolling !== 'smooth') return;
+    if (Math.abs(lenis.actualScroll - lenis.animatedScroll) <= OFF_GLIDE_PX) return;
+    lenis.scrollTo(lenis.actualScroll, { immediate: true, force: true });
+  },
+  { passive: true },
+);
 
 /** The section a link points at, when it's on this page; null for any other link. */
 function sectionOnThisPage(link: HTMLAnchorElement): HTMLElement | null {

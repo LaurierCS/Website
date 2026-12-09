@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type ScrollOptions = { immediate?: boolean; onComplete?: () => void };
+type ScrollOptions = { immediate?: boolean; force?: boolean; onComplete?: () => void };
 
-const scrollTo = vi.fn<(target: Element, options: ScrollOptions) => void>();
+const scrollTo = vi.fn<(target: Element | number, options: ScrollOptions) => void>();
 
-/** Stands in for Lenis being stopped while a window is open, and for it telling listeners when it starts again. */
-const lenisState = { stopped: false, listeners: new Set<() => void>() };
+/**
+ * Stands in for Lenis being stopped while a window is open, and for it telling listeners when it starts again; and
+ * for a glide: whether one is under way, where it last put the page, and where the page really is.
+ */
+const lenisState = {
+  stopped: false,
+  listeners: new Set<() => void>(),
+  scrolling: false as false | 'smooth' | 'native',
+  animated: 0,
+  actual: 0,
+};
 function startLenis(): void {
   lenisState.stopped = false;
   for (const listener of [...lenisState.listeners]) listener();
@@ -17,6 +26,15 @@ vi.mock('lenis', () => ({
     scrollTo = scrollTo;
     get isStopped() {
       return lenisState.stopped;
+    }
+    get isScrolling() {
+      return lenisState.scrolling;
+    }
+    get animatedScroll() {
+      return lenisState.animated;
+    }
+    get actualScroll() {
+      return lenisState.actual;
     }
     on(_event: 'scroll', listener: () => void) {
       lenisState.listeners.add(listener);
@@ -42,6 +60,9 @@ beforeEach(() => {
   reducedMotion = false;
   lenisState.stopped = false;
   lenisState.listeners.clear();
+  lenisState.scrolling = false;
+  lenisState.animated = 0;
+  lenisState.actual = 0;
   history.replaceState(null, '', '/');
   document.body.innerHTML = `
     <a id="to-team" href="/#team">Team</a>
@@ -56,6 +77,29 @@ function click(id: string, init: MouseEventInit = {}): MouseEvent {
   document.getElementById(id)?.dispatchEvent(event);
   return event;
 }
+
+describe('a glide from the wheel', () => {
+  /** The page scrolled to `actual` while a glide last put it at `animated`. */
+  function scrolledMidGlide(animated: number, actual: number) {
+    lenisState.scrolling = 'smooth';
+    lenisState.animated = animated;
+    lenisState.actual = actual;
+    window.dispatchEvent(new Event('scroll'));
+  }
+
+  it('stops where the page is when something else moves it, like dragging the scroll bar', () => {
+    scrolledMidGlide(900, 1076);
+    expect(scrollTo).toHaveBeenCalledWith(1076, { immediate: true, force: true });
+  });
+
+  it('carries on through its own steps, and leaves scrolling it has no part in alone', () => {
+    scrolledMidGlide(900, 901);
+    lenisState.scrolling = 'native';
+    lenisState.actual = 1500;
+    window.dispatchEvent(new Event('scroll'));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
 
 describe('a link to a section of the same page', () => {
   it('scrolls there smoothly instead of jumping, and puts the section in the address', () => {

@@ -6,7 +6,7 @@
  * nobody can see it: the window off-screen or the tab hidden. With reduced motion it does nothing, so every
  * message the page was sent with stays on show.
  */
-import { FIRST_READ_MS, FIRST_STATE, nextStep, TYPING_EVENT } from '../lib/chat';
+import { FIRST_READ_MS, FIRST_STATE, FRESH_MS, nextStep, TYPING_EVENT } from '../lib/chat';
 import { requiredElement } from '../lib/dom';
 
 /** Why the chat is paused. It runs only when there is no reason left. */
@@ -42,6 +42,9 @@ class AboutChat extends HTMLElement {
       message.removeAttribute('data-posted');
       list.append(message);
       message.toggleAttribute('data-posted', true);
+      // Marked new for a moment, so a message landing while you look elsewhere on the page still catches the eye.
+      message.toggleAttribute('data-fresh', true);
+      window.setTimeout(() => message.removeAttribute('data-fresh'), FRESH_MS);
       // The list is pinned to the bottom, so a message that doesn't fit sticks out past its top edge.
       const top = list.getBoundingClientRect().top;
       let oldest = list.querySelector('li[data-posted]');

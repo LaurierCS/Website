@@ -31,20 +31,20 @@ describe('nextStep', () => {
 });
 
 describe('typingMs', () => {
-  it('types for 1.2 to 2.2 seconds, longer for longer messages', () => {
-    expect(typingMs('Hi')).toBe(1200);
-    expect(typingMs('x'.repeat(60))).toBe(1500);
-    expect(typingMs('x'.repeat(200))).toBe(2200);
+  it('types for 3 to 4.5 seconds, longer for longer messages', () => {
+    expect(typingMs('Hi')).toBe(3000);
+    expect(typingMs('x'.repeat(60))).toBe(3300);
+    expect(typingMs('x'.repeat(200))).toBe(4500);
   });
 });
 
 describe('readMs', () => {
-  it('leaves the first message up for 5 seconds', () => {
+  it('leaves the first message up for 2.5 seconds', () => {
     expect(readMs('Hi', 0)).toBe(FIRST_READ_MS);
   });
 
-  it('leaves later messages up for at least 3 seconds, longer when they are long', () => {
-    expect(readMs('Hi', 1)).toBe(3000);
-    expect(readMs('x'.repeat(80), 1)).toBe(3600);
+  it('starts the next one typing after at least 1.1 seconds, later after a long message', () => {
+    expect(readMs('Hi', 1)).toBe(1100);
+    expect(readMs('x'.repeat(100), 1)).toBe(1500);
   });
 });
