@@ -5,8 +5,9 @@
  */
 import { generatePath } from 'react-router';
 import { PATHS } from '../../paths';
+import { FEEDBACK_LABELS } from '../feedback/feedback-labels';
 
-export const EDIT_TABS = ['details', 'speakers', 'page', 'checkin'] as const;
+export const EDIT_TABS = ['details', 'speakers', 'page', 'checkin', 'feedback'] as const;
 export type EditTab = (typeof EDIT_TABS)[number];
 
 export const EDIT_TAB_LABELS: Readonly<Record<EditTab, string>> = {
@@ -14,6 +15,7 @@ export const EDIT_TAB_LABELS: Readonly<Record<EditTab, string>> = {
   speakers: 'Speakers',
   page: 'On the page',
   checkin: 'Check-in',
+  feedback: FEEDBACK_LABELS.tab,
 };
 
 /** Shorter labels where a phone's tab strip has no room for the full one. */

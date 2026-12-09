@@ -22,7 +22,7 @@ type StateBlockProps = {
   title: string;
   body: string;
   /** The one thing to do next, like "New event" or "Try again". */
-  action: ReactNode;
+  action?: ReactNode;
 };
 
 export function StateBlock({ tone, mascot, title, body, action }: StateBlockProps) {
@@ -43,7 +43,7 @@ export function StateBlock({ tone, mascot, title, body, action }: StateBlockProp
         )}
         <h2 className="text-2xl font-extrabold sm:text-3xl">{title}</h2>
         <p className="text-text-2">{body}</p>
-        <div className="mt-3">{action}</div>
+        {action && <div className="mt-3">{action}</div>}
       </div>
     </div>
   );

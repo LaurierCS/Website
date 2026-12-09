@@ -4,9 +4,9 @@
 import { motion } from 'motion/react';
 import { ICON_WHITE } from '../../assets/brand';
 
-export function Loader({ label }: { label: string }) {
+export function Loader({ label, compact = false }: { label: string; compact?: boolean }) {
   return (
-    <div role="status" className="grid min-h-dvh place-items-center content-center gap-6">
+    <div role="status" aria-label={label} className={`grid ${compact ? 'min-h-48' : 'min-h-dvh'} place-items-center content-center gap-6`}>
       <motion.img
         src={ICON_WHITE}
         alt=""
