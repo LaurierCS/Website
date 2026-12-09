@@ -4,17 +4,21 @@
  * same card is the preview on the tab and the PNG pasted into the slides.
  */
 import { type Ref, useMemo } from 'react';
-import { CHECKIN_ADDRESS, checkinLink, qrPath } from '../../lib/checkin/checkin-link';
+import { qrPath } from '../../lib/checkin/checkin-link';
 import { cardSize, SLIDE_CARD, SLIDE_CARD_ASPECT } from './slide-card';
 
 type SlideCardProps = {
-  code: string;
+  link: string;
+  label: string;
+  address: string;
+  bottomLine: string;
+  bottomLineLabel?: string;
   /** The card itself, to draw it as an image. */
   ref?: Ref<HTMLDivElement>;
 };
 
-export function SlideCard({ code, ref }: SlideCardProps) {
-  const qr = useMemo(() => qrPath(checkinLink(code)), [code]);
+export function SlideCard({ link, label, address, bottomLine, bottomLineLabel, ref }: SlideCardProps) {
+  const qr = useMemo(() => qrPath(link), [link]);
 
   return (
     // The outer box is the size container the card's measurements are shares of.
@@ -39,7 +43,7 @@ export function SlideCard({ code, ref }: SlideCardProps) {
         >
           <svg
             role="img"
-            aria-label={`QR code that checks people in with the code ${code}`}
+            aria-label={label === 'CHECK IN' ? `QR code that checks people in with the code ${bottomLine}` : `QR code for https://${address}`}
             viewBox={`0 0 ${qr.size} ${qr.size}`}
             shapeRendering="crispEdges"
             className="fill-ink"
@@ -53,23 +57,22 @@ export function SlideCard({ code, ref }: SlideCardProps) {
             className="font-bold text-pink uppercase"
             style={{ fontSize: cardSize(SLIDE_CARD.label), letterSpacing: SLIDE_CARD.labelSpacing }}
           >
-            Check in
+            {label}
           </p>
           <p
             className="font-extrabold"
             style={{ fontSize: cardSize(SLIDE_CARD.address), minHeight: cardSize(SLIDE_CARD.addressBox) }}
           >
-            {CHECKIN_ADDRESS}
+            {address}
           </p>
-          <p className="font-bold text-muted" style={{ fontSize: cardSize(SLIDE_CARD.label) }}>
-            Code
-          </p>
-          <p
-            className="leading-none font-extrabold text-yellow"
-            style={{ fontSize: cardSize(SLIDE_CARD.code), letterSpacing: SLIDE_CARD.codeSpacing }}
-          >
-            {code}
-          </p>
+          {bottomLineLabel ? (
+            <>
+              <p className="font-bold text-muted" style={{ fontSize: cardSize(SLIDE_CARD.label) }}>{bottomLineLabel}</p>
+              <p className="leading-none font-extrabold text-yellow" style={{ fontSize: cardSize(SLIDE_CARD.code), letterSpacing: SLIDE_CARD.codeSpacing }}>{bottomLine}</p>
+            </>
+          ) : (
+            <p className="font-bold text-muted" style={{ fontSize: cardSize(SLIDE_CARD.label) }}>{bottomLine}</p>
+          )}
         </div>
       </div>
     </div>

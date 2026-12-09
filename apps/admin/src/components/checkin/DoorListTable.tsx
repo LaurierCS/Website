@@ -1,15 +1,16 @@
 /**
- * The door list as a table, on wider screens: a column per detail and one per extra question a Google Form asked.
- * It always fits the screen, so every column and every × is in view without scrolling sideways: the time, how they
- * got in and × keep their widths, and the names, email and questions share the rest. Every header sorts by its
- * column. Long text is cut off, so each first name opens everything about that person, and the person who just
- * came in is tinted yellow so the door can spot them.
+ * Sortable tables for the door list and feedback. Each variant keeps its own row details while sharing the table
+ * layout and keyboard-accessible sort headers.
  */
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { type DoorListSort, isJustIn, SORT_COLUMNS, type SortColumn } from '../../lib/checkin/door-list';
 import { clubTime } from '../../lib/time/dates';
+import { isFeedbackEdited, isFeedbackJustNow, type FeedbackSort, type FeedbackSortColumn } from '../../lib/feedback/feedback-list';
 import type { Attendee } from '../../types/attendance';
+import type { Feedback } from '../../types/feedback';
 import { COLUMN_LABELS, howLabel } from './door-list-labels';
+import { FEEDBACK_COLUMN_LABELS, FEEDBACK_LABELS } from '../feedback/feedback-labels';
+import { RatingStars } from '../feedback/RatingStars';
 
 type DoorListTableProps = {
   rows: readonly Attendee[];
@@ -22,9 +23,23 @@ type DoorListTableProps = {
   onRemove: (attendee: Attendee) => void;
 };
 
+type FeedbackTableProps = {
+  variant: 'feedback';
+  rows: readonly Feedback[];
+  newest: Feedback | undefined;
+  sort: FeedbackSort;
+  now: Date;
+  onSort: (column: FeedbackSortColumn) => void;
+  onComment: (feedback: Feedback) => void;
+};
+
 const CELL = 'max-w-0 truncate px-4.5 py-3 text-left';
 
-export function DoorListTable({ rows, questions, sort, now, onSort, onOpen, onRemove }: DoorListTableProps) {
+export function DoorListTable(props: DoorListTableProps | FeedbackTableProps) {
+  return 'variant' in props ? <FeedbackTable {...props} /> : <DoorAttendanceTable {...props} />;
+}
+
+function DoorAttendanceTable({ rows, questions, sort, now, onSort, onOpen, onRemove }: DoorListTableProps) {
   return (
     <table className="w-full table-fixed text-sm">
       <colgroup>
@@ -41,7 +56,7 @@ export function DoorListTable({ rows, questions, sort, now, onSort, onOpen, onRe
       <thead className="bg-card font-display text-text-2">
         <tr>
           {SORT_COLUMNS.map((column) => (
-            <SortHeader key={column} column={column} sort={sort} onSort={onSort} />
+            <SortHeader key={column} column={column} label={COLUMN_LABELS[column]} sort={sort} onSort={onSort} />
           ))}
           {questions.map((question) => (
             <th key={question} scope="col" className={`${CELL} font-bold`}>
@@ -98,9 +113,49 @@ export function DoorListTable({ rows, questions, sort, now, onSort, onOpen, onRe
   );
 }
 
-type SortHeaderProps = { column: SortColumn; sort: DoorListSort; onSort: (column: SortColumn) => void };
+const FEEDBACK_COLUMNS = ['rating', 'comment', 'firstName', 'lastName', 'email', 'createdAt'] as const;
 
-function SortHeader({ column, sort, onSort }: SortHeaderProps) {
+function FeedbackTable({ rows, newest, sort, now, onSort, onComment }: FeedbackTableProps) {
+  return (
+    <table className="w-full table-fixed text-sm">
+      <colgroup><col className="w-28" /><col /><col className="w-28" /><col className="w-32" /><col className="w-48" /><col className="w-36" /></colgroup>
+      <thead className="bg-card font-display text-text-2">
+        <tr>{FEEDBACK_COLUMNS.map((column) => <SortHeader key={column} column={column} label={FEEDBACK_COLUMN_LABELS[column]} sort={sort} onSort={onSort} />)}</tr>
+      </thead>
+      <tbody>
+        {rows.map((feedback) => {
+          const edited = isFeedbackEdited(feedback);
+          const justNow = isFeedbackJustNow(feedback, newest, now);
+          return (
+            <tr key={feedback.attendanceId} className="border-t border-deep/40">
+              <td className={CELL}><span className="inline-flex items-center gap-1"><RatingStars rating={feedback.rating} /><span>{feedback.rating}</span></span></td>
+              <td className={CELL}>
+                {feedback.comment ? (
+                  <button type="button" onClick={() => onComment(feedback)} className="block max-w-full cursor-pointer truncate underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink" aria-label={`Read comment by ${feedback.firstName} ${feedback.lastName}`}>
+                    {feedback.comment}
+                  </button>
+                ) : <span className="text-muted">{FEEDBACK_LABELS.noComment}</span>}
+              </td>
+              <td className={CELL}>{feedback.firstName}</td>
+              <td className={CELL}>{feedback.lastName}</td>
+              <td className={`${CELL} text-text-2`}>{feedback.email}</td>
+              <td className={`${CELL} text-text-2`}>{clubTime(feedback.createdAt)}{edited && ` ${FEEDBACK_LABELS.edited}`}{justNow && ` ${FEEDBACK_LABELS.justNow}`}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+type SortHeaderProps<Column extends string> = {
+  column: Column;
+  label: string;
+  sort: Readonly<{ column: Column; direction: 'ascending' | 'descending' }>;
+  onSort: (column: Column) => void;
+};
+
+export function SortHeader<Column extends string>({ column, label, sort, onSort }: SortHeaderProps<Column>) {
   const sorted = sort.column === column;
   const Arrow = sort.direction === 'ascending' ? ArrowUp : ArrowDown;
   return (
@@ -112,7 +167,7 @@ function SortHeader({ column, sort, onSort }: SortHeaderProps) {
           sorted ? 'font-extrabold text-white' : 'font-bold'
         }`}
       >
-        <span className="truncate">{COLUMN_LABELS[column]}</span>
+        <span className="truncate">{label}</span>
         {sorted && <Arrow aria-hidden="true" className="size-3.5 shrink-0 text-yellow" strokeWidth={2.5} />}
       </button>
     </th>

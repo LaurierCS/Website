@@ -9,6 +9,7 @@ import { useAttendance } from '../../hooks/useAttendance';
 import { useEventCheckin } from '../../hooks/useCheckin';
 import { useNow } from '../../hooks/useNow';
 import { checkinState } from '../../lib/checkin/checkin-state';
+import { CHECKIN_ADDRESS, checkinLink } from '../../lib/checkin/checkin-link';
 import { roomCount } from '../../lib/checkin/room-count';
 import { messageFor } from '../../lib/server/errors';
 import type { Event } from '../../types/event';
@@ -16,6 +17,7 @@ import { Button } from '../ui/Button';
 import { DoorClicker } from './DoorClicker';
 import { DoorList } from './DoorList';
 import { SlideCardPanel } from './SlideCardPanel';
+import { FeedbackSlideCardPanel } from '../feedback/FeedbackSlideCardPanel';
 
 // How often the tab looks at the clock: check-in opens and closes, and "in the last minute" runs out, as time
 // passes. Only this tab redraws this often.
@@ -61,7 +63,20 @@ export function CheckinPanel({ event }: CheckinPanelProps) {
           room={attendance.data ? roomCount(attendance.data, now) : null}
           roomFailure={attendance.isError ? messageFor(attendance.error) : null}
         />
-        <SlideCardPanel code={checkin.data.settings.code} slug={event.slug} />
+        <div className="grid content-start gap-6">
+          <SlideCardPanel
+            link={checkin.data.settings.code ? checkinLink(checkin.data.settings.code) : null}
+            label="CHECK IN"
+            address={CHECKIN_ADDRESS}
+            bottomLine={checkin.data.settings.code ?? ''}
+            bottomLineLabel="Code"
+            title="Card for the slides"
+            description="Put it on the intro slide. Phones scan the QR code; the code is already in it."
+            fileName={`checkin-${event.slug}`}
+            emptyText="Turn check-in on and the card appears here."
+          />
+          <FeedbackSlideCardPanel />
+        </div>
       </div>
       <DoorList eventId={event.id} attendance={attendance} now={now} />
     </div>

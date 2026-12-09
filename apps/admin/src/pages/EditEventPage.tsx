@@ -10,6 +10,7 @@ import { type ReactNode, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { EditTabs } from '../components/events/EditTabs';
 import { CheckinPanel } from '../components/checkin/CheckinPanel';
+import { FeedbackPanel } from '../components/feedback/FeedbackPanel';
 import { type EditTab, editTabFrom, editTabSearch, panelId, tabId } from '../components/events/edit-tabs';
 import { EventExtras } from '../components/events/EventExtras';
 import { EventForm } from '../components/events/EventForm';
@@ -108,6 +109,9 @@ function EditForm({ event }: { event: Event }) {
       </TabPanel>
       <TabPanel tab="checkin" current={tab}>
         {tab === 'checkin' && <CheckinPanel event={event} />}
+      </TabPanel>
+      <TabPanel tab="feedback" current={tab}>
+        {tab === 'feedback' && <FeedbackPanel eventId={event.id} />}
       </TabPanel>
     </>
   );

@@ -7,7 +7,7 @@ import { RotateCw, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { generatePath } from 'react-router';
 import { useRemoveAttendee } from '../../hooks/useAttendance';
-import { type DoorListSort, NEWEST_FIRST, nextSort, sortAttendees } from '../../lib/checkin/door-list';
+import { type DoorListSort, NEWEST_FIRST, nextSort, sortAttendees, type SortColumn } from '../../lib/checkin/door-list';
 import { attendanceExport } from '../../lib/csv/attendance-csv';
 import { csvFile } from '../../lib/csv/csv-formats';
 import { messageFor } from '../../lib/server/errors';
@@ -20,8 +20,9 @@ import { ExportCsvButton } from '../ui/ExportCsvButton';
 import { ImportCsvLink } from '../ui/ImportCsvLink';
 import { AddAttendeeSheet } from './AddAttendeeSheet';
 import { AttendeeSheet } from './AttendeeSheet';
-import { DoorListRows } from './DoorListRows';
+import { DoorAttendeeRow, DoorListRows } from './DoorListRows';
 import { DoorListTable } from './DoorListTable';
+import { LivePill } from './LivePill';
 
 // Enough to see the last few arrivals at a glance; the rest are one press away.
 const SHOWN_AT_FIRST = 5;
@@ -68,10 +69,7 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
         <h2 id="door-list-title" className="text-xl font-extrabold sm:text-2xl">
           Door list
         </h2>
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-well px-2.5 py-1 font-display text-sm font-bold text-live max-sm:ml-auto">
-          <span aria-hidden="true" className="size-1.5 rounded-full bg-live" />
-          live
-        </p>
+        <span className="max-sm:ml-auto"><LivePill /></span>
         <div className="ml-auto flex gap-3 max-sm:hidden">
           {addButton('')}
           <ImportCsvLink to={generatePath(PATHS.importAttendance, { id: eventId })} />
@@ -106,13 +104,17 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
               questions={questions}
               sort={sort}
               now={now}
-              onSort={(column) => setSort((current) => nextSort(current, column))}
+              onSort={(column: SortColumn) => setSort((current) => nextSort(current, column))}
               onOpen={setOpen}
               onRemove={setRemoving}
             />
           </div>
           <div className="md:hidden">
-            <DoorListRows rows={rows} now={now} onOpen={setOpen} onRemove={setRemoving} />
+            <DoorListRows
+              rows={rows}
+              rowKey={(attendee) => attendee.id}
+              renderRow={(attendee) => <DoorAttendeeRow attendee={attendee} now={now} onOpen={setOpen} onRemove={setRemoving} />}
+            />
           </div>
           {sorted.length > SHOWN_AT_FIRST && (
             <button
