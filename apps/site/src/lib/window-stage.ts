@@ -12,8 +12,9 @@
  * works as if pressed.
  *
  * The four home windows (`data-home`) have a close and a minimize dot. Either sends the window into the dock, where
- * its button (`data-open-home`) brings it back; its spot on the desktop waits for it, empty. The dock shows a
- * button for every window in it (`data-dock-item`), with a dot under those still running.
+ * its button (`data-open-home`) brings it back. Each time, the layout hears of it (`HOME_EVENT`), so the others can
+ * take the spot it left or make room as it comes back (`lib/desktop-arrange.ts`). The dock shows a button for every
+ * window in it (`data-dock-item`), with a dot under those still running.
  *
  * Which window shows is `lib/desktop-windows.ts`; this puts it on the page, moves the windows in and out of the dock
  * (`lib/window-motion.ts`) and keeps the desktop through `lib/desktop-store.ts`.
@@ -27,6 +28,8 @@ import {
   FOLDER_WINDOWS,
   GAME_EVENT,
   type GameStart,
+  HOME_EVENT,
+  type HomeChange,
   type HomeMode,
   isRunning,
   minimizeWindow,
@@ -198,7 +201,13 @@ export function wireWindows(root: HTMLElement, deps: StageDeps): void {
     root.dispatchEvent(new CustomEvent(WINDOWS_EVENT, { detail: change }));
   }
 
-  /** A home window into the dock, minimized or closed, its spot left waiting for it. */
+  /** Tells the layout a home window has gone into the dock or come back out. */
+  function homeChanged(id: HomeWindow, open: boolean) {
+    const change: HomeChange = { id, open };
+    layout?.dispatchEvent(new CustomEvent(HOME_EVENT, { detail: change }));
+  }
+
+  /** A home window into the dock, minimized or closed; once it is gone, the others can take its spot. */
   function sendHome(id: HomeWindow, mode: Exclude<HomeMode, 'open'>) {
     const element = homes.get(id);
     if (!element) return;
@@ -208,12 +217,14 @@ export function wireWindows(root: HTMLElement, deps: StageDeps): void {
     const move = nextMove(id);
     const end = into ? flight(boxOf(element), into) : SHRINK;
     void play(element, { to: end, fade: 'out', feel: 'out', speed: 'base' }, deps.motion()).then(() => {
-      if (moves.get(id) === move && home()[id] !== 'open') element.toggleAttribute('data-away', true);
+      if (moves.get(id) !== move || home()[id] === 'open') return;
+      element.toggleAttribute('data-away', true);
+      homeChanged(id, false);
     });
     dockItems.get(id)?.focus(STILL);
   }
 
-  /** A home window back out of the dock, growing from its button there into its spot. */
+  /** A home window back out of the dock, growing from its button there into its spot, the others making room. */
   function bringHome(id: HomeWindow) {
     const element = homes.get(id);
     if (!element) return;
@@ -222,6 +233,7 @@ export function wireWindows(root: HTMLElement, deps: StageDeps): void {
     deps.store.set({ ...deps.store.get(), home: setHome(home(), id, 'open') });
     element.toggleAttribute('data-away', false);
     syncDock();
+    homeChanged(id, true);
     release(element);
     const start = from ? flight(boxOf(element), from) : undefined;
     void play(element, { from: start, fade: 'in', feel: 'spring', speed: 'base' }, deps.motion());

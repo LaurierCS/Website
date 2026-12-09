@@ -35,8 +35,20 @@ describe('keeping the desktop on the device', () => {
     expect(readDesktop(null)).toEqual(FIRST_DESKTOP);
     expect(readDesktop('not json')).toEqual(FIRST_DESKTOP);
     expect(readDesktop(JSON.stringify({ layout: FIRST_LAYOUT }))).toEqual(FIRST_DESKTOP);
-    const twoInASpot = { ...moved, layout: { call: 'top', spots: { arcade: 'c', poll: 'c', next: 'e' } } };
+    const twoInASpot = { ...moved, layout: { call: 'top', spots: { arcade: 'c', poll: 'd', next: 'c' } } };
     expect(readDesktop(JSON.stringify(twoInASpot))).toEqual(FIRST_DESKTOP);
+  });
+
+  it('keeps where a window in the dock was, even in a spot another window has taken since', () => {
+    // The poll is minimized: arcade.exe has moved into its spot.
+    const taken = { ...moved, layout: { call: 'top', spots: { arcade: 'c', poll: 'c', next: 'e' } } };
+    expect(readDesktop(JSON.stringify(taken)).layout).toEqual(taken.layout);
+  });
+
+  it('keeps the sizes the windows were given, and reads back a desktop kept before they had sizes', () => {
+    const sized: SavedDesktop = { ...moved, layout: { ...moveCall(FIRST_LAYOUT, 'left'), sizes: { next: 'small' } } };
+    expect(readDesktop(writeDesktop(sized)).layout.sizes).toEqual({ next: 'small' });
+    expect(readDesktop(writeDesktop(moved)).layout).not.toHaveProperty('sizes');
   });
 
   it('keeps every change straight away, and starts from what was kept', () => {

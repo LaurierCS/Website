@@ -10,8 +10,9 @@ import {
   SPOTS,
 } from '../../src/lib/desktop-layout';
 import { DESKTOP_KEY, FIRST_DESKTOP, readDesktop, writeDesktop } from '../../src/lib/desktop-save';
-import { desktopStore, type Keeper } from '../../src/lib/desktop-store';
+import { type DesktopStore, desktopStore, type Keeper } from '../../src/lib/desktop-store';
 import { wireArrange } from '../../src/lib/desktop-arrange';
+import { ALL_OPEN, HOME_EVENT, type HomeChange, setHome } from '../../src/lib/desktop-windows';
 import { oneOf } from '../../src/lib/dom';
 
 // The five spots as the page would lay them out side by side: two on top beside the name, three along the bottom.
@@ -23,10 +24,14 @@ const SPOT_BOXES: Readonly<Record<Spot, Box>> = {
   e: { left: 800, top: 300, width: 300, height: 300 },
 };
 
+// The call standing on the left, with arcade.exe over next-up.ics beside it and the poll under the name.
+const STANDING = { call: 'left', spots: { arcade: 'b', next: 'e', poll: 'c' } } as const;
+
 let wide = true;
 let wideChanged: () => void = () => undefined;
 let resized: () => void = () => undefined;
 let kept = new Map<string, string>();
+let store: DesktopStore;
 const keeper: Keeper = { read: (key) => kept.get(key) ?? null, write: (key, text) => kept.set(key, text) };
 
 // The call across the top or bottom, or standing up on the left or right, over the spots it fills.
@@ -67,6 +72,7 @@ function wire() {
   }
   const call = element('#call');
   lay(call, () => CALL_BOXES[oneOf(CALL_PLACES, call.dataset.place ?? '')]);
+  store = desktopStore(keeper);
   const layoutElement = element('#layout');
   layoutElement.getBoundingClientRect = () => DOMRect.fromRect({ x: 0, y: 0, width: 1100, height: 600 });
   wireArrange(layoutElement, {
@@ -77,9 +83,16 @@ function wire() {
     onResize: (listener) => {
       resized = listener;
     },
-    store: desktopStore(keeper),
+    store,
     motion: () => null,
   });
+}
+
+/** What `lib/window-stage.ts` does as a home window goes into the dock or comes back out of it. */
+function dock(id: 'call' | 'poll' | 'next' | 'arcade', open: boolean) {
+  store.set({ ...store.get(), home: setHome(store.get().home, id, open ? 'open' : 'minimized') });
+  const change: HomeChange = { id, open };
+  element('#layout').dispatchEvent(new CustomEvent(HOME_EVENT, { detail: change }));
 }
 
 function element<T extends HTMLElement>(selector: string): T {
@@ -161,28 +174,91 @@ describe('moving the home windows', () => {
     expect(layout.style.getPropertyValue('--desk-height')).toBe('');
   });
 
-  it('grows one window down the column beside the standing call, and none once it lies across again', () => {
+  it('makes the window beside the poll medium where the call stands, and none once it lies across again', () => {
     key('call', 'ArrowLeft');
-    // The call took a and d: next-up.ics moved to a free spot beside the poll, and grows as the poll never does.
-    const tall = [...document.querySelectorAll<HTMLElement>('[data-tall]')].map((home) => home.dataset.home);
-    expect(tall).toEqual([saved().layout.spots.arcade === 'c' ? 'next' : 'arcade']);
+    // The call took a and d: the poll moved up to b, over next-up.ics, which fills the rest of the column.
+    const sized = [...document.querySelectorAll<HTMLElement>('[data-size]')].map((home) => home.dataset.home);
+    expect(sized).toEqual(['next']);
+    expect(element('#next').dataset.size).toBe('medium');
     key('call', 'ArrowUp');
-    expect(document.querySelector('[data-tall]')).toBeNull();
+    expect(document.querySelector('[data-size]')).toBeNull();
   });
 
-  it('drops a window anywhere on the grown one beside the call, even where its spot has no height', () => {
-    const layout = { call: 'left', spots: { arcade: 'b', next: 'e', poll: 'c' } } as const;
-    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout }));
+  it('sizes arcade.exe by where the pointer drags it down a column with room to grow, and keeps it', () => {
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout: STANDING }));
     wire();
-    // arcade.exe grows down b and the middle row; b's own marker is squeezed to nothing.
-    lay(element('#arcade'), () => ({ left: 800, top: 0, width: 300, height: 450 }));
-    lay(element('[data-spot-box="b"]'), () => ({ left: 800, top: 0, width: 300, height: 0 }));
+    expect(element('#arcade').dataset.size).toBe('medium');
+    pointer(handle('arcade'), 'pointerdown', 900, 10);
+    pointer(handle('arcade'), 'pointermove', 900, 20);
+    // The column, b over e, is 600 tall: its bottom fifth puts arcade.exe small at the bottom.
+    pointer(handle('arcade'), 'pointermove', 950, 550);
+    expect(element('#arcade').dataset.spot).toBe('e');
+    expect(element('#arcade').hasAttribute('data-size')).toBe(false);
+    expect(element('#next').dataset.spot).toBe('b');
+    expect(element('#next').dataset.size).toBe('medium');
+    pointer(handle('arcade'), 'pointermove', 950, 400);
+    expect(element('#arcade').dataset.size).toBe('medium');
+    expect(element('#next').hasAttribute('data-size')).toBe(false);
+    pointer(handle('arcade'), 'pointerup', 950, 400);
+    expect(saved().layout.sizes).toEqual({ arcade: 'medium', next: 'small' });
+  });
+
+  it('undoes what a place the drag passed over did, as each is worked out from where the drag began', () => {
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout: STANDING }));
+    wire();
+    pointer(handle('arcade'), 'pointerdown', 900, 10);
+    // Below the middle of the shared column, arcade.exe goes medium at the bottom and next-up.ics slides up.
+    pointer(handle('arcade'), 'pointermove', 950, 320);
+    expect(element('#arcade').dataset.spot).toBe('e');
+    expect(element('#next').dataset.spot).toBe('b');
+    pointer(handle('arcade'), 'pointermove', 950, 50);
+    expect(element('#arcade').dataset.spot).toBe('b');
+    expect(element('#next').dataset.spot).toBe('e');
+    expect(element('#next').dataset.size).toBe('medium');
+  });
+
+  it('never makes a window full beside another one', () => {
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout: STANDING }));
+    wire();
+    for (let y = 20; y <= 580; y += 40) {
+      if (y === 20) pointer(handle('arcade'), 'pointerdown', 900, 10);
+      pointer(handle('arcade'), 'pointermove', 950, y);
+      expect(document.querySelector('[data-size="full"]')).toBeNull();
+    }
+  });
+
+  it('drops the poll at the top of a column by where the pointer is, the window there making room', () => {
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout: STANDING }));
+    wire();
     pointer(handle('poll'), 'pointerdown', 200, 310);
     pointer(handle('poll'), 'pointermove', 210, 310);
     pointer(handle('poll'), 'pointermove', 950, 200);
     pointer(handle('poll'), 'pointerup', 950, 200);
     expect(saved().layout.spots).toEqual({ poll: 'b', arcade: 'c', next: 'e' });
-    expect(element('#next').hasAttribute('data-tall')).toBe(true);
+    expect(element('#next').dataset.size).toBe('medium');
+  });
+
+  it('moves a window into the spot one in the dock left, and makes room for it when it comes back', () => {
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, home: setHome(ALL_OPEN, 'poll', 'minimized') }));
+    wire();
+    key('next', 'ArrowLeft');
+    expect(element('#next').dataset.spot).toBe('d');
+    dock('poll', true);
+    expect(element('#poll').dataset.spot).toBe('d');
+    expect(element('#next').dataset.spot).toBe('e');
+    expect(saved().layout.spots).toEqual(FIRST_DESKTOP.layout.spots);
+  });
+
+  it('shows the window left alone in a column at its own size while the other is in the dock', () => {
+    const layout = { ...STANDING, sizes: { next: 'full', arcade: 'small' } } as const;
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout }));
+    wire();
+    expect(element('#next').dataset.size).toBe('medium');
+    dock('arcade', false);
+    expect(element('#next').dataset.size).toBe('full');
+    dock('arcade', true);
+    expect(element('#arcade').dataset.spot).toBe('b');
+    expect(element('#next').dataset.size).toBe('medium');
   });
 
   it('leaves the windows where they are stacked, where the title bars can’t be reached by Tab', () => {

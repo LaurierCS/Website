@@ -6,7 +6,10 @@ import { desktopStore, type Keeper } from '../../src/lib/desktop-store';
 import {
   ALL_OPEN,
   GAME_EVENT,
+  HOME_EVENT,
+  type HomeChange,
   readGameStart,
+  readHomeChange,
   readViewStart,
   VIEW_EVENT,
   readWindowChange,
@@ -389,7 +392,7 @@ describe('the windows opened from an icon', () => {
 });
 
 describe('the home windows', () => {
-  it('sends a window into the dock from its close or minimize dot, keeping its spot', async () => {
+  it('sends a window into the dock from its close or minimize dot', async () => {
     click('#call [data-home-minimize]');
     await settle();
     expect(element('#call').hasAttribute('data-away')).toBe(true);
@@ -412,6 +415,24 @@ describe('the home windows', () => {
     expect(element('[data-dock-apps-end]').hidden).toBe(true);
     expect(document.activeElement).toBe(element('#call [data-drag-handle]'));
     expect(saved().home.call).toBe('open');
+  });
+
+  it('tells the layout once a window has gone into the dock, and as it comes back, so the others can move', async () => {
+    const changes: HomeChange[] = [];
+    element('[data-layout]').addEventListener(HOME_EVENT, (event) => {
+      const change = readHomeChange(event);
+      if (change) changes.push(change);
+    });
+    click('#call [data-home-minimize]');
+    // Not while it shrinks into the dock: the others take its spot once it has gone.
+    expect(changes).toEqual([]);
+    await settle();
+    expect(changes).toEqual([{ id: 'call', open: false }]);
+    dockItem('call').click();
+    expect(changes).toEqual([
+      { id: 'call', open: false },
+      { id: 'call', open: true },
+    ]);
   });
 
   it('hands focus on without scrolling the page, which would knock the smooth scrolling off', async () => {

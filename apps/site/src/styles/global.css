@@ -19,10 +19,10 @@
 @custom-variant standing (&:where([data-place="left"], [data-place="right"], [data-place="left"] *, [data-place="right"] *));
 
 /*
- * `tall:`: inside the desktop window that grows down the column beside a standing call (its `data-tall`), which
- * shows a taller version of itself there.
+ * `tall:`: inside a desktop window bigger than small, medium or the whole column (its `data-size`), which shows a
+ * taller version of itself there.
  */
-@custom-variant tall (&:where([data-tall] *));
+@custom-variant tall (&:where([data-size] *));
 
 /*
  * Tailwind utilities map onto the brand tokens and nothing else: the default palette and fonts are switched

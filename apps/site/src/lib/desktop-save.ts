@@ -1,6 +1,7 @@
 /**
- * The desktop as someone left it, kept on their device: where the home windows sit, which of them are open,
- * minimized or closed, and which other windows are showing or minimized. Coming back, the desktop is set out the
+ * The desktop as someone left it, kept on their device: where the home windows sit (and where those in the dock
+ * were), which one is grown, which of them are open, minimized or closed, and which other windows are showing or
+ * minimized. Coming back, the desktop is set out the
  * same way. A game is never kept, since its run lives only in the page, nor is Photos or Slides, which only show a
  * file opened from a folder: the folder comes back in its place. Anything stored that doesn't
  * read back as a desktop is ignored, and the desktop starts as it first looks.
@@ -14,6 +15,7 @@ import {
   HOME_MODES,
   type HomeState,
   NO_WINDOWS,
+  onTheDesktop,
   VIEWER_WINDOWS,
   type DesktopWindow,
   type WindowState,
@@ -59,9 +61,10 @@ export function readDesktop(text: string | null): SavedDesktop {
   }
   const parsed = SavedSchema.safeParse(value);
   if (!parsed.success) return FIRST_DESKTOP;
-  const layout = readLayout(parsed.data.layout);
+  const { home } = parsed.data;
+  const layout = readLayout(parsed.data.layout, onTheDesktop(home));
   if (!layout) return FIRST_DESKTOP;
-  return { layout, home: parsed.data.home, windows: keepable(parsed.data.windows) };
+  return { layout, home, windows: keepable(parsed.data.windows) };
 }
 
 /** `desktop` as text to keep. */

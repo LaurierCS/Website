@@ -1,39 +1,45 @@
 /**
  * Moving the desktop's home windows around in the browser, side by side. A window's title bar
  * (`data-drag-handle`) picks it up: it lifts and follows the pointer, the spot it would land in shows as a dashed
- * outline (`data-drop-outline`), and the other windows slide out of its way once its middle is over another spot.
- * The call reads the desktop as a plus sign instead: dragged into a side arm it stands up there, into the top or
- * bottom arm it lies across. Both are measured against where everything was when the drag began, so windows moving
- * under a slow drag never swap it back and forth. Let go, it settles into its spot. The arrow keys on a focused
- * title bar move it a spot at a time, with the same slide.
+ * outline (`data-drop-outline`), and the other windows slide out of its way once the pointer is over somewhere new:
+ * a spot, or in a column with room to grow, a band that also picks the window's size. The call reads the desktop
+ * as a plus sign instead: dragged into a side arm it stands up there, into the top or bottom arm it lies across.
+ * Both are measured against where everything was when the drag began, so windows moving under a slow drag never
+ * swap it back and forth. Let go, it settles into its spot. The arrow keys on a focused title bar move it too, with
+ * the same slide.
+ *
+ * A window in the dock leaves its spot free to move into. When it comes back (`HOME_EVENT`, from
+ * `lib/window-stage.ts`), the windows in its way slide aside.
  *
  * Where everything goes is `lib/desktop-layout.ts`. On the page, the layout (`data-layout`) carries where the call
- * is (`data-call`) and each window where it sits (`data-spot`, the call's `data-place`), with `data-tall` on the
- * one that grows down the column beside a standing call; the CSS places them. The spots' boxes are read from empty
- * markers in each one (`data-spot-box`).
+ * is (`data-call`) and each window where it sits (`data-spot`, the call's `data-place`), with `data-size` on a
+ * window bigger than small; the CSS places them. The spots' boxes are read from empty markers in each one
+ * (`data-spot-box`).
  */
 import {
+  aimAt,
   around,
   type Box,
+  bringBack,
   type CallPlace,
   callZone,
   type Direction,
   HOME_WINDOWS,
   type HomeWindow,
-  inside,
   type Layout,
   middle,
   moveCall,
-  moveSmall,
-  openSpots,
+  place,
   type Point,
+  sameLayout,
   SMALL_WINDOWS,
+  sizesOf,
   type Spot,
   SPOTS,
   step,
-  tallWindow,
 } from './desktop-layout';
 import type { DesktopStore } from './desktop-store';
+import { HOME_EVENT, onTheDesktop, readHomeChange } from './desktop-windows';
 import { oneOf } from './dom';
 import { flight } from './window-motion';
 import { boxOf, type Motion, play } from './window-play';
@@ -66,8 +72,11 @@ type Drag = {
   start: Point;
   grab: Point;
   moving: boolean;
-  /** Set as the window lifts: its middle then, the room the windows fill and each spot's box, all as they were. */
-  lifted: Readonly<{ centre: Point; room: Box; spots: ReadonlyMap<Spot, Box> }> | null;
+  /**
+   * Set as the window lifts: its middle then, the room the windows fill, each spot's box and the layout, all as they
+   * were. Every place the drag passes over is worked out from that layout, so passing one undoes nothing.
+   */
+  lifted: Readonly<{ centre: Point; room: Box; spots: ReadonlyMap<Spot, Box>; layout: Layout }> | null;
 };
 
 export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void {
@@ -87,15 +96,18 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
   let drag: Drag | null = null;
 
   const layout = () => deps.store.get().layout;
+  const onDesktop = () => onTheDesktop(deps.store.get().home);
 
   /** Puts `next` on the page: the CSS reads these attributes to place each window. */
   function render(next: Layout) {
     layoutElement.dataset.call = next.call;
     windows.get('call')?.setAttribute('data-place', next.call);
-    const tall = tallWindow(next);
+    const sizes = sizesOf(next, onDesktop());
     for (const id of SMALL_WINDOWS) {
-      windows.get(id)?.setAttribute('data-spot', next.spots[id]);
-      windows.get(id)?.toggleAttribute('data-tall', id === tall);
+      const element = windows.get(id);
+      element?.setAttribute('data-spot', next.spots[id]);
+      if (sizes[id] === 'small') element?.removeAttribute('data-size');
+      else element?.setAttribute('data-size', sizes[id]);
     }
   }
 
@@ -115,38 +127,39 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
   }
 
   /**
-   * Changes the layout and slides every window from where it was to its new spot. The window being dragged is
-   * left to follow the pointer.
+   * Changes the layout and slides every window on the desktop from where it was to its new spot. The window being
+   * dragged is left to follow the pointer. `always` lays the desktop out again even when the layout is the same,
+   * for a window gone into the dock or back, which can change the others' sizes.
    */
-  function arrange(next: Layout) {
-    if (next === layout()) return;
+  function arrange(next: Layout, always = false) {
+    if (next === layout() && !always) return;
     const before = new Map([...windows].map(([id, element]) => [id, boxOf(element)]));
     if (flat(layout().call) && !flat(next.call)) keepHeight();
     if (flat(next.call)) layoutElement.style.removeProperty('--desk-height');
     deps.store.set({ ...deps.store.get(), layout: next });
     render(next);
+    const here = onDesktop();
     for (const [id, element] of windows) {
       const was = before.get(id);
-      if (!was || id === drag?.id) continue;
+      // A window going into the dock, or coming out of it, has its own move.
+      if (!was || id === drag?.id || !here.includes(id)) continue;
       void play(element, { from: flight(boxOf(element), was), feel: 'out', speed: 'base' }, deps.motion());
     }
   }
 
   /**
-   * The layout with the dragged window's middle at `centre`, or null while it isn't over anywhere new: the call
-   * by the arm of the plus sign it is in, a small window by the open spot it is over.
+   * The layout with the dragged window carried to `pointer`, its middle at `centre`, or null while it isn't over
+   * anywhere new: the call by the arm of the plus sign its middle is in, a small window by where the pointer is.
    */
-  function landing(current: Drag, centre: Point): Layout | null {
+  function landing(current: Drag, pointer: Point, centre: Point): Layout | null {
     if (!current.lifted) return null;
-    const { room, spots } = current.lifted;
+    const { room, spots, layout: was } = current.lifted;
     if (current.id === 'call') {
-      const place = callZone(centre, room);
-      return place ? moveCall(layout(), place) : null;
+      const where = callZone(centre, room);
+      return where ? moveCall(was, where, onDesktop()) : null;
     }
-    const id = current.id;
-    const open = openSpots(layout()).map((spot) => ({ choice: spot, box: spots.get(spot) ?? EMPTY }));
-    const spot = inside(centre, open);
-    return spot ? moveSmall(layout(), id, spot) : null;
+    const aim = aimAt(was, current.id, pointer, spots, onDesktop());
+    return aim ? place(was, current.id, aim, onDesktop()) : null;
   }
 
   /** The dashed outline over the room the dragged window will fill, in the layout's own coordinates. */
@@ -187,17 +200,12 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
       const marker = spotBoxes.get(spot);
       return marker ? boxOf(marker) : EMPTY;
     };
-    // A window grown beside a standing call is dropped on anywhere along it: its spot's own marker can be squeezed
-    // to nothing when the grown window has the top row to itself.
-    const tall = tallWindow(layout());
-    const tallElement = tall ? windows.get(tall) : undefined;
-    const target = (spot: Spot): Box =>
-      tall && tallElement && layout().spots[tall] === spot ? boxOf(tallElement) : box(spot);
     current.lifted = {
       centre: middle(boxOf(current.element)),
       // Spot a is the top of the wide column, e the bottom of the narrow one: between them, every window's room.
       room: around(box('a'), box('e')),
-      spots: new Map(SPOTS.map((spot) => [spot, target(spot)])),
+      spots: new Map(SPOTS.map((spot) => [spot, box(spot)])),
+      layout: layout(),
     };
     current.moving = true;
     current.element.toggleAttribute('data-dragging', true);
@@ -212,8 +220,8 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
       x: current.lifted.centre.x + pointer.x - current.start.x,
       y: current.lifted.centre.y + pointer.y - current.start.y,
     };
-    const next = centre && landing(current, centre);
-    if (next) {
+    const next = centre && landing(current, pointer, centre);
+    if (next && !sameLayout(next, layout())) {
       arrange(next);
       // The spot may have moved under the window: keep it under the pointer, and the outline on its new spot.
       follow(current, pointer);
@@ -266,9 +274,17 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
       const direction = ARROWS[event.key];
       if (!direction || !deps.wide() || drag) return;
       event.preventDefault();
-      arrange(step(layout(), id, direction));
+      arrange(step(layout(), id, direction, onDesktop()));
     });
   }
+
+  // Back out of the dock, a window goes where it was and the others make room; gone into it, the window left alone
+  // in its column can change size.
+  layoutElement.addEventListener(HOME_EVENT, (event) => {
+    const change = readHomeChange(event);
+    if (!change) return;
+    arrange(change.open ? bringBack(layout(), change.id, onDesktop()) : layout(), true);
+  });
 
   // Only side by side can a title bar be reached to move its window with the keyboard.
   const syncHandles = () => {

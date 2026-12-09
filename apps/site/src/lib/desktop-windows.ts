@@ -8,7 +8,7 @@
  * folder, which stays open behind it (`under`). Minimizing or closing the viewer brings the folder back to the front.
  *
  * The four home windows (the call, the poll, next-up.ics and arcade.exe) are open, minimized into the dock, or
- * closed (`HomeState`). Either way their spot on the desktop waits for them (`lib/desktop-layout.ts`).
+ * closed (`HomeState`). Either way the others can take their spot until they come back (`lib/desktop-layout.ts`).
  */
 import { z } from 'zod';
 import { HOME_WINDOWS, type HomeWindow } from './desktop-layout';
@@ -95,6 +95,11 @@ export function inDock(state: HomeState): readonly HomeWindow[] {
   return HOME_WINDOWS.filter((id) => state[id] !== 'open');
 }
 
+/** The home windows on the desktop: the open ones. */
+export function onTheDesktop(state: HomeState): readonly HomeWindow[] {
+  return HOME_WINDOWS.filter((id) => state[id] === 'open');
+}
+
 /** Sent on a window's <dialog> when it shows or hides, or stops running, so what's inside can wake, pause or end. */
 export const WINDOW_EVENT = 'desktop-window';
 const WindowChangeSchema = z.object({ shown: z.boolean(), running: z.boolean() });
@@ -109,6 +114,14 @@ export type ViewStart = z.infer<typeof ViewStartSchema>;
 export const GAME_EVENT = 'arcade-game';
 const GameStartSchema = z.object({ game: GameIdSchema });
 export type GameStart = z.infer<typeof GameStartSchema>;
+
+/**
+ * Sent on the desktop's layout when a home window goes into the dock (`open` false) or comes back out of it, so the
+ * other windows can make room for it, or take the room it left.
+ */
+export const HOME_EVENT = 'desktop-home';
+const HomeChangeSchema = z.object({ id: z.enum(HOME_WINDOWS), open: z.boolean() });
+export type HomeChange = z.infer<typeof HomeChangeSchema>;
 
 /** Sent on the desktop after every change, with the game running, so arcade.exe can offer to close it. */
 export const WINDOWS_EVENT = 'desktop-windows';
@@ -125,3 +138,4 @@ export const readWindowChange = (event: Event) => detailOf(WindowChangeSchema, e
 export const readGameStart = (event: Event) => detailOf(GameStartSchema, event);
 export const readViewStart = (event: Event) => detailOf(ViewStartSchema, event);
 export const readWindowsChange = (event: Event) => detailOf(WindowsChangeSchema, event);
+export const readHomeChange = (event: Event) => detailOf(HomeChangeSchema, event);
