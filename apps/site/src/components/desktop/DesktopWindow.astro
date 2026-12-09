@@ -1,0 +1,106 @@
+---
+/**
+ * A window that opens from an icon, like arcade.exe's game, doodle.exe, the folders and about.txt: a title bar
+ * whose pink dot closes it and yellow dot minimizes it (the blue one is only the look), then whatever goes inside.
+ * `scripts/desktop-windows.ts` opens and closes it. Side by side it opens in the middle of the desktop, over the
+ * windows there like on a real computer, its deep shadow lifting it above them, and the page scrolls as usual;
+ * narrower it covers the screen, as a modal over a dimmed page. It grows out of what opened it with a little
+ * bounce, and shrinks into the dock as it minimizes (`lib/window-stage.ts`).
+ *
+ * Something for the title bar's right, like doodle.exe's "3 drawing", goes in the `actions` slot, and an app's
+ * little icon before its name in the `icon` slot.
+ */
+import { DESKTOP } from '../../content/desktop';
+import type { DesktopWindow } from '../../lib/desktop-windows';
+import { DOT, DOT_BUTTON, DOT_ICON, DOT_PATHS, STILL_DOT } from '../ui/window-dots';
+
+/**
+ * `notepad` is narrower, for a page of text like about.txt. `picture`, for Photos and Slides, is wider side by side:
+ * level with the desktop at the top and never past its bottom, so the dock stays clear. Narrower it fills the
+ * screen, so a picture (often a phone's own screenshot) gets all the room there is.
+ */
+type Props = { id: DesktopWindow; fileName: string; size?: 'wide' | 'notepad' | 'picture'; class?: string };
+
+const { id, fileName, size = 'wide', class: className } = Astro.props;
+const { windowButtons } = DESKTOP;
+const titleId = `${id}-window-title`;
+
+const SIZE: Readonly<Record<NonNullable<Props['size']>, string>> = {
+  wide: 'max-w-(--max-tablet) desk:w-(--window-wide) desk:max-w-full',
+  notepad: 'max-w-140',
+  // A column, so the picture is what grows to fill the screen, or gives way when there is less height than it'd like.
+  picture:
+    'flex flex-col max-desk:h-full desk:max-h-full desk:w-(--window-picture) desk:max-w-full desk:self-start',
+};
+
+// Where the window may go inside the dialog, which covers the whole hero.
+const ROOM: Readonly<Record<NonNullable<Props['size']>, string>> = {
+  wide: '',
+  notepad: '',
+  // Level with the desktop: from where it starts (1.75rem into the hero) to where it ends, above the dock. One row
+  // that can't grow past the dialog lets the window's max height hold. Narrower, the window fills that row.
+  picture: 'grid-rows-1 max-desk:place-items-stretch max-desk:p-2 desk:pt-7 desk:pb-(--desk-below)',
+};
+
+const BUTTONS = [
+  { data: 'data-window-close', label: windowButtons.close, color: 'bg-pink', path: DOT_PATHS.close },
+  { data: 'data-window-minimize', label: windowButtons.minimize, color: 'bg-yellow', path: DOT_PATHS.minimize },
+] as const;
+---
+
+<dialog
+  data-window={id}
+  aria-labelledby={titleId}
+  class:list={[
+    'm-0 h-dvh max-h-none w-full max-w-none place-items-center-safe overflow-y-auto bg-transparent p-4 text-white backdrop:bg-(--backdrop) open:grid',
+    // Side by side it covers the desktop (the hero), clear, so a click beside the window lands on it, and holds the
+    // window in the middle; the dock sits over it, so the window can be found there again.
+    'desk:absolute desk:inset-0 desk:z-40 desk:size-full desk:overflow-visible desk:p-6',
+    // It fades in and out; the window's own growing and shrinking is played by the script. The dialog stays on
+    // screen (discrete display) until it has faded.
+    'opacity-0 transition-[opacity,display,overlay] transition-discrete duration-(--dur-base) ease-(--ease-out)',
+    'open:opacity-100 starting:open:opacity-0 motion-reduce:transition-none',
+    ROOM[size],
+    className,
+  ]}
+>
+  <div
+    data-window-frame
+    class:list={[
+      'w-full overflow-hidden rounded-(--radius-window) border border-line bg-window shadow-(--shadow-window)',
+      SIZE[size],
+    ]}
+  >
+    <div class="grid min-h-10 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 bg-titlebar px-1.5 py-0.5">
+      <span class="flex">
+        {
+          BUTTONS.map(({ data, label, color, path }) => (
+            <button type="button" {...{ [data]: true }} aria-label={label} class={DOT_BUTTON}>
+              <span class:list={[DOT, color]}>
+                <svg
+                  class={DOT_ICON}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="3.5"
+                  aria-hidden="true"
+                >
+                  <path d={path} stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </span>
+            </button>
+          ))
+        }
+        <span class="grid size-8 place-items-center" aria-hidden="true">
+          <span class:list={[STILL_DOT, 'bg-blue']} />
+        </span>
+      </span>
+      <span class="flex min-w-0 items-center justify-center gap-1.5">
+        <slot name="icon" />
+        <h2 id={titleId} data-window-title class="truncate font-sans text-xs font-normal text-text-2">{fileName}</h2>
+      </span>
+      <span class="justify-self-end"><slot name="actions" /></span>
+    </div>
+    <slot />
+  </div>
+</dialog>
