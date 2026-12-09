@@ -1,8 +1,10 @@
 ---
 /**
- * The welcome notification on a first visit, side by side: in the hero's bottom right corner beside the dock, like
- * a computer's own notifications, saying what the desktop does and where to start. It slides in, stays a while
- * and goes; `scripts/welcome-toast.ts` runs it, once a device. Until then it's out of sight and out of reach.
+ * The welcome notification on a first visit, side by side: in the desktop's top right corner under the header,
+ * over the windows and the dock, like a computer's own notifications, saying what the desktop does and where to
+ * start. The top of the hero is on screen as the page opens, on any screen. It slides in from the right, stays a
+ * while and goes; `scripts/welcome-toast.ts` runs it, once a device (and again after a long while away). Until
+ * then it's out of sight and out of reach.
  */
 import { DESKTOP } from '../../content/desktop';
 import Icon from '../ui/Icon.astro';
@@ -16,9 +18,10 @@ const { welcome } = DESKTOP;
 <welcome-toast
   role="status"
   class:list={[
-    'invisible absolute right-16 bottom-10 z-30 hidden w-92 translate-y-3 opacity-0 desk:block',
+    // Level with the windows' tops and their right edge; over the windows opened from an icon and the dock (z-50).
+    'invisible absolute top-7 right-16 z-50 hidden w-92 translate-x-6 opacity-0 desk:block',
     'transition-[opacity,translate,visibility] transition-discrete duration-(--dur-base) ease-(--ease-spring)',
-    'data-shown:visible data-shown:translate-y-0 data-shown:opacity-100 motion-reduce:transition-none',
+    'data-shown:visible data-shown:translate-x-0 data-shown:opacity-100 motion-reduce:transition-none',
     className,
   ]}
 >

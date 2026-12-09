@@ -8,6 +8,8 @@ class WelcomeToast extends HTMLElement {
       storage: deviceStorage(),
       wide: () => window.matchMedia('(min-width: 75rem)').matches,
       later: (run, ms) => void window.setTimeout(run, ms),
+      now: () => Date.now(),
+      forced: new URLSearchParams(window.location.search).has('welcome'),
     });
   }
 }
