@@ -69,6 +69,9 @@ export const CHECKIN = {
   tryAgain: 'Try again',
   notYou: (firstName: string) => `Not ${firstName}?`,
   forget: 'Clear my details',
+  confirmForget: 'Tap again to clear',
+  forgetWarning: "This phone won't be able to leave feedback.",
+  feedbackReminder: "Keep this page open. In 30 minutes it'll ask how the event's going.",
 
   results: {
     wrongCode: "That code isn't right. Check the screen and type it in.",

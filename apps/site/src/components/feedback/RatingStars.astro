@@ -1,0 +1,42 @@
+---
+/** Five stars shared by the keyboard-accessible rating input and the saved answer. */
+import { FEEDBACK } from '../../content/feedback';
+import Icon from '../ui/Icon.astro';
+
+type Props = { editable?: boolean };
+const { editable = false } = Astro.props;
+---
+
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+  <div
+    data-stars
+    data-rating-input={editable ? '' : undefined}
+    role={editable ? 'slider' : undefined}
+    tabindex={editable ? 0 : undefined}
+    aria-label={editable ? FEEDBACK.rating : undefined}
+    aria-valuemin={editable ? 0 : undefined}
+    aria-valuemax={editable ? 5 : undefined}
+    aria-valuenow={editable ? 0 : undefined}
+    aria-valuetext={editable ? FEEDBACK.noRating : undefined}
+    aria-hidden={editable ? undefined : 'true'}
+    class:list={['flex w-fit rounded-sm focus-visible:outline-2 focus-visible:outline-sky', editable && 'cursor-pointer touch-manipulation']}
+  >
+    {[1, 2, 3, 4, 5].map((star) => (
+      <span data-star={star} class="star relative grid size-9 place-items-center sm:size-11">
+        <Icon name="star" class="size-6 text-muted sm:size-7" />
+        <span class="fill pointer-events-none absolute inset-0 grid place-items-center text-yellow">
+          <Icon name="star" class="size-6 fill-current sm:size-7" />
+        </span>
+      </span>
+    ))}
+  </div>
+  <span data-rating-text aria-hidden={editable ? 'true' : undefined} class="font-display font-bold text-yellow">
+    {editable ? FEEDBACK.noRating : ''}
+  </span>
+</div>
+
+<style>
+  .fill { visibility: hidden; }
+  .star[data-fill='full'] .fill, .star[data-fill='half'] .fill { visibility: visible; }
+  .star[data-fill='half'] .fill { clip-path: inset(0 50% 0 0); }
+</style>

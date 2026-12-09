@@ -2,6 +2,7 @@
 // Rendered on every visit and never cached: whether check-in is open changes by the minute.
 export const prerender = false;
 
+import FeedbackPage from '../components/feedback/FeedbackPage.astro';
 import CheckinPage from '../components/checkin/CheckinPage.astro';
 import { CHECKIN } from '../content/checkin';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -18,15 +19,23 @@ try {
   console.error(error);
   Astro.response.status = 503;
 }
+const endpoint = getCheckinEndpoint();
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <BaseLayout title={CHECKIN.pageTitle} description={CHECKIN.description}>
-  <CheckinPage
-    status={status}
-    endpoint={getCheckinEndpoint()}
-    code={codeFromLink(Astro.url.searchParams.get('p'))}
-    here={`${Astro.url.pathname}${Astro.url.search}`}
-    now={new Date()}
-  />
+  <div data-checkin-page>
+    <CheckinPage
+      status={status}
+      endpoint={endpoint}
+      code={codeFromLink(Astro.url.searchParams.get('p'))}
+      here={`${Astro.url.pathname}${Astro.url.search}`}
+      now={new Date()}
+    />
+  </div>
+  <FeedbackPage endpoint={endpoint} checkinOpen={status?.state === 'open'} embedded />
 </BaseLayout>
+
+<script>
+  import '../scripts/checkin-form';
+</script>

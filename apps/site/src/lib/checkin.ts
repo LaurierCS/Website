@@ -82,6 +82,7 @@ const SubmitReplySchema = z.union([
   // Their line on the guest list (1 for the first in) and when they got on it, the first time if they came back.
   z.object({
     result: z.enum(['saved', 'already']),
+    feedbackKey: z.string().min(1).optional(),
     listNumber: z.number().int().min(1),
     checkedInAt: z.iso.datetime({ offset: true }),
   }),
@@ -123,7 +124,7 @@ export async function submitCheckin(endpoint: string, request: CheckinRequest): 
 }
 
 /** The guest list's heading line for an event: "Fri, Dec 5", and its place when it has one ("Fri, Dec 5 · BA201"). */
-export function guestListWhen(event: OpenEvent): string {
+export function guestListWhen(event: Pick<OpenEvent, 'date' | 'format' | 'buildingCode' | 'room'>): string {
   const day = `${weekdayName(event.date)}, ${monthName(event.date)} ${dayOfMonth(event.date)}`;
   const place = placeLabel({ format: event.format, building_code: event.buildingCode, room: event.room });
   return place ? `${day} · ${place}` : day;
@@ -147,6 +148,7 @@ export function opensAtText(opensAt: string, now: Date = new Date()): Readonly<{
  * its list, so coming back to the page shows they're on it instead of the form.
  */
 const OnListSchema = z.object({
+  feedbackKey: z.string().min(1).optional(),
   title: z.string(),
   date: z.iso.date(),
   listNumber: z.number().int().min(1),

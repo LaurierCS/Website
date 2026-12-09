@@ -14,18 +14,21 @@ import {
   isUsername,
   readRemembered,
   rememberedLine,
+  type Remembered,
   type RememberedLine,
   type SubmitOutcome,
   submitCheckin,
   writeRemembered,
 } from './checkin';
 import { requiredData, requiredElement } from './dom';
+import { readFeedback } from './queries/feedback';
 
 /** What the form needs from the page around it, passed in so tests can stand in for them. */
 export type FormDeps = Readonly<{
   storage: Storage | null;
   /** Leaves for an event's Google Form. */
   navigate: (url: string) => void;
+  rememberChanged?: (saved: Remembered | null) => void;
 }>;
 
 type Field = 'firstName' | 'lastName' | 'username' | 'code';
@@ -43,6 +46,10 @@ export function wireCheckinForm(root: HTMLElement, deps: FormDeps): void {
   const message = element('[data-message]');
   const submit = requiredElement<HTMLButtonElement>(form, '[data-submit]');
   const remembered = element('[data-remembered]');
+  const forget = requiredElement<HTMLButtonElement>(root, '[data-forget]');
+  const warning = root.querySelector<HTMLElement>('[data-forget-warning]');
+  const reminder = root.querySelector<HTMLElement>('[data-response-reminder]');
+  let confirmForget = false;
   const tiles = [...root.querySelectorAll<HTMLElement>('[data-code-tile]')];
 
   function showProblem(name: Field, problem: string | null) {
@@ -84,6 +91,7 @@ export function wireCheckinForm(root: HTMLElement, deps: FormDeps): void {
 
   /** Writes them on their line with a tick, in place of the form, and the lines before it. */
   function showOnList(kicker: string, firstName: string, lastName: string, line: RememberedLine) {
+    if (reminder) reminder.hidden = !line.feedbackKey;
     element('[data-done-kicker]').textContent = kicker;
     element('[data-done-title]').textContent = CHECKIN.done.title(firstName);
     element('[data-done-number]').textContent = String(line.listNumber);
@@ -101,7 +109,7 @@ export function wireCheckinForm(root: HTMLElement, deps: FormDeps): void {
 
   // Fill in what this device remembers from a check-in that worked, and if it was for this event, they're on the
   // list already: show that rather than ask again.
-  const saved = readRemembered(deps.storage);
+  let saved = readRemembered(deps.storage);
   if (saved) {
     input('firstName').value = saved.firstName;
     input('lastName').value = saved.lastName;
@@ -112,9 +120,30 @@ export function wireCheckinForm(root: HTMLElement, deps: FormDeps): void {
     if (line) showOnList(CHECKIN.done.saved, saved.firstName, saved.lastName, line);
   }
 
+  deps.rememberChanged?.(saved);
+
   // Someone else on this device: forget the last person, and give the next one the form.
-  element('[data-forget]').addEventListener('click', () => {
+  forget.addEventListener('click', async () => {
+    const key = saved?.onList?.feedbackKey;
+    if (key && !confirmForget) {
+      forget.disabled = true;
+      const status = await readFeedback(endpoint, key);
+      forget.disabled = false;
+      if (saved?.onList?.feedbackKey !== key) return;
+      if (!status || status.state === 'waiting' || status.state === 'open' || status.state === 'sent') {
+        confirmForget = true;
+        forget.textContent = CHECKIN.confirmForget;
+        if (warning) warning.textContent = CHECKIN.forgetWarning;
+        forget.focus();
+        return;
+      }
+    }
+    confirmForget = false;
+    forget.textContent = CHECKIN.forget;
+    if (warning) warning.textContent = '';
+    saved = null;
     writeRemembered(deps.storage, null);
+    deps.rememberChanged?.(null);
     for (const name of ['firstName', 'lastName', 'username'] as const) input(name).value = '';
     domainSelect.selectedIndex = 0;
     showRemembered(null);
@@ -154,8 +183,11 @@ export function wireCheckinForm(root: HTMLElement, deps: FormDeps): void {
       case 'saved':
       case 'already': {
         const { firstName, lastName, username, domain } = request;
-        const line = { ...event, listNumber: outcome.listNumber, checkedInAt: outcome.checkedInAt };
-        writeRemembered(deps.storage, { firstName, lastName, username, domain, onList: line });
+        const feedbackKey = outcome.result === 'saved' ? outcome.feedbackKey : rememberedLine(saved, event)?.feedbackKey;
+        const line = { ...event, listNumber: outcome.listNumber, checkedInAt: outcome.checkedInAt, feedbackKey };
+        saved = { firstName, lastName, username, domain, onList: line };
+        writeRemembered(deps.storage, saved);
+        deps.rememberChanged?.(saved);
         showRemembered(firstName);
         const kicker = outcome.result === 'saved' ? CHECKIN.done.saved : CHECKIN.done.already;
         showOnList(kicker, firstName, lastName, line);
