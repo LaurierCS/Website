@@ -1,0 +1,106 @@
+---
+/**
+ * Photos or Slides: the window a folder's file opens in, over the folder it came from, which waits behind it. Slides
+ * holds the decks (naomi.pptx), Photos every picture; the arrows step through a deck's slides or the folder's
+ * pictures. A picture made with AI as a joke says so over it, a deck says who made it, and the line under the
+ * picture says which folder it's from. On a phone or tablet the window fills the screen, the picture takes all the
+ * height it can, and the folder and credit move above it, out of the arrows' way. `lib/viewer-widget.ts` runs it;
+ * the files are `content/folders.ts`.
+ *
+ * Every page it can show is here from the start, hidden and loading only once shown, so stepping through needs no
+ * script to swap pictures and each keeps its own description.
+ */
+import { Image } from 'astro:assets';
+import { FOLDER_WINDOW, FOLDERS, type Folder, viewerOf } from '../../content/folders';
+import { FOLDER_WINDOWS, type ViewerWindow as ViewerId } from '../../lib/desktop-windows';
+import { ARROW_KEY, CHOICE_KEY_ACCENTS } from '../ui/button-looks';
+import Icon from '../ui/Icon.astro';
+import DesktopWindow from './DesktopWindow.astro';
+import ViewerIcon from './ViewerIcon.astro';
+
+type Props = { id: ViewerId; class?: string };
+
+const { id, class: className } = Astro.props;
+const words = FOLDER_WINDOW;
+// Every folder's files this viewer opens, keeping each file's place in its folder.
+const mine = FOLDER_WINDOWS.flatMap((folderId) => {
+  const folder: Folder = FOLDERS[folderId];
+  return folder.files.flatMap((file, index) => (viewerOf(file) === id ? [{ folderId, folder, file, index }] : []));
+});
+// The arrows take the colour of the folder the file came from, so they carry every folder's look.
+const ACCENTS = Object.values(CHOICE_KEY_ACCENTS);
+---
+
+<DesktopWindow id={id} fileName={words.viewers[id]} size="picture" class={className}>
+  <ViewerIcon slot="icon" app={id} size="title" />
+  <file-viewer data-slide={words.slide} data-of={words.of} class="flex min-h-0 flex-col gap-3.5 px-4 pt-4 pb-5 font-display max-desk:flex-1 sm:px-5">
+    {
+      mine.map(({ folderId, folder, file, index }) => (
+        <span
+          data-viewer-file
+          data-folder={folderId}
+          data-file={index}
+          data-name={file.name}
+          data-folder-label={`${words.from} ${folder.label}`}
+          data-accent={folder.accent}
+          data-credit={file.credit}
+          data-ai-joke={file.aiJoke ? '' : undefined}
+          hidden
+        />
+      ))
+    }
+    <p data-ai-banner hidden class="flex items-center gap-2 rounded-lg bg-pink px-3 py-2 text-sm font-extrabold text-ink">
+      <Icon name="sparkles" class="size-4" />
+      {words.aiBanner}
+    </p>
+    <div
+      class="grid min-h-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-(--radius-screen) border border-line bg-board max-desk:flex-1 desk:aspect-video"
+    >
+      {
+        mine.flatMap(({ folderId, file, index }) =>
+          file.pages.map((page, pageIndex) => (
+            <Image
+              data-shot
+              data-folder={folderId}
+              data-file={index}
+              data-page={pageIndex}
+              hidden
+              src={page.image}
+              alt={page.alt}
+              width={1280}
+              loading="lazy"
+              class="col-start-1 row-start-1 size-full object-contain"
+            />
+          )),
+        )
+      }
+    </div>
+    <!-- Side by side: the folder, the arrows and the credit share one line under the picture. Narrower, the folder and
+    credit go above the picture and the arrows get the line under it to themselves. -->
+    <div class="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 max-desk:contents">
+      <div data-file-facts class="flex items-center justify-between gap-3 max-desk:order-first desk:contents">
+        <p class="flex min-w-0 items-center gap-1.5 text-sm font-bold text-muted">
+          <Icon name="folder" class="size-3.5 shrink-0" />
+          <span data-from class="truncate"></span>
+        </p>
+        <p
+          data-credit-line
+          class="min-w-0 truncate text-sm font-bold text-muted empty:hidden desk:col-start-3 desk:justify-self-end"
+        ></p>
+      </div>
+      <div class="flex items-center justify-center gap-3 desk:col-start-2 desk:row-start-1">
+        <button type="button" data-step="-1" aria-label={words.previous} class:list={[ARROW_KEY, ACCENTS]}>
+          <Icon name="chevron-left" class="size-4.5" />
+        </button>
+        <p data-place aria-live="polite" class="min-w-22 text-center text-sm font-extrabold whitespace-nowrap"></p>
+        <button type="button" data-step="1" aria-label={words.next} class:list={[ARROW_KEY, ACCENTS]}>
+          <Icon name="chevron-right" class="size-4.5" />
+        </button>
+      </div>
+    </div>
+  </file-viewer>
+</DesktopWindow>
+
+<script>
+  import '../../scripts/file-viewer';
+</script>

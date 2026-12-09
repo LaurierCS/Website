@@ -1,0 +1,78 @@
+---
+/**
+ * A folder's window on the desktop, drafts or the Recycle Bin (`DesktopWindow`): its files as thumbnails, each
+ * opening in Photos or Slides over the folder, which waits behind it. The Recycle Bin also has an Empty button that
+ * refuses. `lib/folder-widget.ts` runs it; the files are `content/folders.ts`.
+ */
+import { FOLDER_WINDOW, FOLDERS, type Folder } from '../../content/folders';
+import type { FolderWindow as FolderId } from '../../lib/desktop-windows';
+import Icon from '../ui/Icon.astro';
+import DesktopWindow from './DesktopWindow.astro';
+import FileTile from './FileTile.astro';
+
+type Props = { id: FolderId; class?: string };
+
+const { id, class: className } = Astro.props;
+// Read as the general shape, where any folder may have a path, a note or an Empty button.
+const folder: Folder = FOLDERS[id];
+const words = FOLDER_WINDOW;
+const count = [folder.files.length, words.items, folder.note].filter(Boolean).join(' ');
+
+// Thumbnails as big as the window allows: six to a row in drafts, four of the Recycle Bin's bigger pictures.
+const GRID = {
+  drafts: 'grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]',
+  bin: 'grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))]',
+} as const satisfies Readonly<Record<FolderId, string>>;
+---
+
+<DesktopWindow id={id} fileName={folder.label} class={className}>
+  <desktop-folder
+    data-refusal-text={folder.empty?.refusal}
+    class="block px-4 pt-4 pb-5 font-display sm:px-5"
+  >
+    <div data-folder-files class="grid gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        {
+          folder.path && (
+            <p class="inline-flex items-center gap-2 rounded-lg bg-raised px-3 py-1.5 text-sm font-bold text-text-2">
+              <Icon name="folder" class="size-3.5 text-orange" />
+              {folder.path}
+            </p>
+          )
+        }
+        <p class="text-sm font-bold text-muted">{count}</p>
+        {
+          folder.empty && (
+            <div class="flex flex-wrap items-center gap-2.5">
+              <p role="status" class="contents">
+                <span
+                  data-refusal
+                  hidden
+                  class="inline-flex items-center gap-1.5 rounded-md bg-pink/12 px-2.5 py-1 text-xs font-bold text-pink"
+                >
+                  <Icon name="heart" class="size-3" />
+                  <span data-refusal-line />
+                </span>
+              </p>
+              <button
+                type="button"
+                data-empty
+                class="inline-flex items-center gap-1.5 rounded-lg border-2 border-line px-3 py-1.5 text-xs font-bold text-muted transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-spring) hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:scale-97 motion-reduce:transition-none"
+              >
+                <Icon name="trash-2" class="size-3.5" />
+                {folder.empty.button}
+              </button>
+            </div>
+          )
+        }
+      </div>
+      <ul role="list" class:list={['grid gap-x-3 gap-y-4', GRID[id]]}>
+        {folder.files.map((file, index) => <FileTile folder={id} file={file} index={index} />)}
+      </ul>
+    </div>
+  </desktop-folder>
+</DesktopWindow>
+
+<script>
+  import '../../scripts/desktop-folder';
+</script>

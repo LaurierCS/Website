@@ -1,0 +1,53 @@
+---
+/**
+ * A file in a folder window: a thumbnail of its first page and its name under it, which opens it in a window of its
+ * own over the folder, Slides for a deck and Photos for a picture (the window stage reads which folder and file).
+ * Slides show their kind on a label (PPTX); a picture made with AI as a joke wears a sticker saying so, which screen
+ * readers hear with its name. The name wraps to two lines and is cut short after that.
+ */
+import { Image } from 'astro:assets';
+import { FOLDER_WINDOW, type FolderFile, viewerOf } from '../../content/folders';
+import type { FolderWindow } from '../../lib/desktop-windows';
+
+type Props = { folder: FolderWindow; file: FolderFile; index: number };
+
+const { folder, file, index } = Astro.props;
+const [cover] = file.pages;
+---
+
+<li>
+  <button
+    type="button"
+    data-file={index}
+    data-open-window={viewerOf(file)}
+    data-view-folder={folder}
+    data-view-file={index}
+    aria-haspopup="dialog"
+    data-ai-joke={file.aiJoke ? '' : undefined}
+    class="flex w-full flex-col items-center gap-2 rounded-lg p-1.5 text-center transition-[background-color,scale] duration-(--dur-fast) ease-(--ease-spring) hover:bg-blue/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:scale-95 motion-reduce:transition-none"
+  >
+    <span
+      class:list={[
+        'relative block aspect-4/3 w-full overflow-hidden rounded-md bg-board',
+        file.badge && 'ring-2 ring-orange',
+      ]}
+    >
+      {cover && <Image src={cover.image} alt="" width={360} class="size-full object-cover" loading="lazy" />}
+      {
+        file.badge && (
+          <span class="absolute bottom-1.5 left-1.5 rounded-sm bg-orange px-1.5 text-xs font-extrabold text-ink">
+            {file.badge}
+          </span>
+        )
+      }
+      {
+        file.aiJoke && (
+          <span class="absolute top-1.5 left-1.5 rotate-3 rounded-sm bg-pink px-2 text-xs font-extrabold text-ink">
+            {FOLDER_WINDOW.aiSticker}
+          </span>
+        )
+      }
+    </span>
+    <span class="line-clamp-2 text-xs font-bold break-all text-text-2">{file.name}</span>
+  </button>
+</li>
