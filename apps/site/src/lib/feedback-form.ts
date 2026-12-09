@@ -10,6 +10,7 @@ import { readFeedback, sendFeedback } from './queries/feedback';
 type Reply = FeedbackStatus | 'absent' | 'failed';
 type Deps = Readonly<{ storage: Storage | null; replace: (url: string) => void }>;
 
+/** Drops a feedback key the function no longer knows, keeping the rest of the remembered check-in. */
 export function forgetFeedbackKey(storage: Storage | null, key: string): void {
   const saved = readRemembered(storage);
   if (!saved?.onList || saved.onList.feedbackKey !== key) return;
@@ -17,7 +18,15 @@ export function forgetFeedbackKey(storage: Storage | null, key: string): void {
   writeRemembered(storage, { ...saved, onList: { title, date, listNumber, checkedInAt } });
 }
 
-export function wireFeedbackForm(root: HTMLElement, deps: Deps, initial?: { status: FeedbackStatus; saved: Remembered }) {
+/**
+ * Wires the feedback page: asks the function where this device's key stands, shows that view and sends the rating.
+ * The check-in page passes `initial` when it hands its clipboard over, so the first status isn't asked for twice.
+ */
+export function wireFeedbackForm(
+  root: HTMLElement,
+  deps: Deps,
+  initial?: { status: FeedbackStatus; saved: Remembered },
+) {
   const element = (name: string) => requiredElement<HTMLElement>(root, `[data-response-${name}]`);
   const endpoint = requiredData(root, 'endpoint');
   const checkinOpen = requiredData(root, 'checkinOpen') === 'true';
@@ -66,7 +75,8 @@ export function wireFeedbackForm(root: HTMLElement, deps: Deps, initial?: { stat
   }
 
   function showOpen(status: Extract<FeedbackStatus, { state: 'open' | 'sent' }>) {
-    showView('open', FEEDBACK.label, FEEDBACK.openTitle, FEEDBACK.introduction(EVENT_PHRASES[status.event.category]));
+    const intro = FEEDBACK.introduction(EVENT_PHRASES[status.event.category]);
+    showView('open', FEEDBACK.label, FEEDBACK.openTitle, intro);
   }
 
   function display(reply: Reply) {
@@ -96,7 +106,8 @@ export function wireFeedbackForm(root: HTMLElement, deps: Deps, initial?: { stat
     const event = reply.event;
     element('event-title').textContent = event.title;
     element('event-date').textContent = guestListWhen({ ...event, format: 'in_person' });
-    element('mobile-date').textContent = ` · ${weekdayName(event.date)}, ${monthName(event.date)} ${dayOfMonth(event.date)}`;
+    const shortDay = `${weekdayName(event.date)}, ${monthName(event.date)} ${dayOfMonth(event.date)}`;
+    element('mobile-date').textContent = ` · ${shortDay}`;
     if (reply.state === 'waiting') {
       showView('waiting', FEEDBACK.label, FEEDBACK.waiting.title);
       element('opens').textContent = FEEDBACK.waiting.opens(checkedInTime(reply.opensAt));
@@ -138,7 +149,8 @@ export function wireFeedbackForm(root: HTMLElement, deps: Deps, initial?: { stat
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(key)) return;
     event.preventDefault();
     if (send.disabled) return;
-    setRating(key === 'Home' ? 0.5 : key === 'End' ? 5 : stepRating(rating, key === 'ArrowDown' || key === 'ArrowLeft' ? -1 : 1));
+    const direction = key === 'ArrowDown' || key === 'ArrowLeft' ? -1 : 1;
+    setRating(key === 'Home' ? 0.5 : key === 'End' ? 5 : stepRating(rating, direction));
   });
   comment.addEventListener('input', countComment);
   element('retry').addEventListener('click', () => void refresh());

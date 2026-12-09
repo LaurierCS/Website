@@ -111,7 +111,10 @@ it('shows a request failure and lets the visitor retry the lookup', async () => 
 });
 
 it('requires a rating, accepts both star halves and arrow keys, and reloads the saved answer', async () => {
-  fetchMock.mockResolvedValueOnce(answer(OPEN)).mockResolvedValueOnce(answer({ result: 'saved' })).mockResolvedValueOnce(answer(SENT));
+  fetchMock
+    .mockResolvedValueOnce(answer(OPEN))
+    .mockResolvedValueOnce(answer({ result: 'saved' }))
+    .mockResolvedValueOnce(answer(SENT));
   const root = await page();
   await vi.waitFor(() => expect(title(root)).toBe(FEEDBACK.openTitle));
   expect(root.querySelector('[data-response-event-date]')?.textContent).toBe('Sat, Dec 5 · BA201');

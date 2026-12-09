@@ -330,17 +330,20 @@ describe('remembering feedback', () => {
   });
 
   it('keeps the key when an already response is for the same event', async () => {
-    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: { ...REVIEW, ...ON_LIST, feedbackKey: 'saved-key' } }));
+    const line = { ...REVIEW, ...ON_LIST, feedbackKey: 'saved-key' };
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: line }));
     await renderList('KQRT');
     functionAnswers({ result: 'already', ...ON_LIST });
     // A second submit can arrive while a device already has this event's key.
     document.querySelector('form')?.dispatchEvent(new window.Event('submit', { cancelable: true }));
-    await vi.waitFor(() => expect(document.querySelector('[data-done-kicker]')?.textContent).toBe(CHECKIN.done.already));
+    const kicker = () => document.querySelector('[data-done-kicker]')?.textContent;
+    await vi.waitFor(() => expect(kicker()).toBe(CHECKIN.done.already));
     expect(JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? '').onList.feedbackKey).toBe('saved-key');
   });
 
   it('warns before clearing a key that can still be used', async () => {
-    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: { ...REVIEW, ...ON_LIST, feedbackKey: 'saved-key' } }));
+    const line = { ...REVIEW, ...ON_LIST, feedbackKey: 'saved-key' };
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: line }));
     await renderList();
     functionAnswers({
       state: 'waiting', event: { ...REVIEW, slug: null, category: 'review' }, opensAt: ON_LIST.checkedInAt,
@@ -355,7 +358,8 @@ describe('remembering feedback', () => {
   });
 
   it('clears a key immediately when the function says it is unknown', async () => {
-    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: { ...REVIEW, ...ON_LIST, feedbackKey: 'old-key' } }));
+    const line = { ...REVIEW, ...ON_LIST, feedbackKey: 'old-key' };
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: line }));
     await renderList();
     functionAnswers({ state: 'unknown' });
     getByRole(document.body, 'button', { name: CHECKIN.forget }).click();

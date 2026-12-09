@@ -1,6 +1,12 @@
 /** Checks the Edge Function contract, view selection and half-star steps. */
 import { describe, expect, it } from 'vitest';
-import { feedbackView, parseFeedbackResult, parseFeedbackStatus, starRating, stepRating } from '../../src/lib/feedback';
+import {
+  feedbackView,
+  parseFeedbackResult,
+  parseFeedbackStatus,
+  starRating,
+  stepRating,
+} from '../../src/lib/feedback';
 
 const windowFields = {
   event: { title: 'Review', date: '2026-12-05', slug: null, category: 'review', buildingCode: null, room: null },
@@ -16,7 +22,8 @@ describe('feedback replies', () => {
     expect(parseFeedbackStatus({ ...windowFields, state })).toEqual({ ...windowFields, state });
   });
   it('reads empty windows, unknown keys and a saved answer', () => {
-    expect(parseFeedbackStatus({ ...windowFields, state: 'closed', opensAt: null, closesAt: null })?.state).toBe('closed');
+    const closed = { ...windowFields, state: 'closed', opensAt: null, closesAt: null };
+    expect(parseFeedbackStatus(closed)?.state).toBe('closed');
     expect(parseFeedbackStatus({ state: 'unknown' })).toEqual({ state: 'unknown' });
     const answer = { ...windowFields, state: 'sent', rating: 3.5, comment: 'Nice!', updatedAt: windowFields.opensAt };
     expect(parseFeedbackStatus(answer)).toEqual(answer);
@@ -24,7 +31,8 @@ describe('feedback replies', () => {
     expect(parseFeedbackStatus({ ...answer, updatedAt: 'yesterday' })).toBeNull();
     expect(parseFeedbackStatus({ state: 'open' })).toBeNull();
   });
-  it.each(['saved', 'not_open_yet', 'closed', 'unknown_key', 'slow_down', 'invalid_input'])('reads a %s result', (result) => {
+  const results = ['saved', 'not_open_yet', 'closed', 'unknown_key', 'slow_down', 'invalid_input'];
+  it.each(results)('reads a %s result', (result) => {
     expect(parseFeedbackResult({ result })).toBe(result);
   });
   it('handles invalid input responses and rejects an unfamiliar reply', () => {

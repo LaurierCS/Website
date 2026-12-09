@@ -183,7 +183,8 @@ export function wireCheckinForm(root: HTMLElement, deps: FormDeps): void {
       case 'saved':
       case 'already': {
         const { firstName, lastName, username, domain } = request;
-        const feedbackKey = outcome.result === 'saved' ? outcome.feedbackKey : rememberedLine(saved, event)?.feedbackKey;
+        const feedbackKey =
+          outcome.result === 'saved' ? outcome.feedbackKey : rememberedLine(saved, event)?.feedbackKey;
         const line = { ...event, listNumber: outcome.listNumber, checkedInAt: outcome.checkedInAt, feedbackKey };
         saved = { firstName, lastName, username, domain, onList: line };
         writeRemembered(deps.storage, saved);
