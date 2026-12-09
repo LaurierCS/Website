@@ -506,6 +506,19 @@ describe('DesktopHero', () => {
     expect(phoneNames).toEqual(PAGE_LINKS.map((link) => link.short));
   });
 
+  it('keeps the dock in sight from a tablet up while the desktop is on screen, but not on a phone', () => {
+    const dock = getByRole(page, 'navigation', { name: DESKTOP.dock.label });
+    const row = dock.parentElement;
+    if (!row) throw new Error('The dock has no row.');
+    const classes = [...row.classList];
+    expect(classes).toEqual(expect.arrayContaining(['sm:sticky', 'sm:bottom-4', 'sm:z-50']));
+    // A phone's dock stays where it is: nothing in the row sticks without the tablet breakpoint.
+    expect(classes).not.toContain('sticky');
+    // The row lets clicks through beside the dock; the dock itself takes them.
+    expect(classes).toContain('sm:pointer-events-none');
+    expect(dock.classList.contains('sm:pointer-events-auto')).toBe(true);
+  });
+
   it("gives the running game's dock button each game's cartridge and name, to show the one being played", () => {
     const button = page.querySelector<HTMLElement>('[data-dock-item="game"]');
     if (!button) throw new Error('The dock has no game button.');

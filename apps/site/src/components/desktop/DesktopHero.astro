@@ -124,13 +124,21 @@ const POLL_SPOT = ['sm:col-start-2 sm:row-start-4 md:row-start-3', SPOT_PLACE, H
     </div>
   </div>
 
-  {/* Centred under the desktop, closing it off before the next section. */}
-  <div class="mt-8 flex justify-center">
+  {/*
+    Centred under the desktop, closing it off before the next section. From a tablet up it holds the windows put
+    away, so while the desktop is on screen it stays in sight: it floats at the bottom of the screen until the page
+    reaches its place, and leaves with the hero. Above the windows opened from an icon (z-40), as it is in place.
+    The row lets clicks through beside the dock. A phone's dock only links on, so it stays in place.
+  */}
+  <div
+    data-dock-row
+    class="mt-8 flex justify-center sm:pointer-events-none sm:sticky sm:bottom-4 sm:z-50"
+  >
     <Dock
       poll={poll !== null}
       nextDate={nextEvent?.date}
       doodle={settings.drawingOn}
-      class="w-full sm:w-fit"
+      class="w-full sm:pointer-events-auto sm:w-fit sm:shadow-(--shadow-float)"
     />
   </div>
 
