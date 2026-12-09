@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { clearBoard, getBoard, undoRecentStrokes, watchBoard } from '../../src/lib/data/doodles';
 import { getHomeSettings, setDrawingOn, setRoomPoster, setStickyLines } from '../../src/lib/data/home-settings';
+import { cropPhoto } from '../../src/lib/ui/crop-image';
 import { closePoll, listPolls, startPoll, watchPolls } from '../../src/lib/data/polls';
 import { UnavailableError } from '../../src/lib/server/errors';
 import { clubEndOfDay } from '../../src/lib/time/dates';
@@ -15,6 +16,21 @@ vi.mock('../../src/lib/auth/auth');
 vi.mock('../../src/lib/data/polls');
 vi.mock('../../src/lib/data/home-settings');
 vi.mock('../../src/lib/data/doodles');
+// The test browser can't draw on a canvas or measure an image, so the crop's export is faked, and the cropper is a
+// stand-in that reports a fixed 4:5 area when its button is pressed (written out here, as a mock can't use the
+// test file's constants; it matches `POSTER_AREA`).
+vi.mock('../../src/lib/ui/crop-image');
+vi.mock('react-easy-crop', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: ({ onCropComplete }: { onCropComplete: (area: unknown, pixels: unknown) => void }) =>
+      createElement(
+        'button',
+        { type: 'button', onClick: () => onCropComplete({}, { x: 0, y: 40, width: 400, height: 500 }) },
+        'Pick this part',
+      ),
+  };
+});
 
 const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
@@ -396,16 +412,59 @@ describe('Sticky note', () => {
 
 describe('Room poster', () => {
   const POSTER_FILE = new File(['x'], 'hack-to-the-future.png', { type: 'image/png' });
+  const POSTER_AREA = { x: 0, y: 40, width: 400, height: 500 };
+  const CROPPED = { file: new File(['y'], 'hack-to-the-future.jpg', { type: 'image/jpeg' }), extension: 'jpg' };
 
-  it("says the site shows its own poster when none is chosen, and puts a chosen one up straight away", async () => {
+  /** Chooses the poster file and returns the crop dialog it opens. */
+  async function choosePoster(user: ReturnType<typeof userEvent.setup>) {
+    const card = await posterCard();
+    await user.upload(within(card).getByLabelText(/Choose a picture/), POSTER_FILE);
+    return { card, dialog: await screen.findByRole('dialog', { name: 'Crop the poster' }) };
+  }
+
+  async function cropAndKeep(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+    await user.click(await within(dialog).findByRole('button', { name: 'Pick this part' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Use this poster' }));
+  }
+
+  beforeEach(() => {
+    vi.mocked(cropPhoto).mockResolvedValue(CROPPED);
+  });
+
+  it('says the site shows its own poster when none is chosen, and puts a chosen one up once cropped to 4:5', async () => {
     const user = userEvent.setup();
     renderApp('/home');
 
-    const card = await posterCard();
-    expect(card).toHaveTextContent('None chosen, so the site shows its own.');
-    await user.upload(within(card).getByLabelText(/Choose a picture/), POSTER_FILE);
+    expect(await posterCard()).toHaveTextContent('None chosen, so the site shows its own.');
+    const { dialog } = await choosePoster(user);
+    await cropAndKeep(user, dialog);
 
-    await waitFor(() => expect(setRoomPoster).toHaveBeenCalledWith({ file: POSTER_FILE, extension: 'png' }, null));
+    expect(cropPhoto).toHaveBeenCalledWith({ file: POSTER_FILE, extension: 'png' }, POSTER_AREA, 'poster');
+    await waitFor(() => expect(setRoomPoster).toHaveBeenCalledWith(CROPPED, null));
+  });
+
+  it('puts nothing up when the crop is cancelled', async () => {
+    const user = userEvent.setup();
+    renderApp('/home');
+
+    const { dialog } = await choosePoster(user);
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(cropPhoto).not.toHaveBeenCalled();
+    expect(setRoomPoster).not.toHaveBeenCalled();
+  });
+
+  it("says so when the poster can't be cropped", async () => {
+    vi.mocked(cropPhoto).mockRejectedValue(new Error('no canvas'));
+    const user = userEvent.setup();
+    renderApp('/home');
+
+    const { card, dialog } = await choosePoster(user);
+    await cropAndKeep(user, dialog);
+
+    expect(await within(card).findByLabelText(/Choose a picture/)).toHaveAccessibleDescription(/couldn't be cropped/);
+    expect(setRoomPoster).not.toHaveBeenCalled();
   });
 
   it('puts the default back', async () => {
@@ -429,8 +488,8 @@ describe('Room poster', () => {
     const user = userEvent.setup();
     renderApp('/home');
 
-    const card = await posterCard();
-    await user.upload(within(card).getByLabelText(/Choose a picture/), POSTER_FILE);
+    const { card, dialog } = await choosePoster(user);
+    await cropAndKeep(user, dialog);
 
     expect(await within(card).findByRole('alert')).toHaveTextContent("The poster couldn't be saved.");
   });

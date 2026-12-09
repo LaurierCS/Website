@@ -1,6 +1,7 @@
 /**
- * The room poster card on the Home page: the poster on the clubhouse wall in the site's call window. Choosing a
- * picture puts it up straight away, like the rest of the page; "Use the default" puts the site's own poster back.
+ * The room poster card on the Home page: the poster on the clubhouse wall in the site's call window. A chosen
+ * picture is cropped to the wall's 4:5 frame, then put up straight away, like the rest of the page; "Use the
+ * default" puts the site's own poster back.
  */
 import { useSetRoomPoster } from '../../hooks/useHomeSettings';
 import { messageFor } from '../../lib/server/errors';
@@ -22,7 +23,7 @@ export function RoomPosterCard({ settings }: RoomPosterCardProps) {
           Room poster
         </h2>
         <p className="text-sm text-text-2">
-          The poster on the clubhouse wall in the call window.{' '}
+          The poster on the clubhouse wall in the call window, cropped to 4:5 like a portrait post.{' '}
           {currentUrl ? 'This one is up now.' : "None chosen, so the site shows its own."}
         </p>
       </div>
@@ -30,6 +31,7 @@ export function RoomPosterCard({ settings }: RoomPosterCardProps) {
       <PictureField
         id="room-poster"
         label="Poster"
+        shape="poster"
         currentUrl={currentUrl}
         shownUrl={currentUrl}
         // Nothing waits for a save button here: a change is applied the moment it is made.
