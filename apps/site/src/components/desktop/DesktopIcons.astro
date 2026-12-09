@@ -7,7 +7,7 @@
  */
 import { DESKTOP } from '../../content/desktop';
 import { FOLDERS } from '../../content/folders';
-import { DESKTOP_ICON } from './desktop-icon-styles';
+import { BOOTING, DESKTOP_ICON } from './desktop-icon-styles';
 import DesktopIconFace from './DesktopIconFace.astro';
 import StickyNote from './StickyNote.astro';
 
@@ -28,7 +28,7 @@ const NEW_TAB = '(opens in a new tab)';
   <ul role="list" class="contents">
     {
       DESKTOP.icons.map((icon) => (
-        <li>
+        <li data-boot="icon" class={BOOTING}>
           {/* Each opens another site, so in a new tab: the desktop stays where it was. */}
           <a href={icon.href} target="_blank" rel="noopener" class={DESKTOP_ICON}>
             <DesktopIconFace label={icon.label} shape="folder" color={icon.color} mark={icon.mark} />
@@ -37,19 +37,19 @@ const NEW_TAB = '(opens in a new tab)';
         </li>
       ))
     }
-    <li>
+    <li data-boot="icon" class={BOOTING}>
       <button type="button" data-open-window="drafts" aria-haspopup="dialog" class={DESKTOP_ICON}>
         <DesktopIconFace label={FOLDERS.drafts.label} shape="folder" color="orange" mark="papers" />
       </button>
     </li>
-    <li>
+    <li data-boot="icon" class={BOOTING}>
       <button type="button" data-open-window="about" aria-haspopup="dialog" class={DESKTOP_ICON}>
         <DesktopIconFace label={DESKTOP.about.label} shape="file" badge={DESKTOP.about.badge} color="yellow" />
       </button>
     </li>
     {
       doodle && (
-        <li>
+        <li data-boot="icon" class={BOOTING}>
           <button type="button" data-open-window="doodle" aria-haspopup="dialog" class={DESKTOP_ICON}>
             <DesktopIconFace label={DESKTOP.doodle.label} shape="app" badge={DESKTOP.doodle.badge} />
           </button>

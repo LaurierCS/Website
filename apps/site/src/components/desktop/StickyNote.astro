@@ -4,6 +4,7 @@
  * The desktop leaves it off when there are none.
  */
 import { DESKTOP } from '../../content/desktop';
+import { BOOTING } from './desktop-icon-styles';
 
 type Props = { lines: readonly string[]; class?: string };
 
@@ -11,7 +12,9 @@ const { lines, class: className } = Astro.props;
 ---
 
 <div
+  data-boot="note"
   class:list={[
+    BOOTING,
     'w-max min-w-33 max-w-40 -rotate-4 bg-yellow p-2.5 font-display text-ink shadow-(--shadow-card)',
     className,
   ]}

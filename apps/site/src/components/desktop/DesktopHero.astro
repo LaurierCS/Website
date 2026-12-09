@@ -29,6 +29,7 @@ import { DOODLE_SPOTS } from '../ui/doodle-spots';
 import AboutNotepad from './AboutNotepad.astro';
 import ArcadeWindow from './ArcadeWindow.astro';
 import CallWindow from './CallWindow.astro';
+import { BOOTING } from './desktop-icon-styles';
 import DesktopIcons from './DesktopIcons.astro';
 import Dock from './Dock.astro';
 import FolderWindow from './FolderWindow.astro';
@@ -67,19 +68,38 @@ const POLL_SPOT = ['sm:col-start-2 sm:row-start-4 md:row-start-3', SPOT_PLACE, H
   data-anon-key={link.anonKey}
   class="relative isolate mx-auto max-w-(--max-tablet) px-4 pt-4 pb-10 sm:px-8 nav:pt-7 desk:max-w-(--max) desk:px-16"
 >
+  {/*
+    Before anything inside is drawn: hides the desktop's parts for its start-up (`lib/desktop-boot.ts`), unless the
+    page came back from the back button or reduced motion is asked for. A few seconds on it shows them anyway, in
+    case the start-up never runs. A page that opens scrolled away from the hero is left to the start-up, which shows
+    them at once: a link's #section stays in the address, but a reload puts the page back where it was, even at the
+    top.
+  */}
+  <script is:inline>
+    (function (hero) {
+      var visit = performance.getEntriesByType('navigation')[0];
+      if (visit && visit.type === 'back_forward') return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      hero.setAttribute('data-booting', '');
+      setTimeout(function () {
+        hero.removeAttribute('data-booting');
+      }, 3000);
+    })(document.currentScript.parentElement);
+  </script>
   <Doodles spots={DOODLE_SPOTS.desktop} />
 
   {/*
     Side by side: three columns (the name's, the wide one and the narrow one) and three rows. The name and icons
     fill the first column's top two rows; the windows fill the five spots around them (see `home-spots.ts`). The
     call stretches over the middle row, so the rows fit whatever spot it is in. Standing up on the right, the call
-    takes the wide column there. Standing up, the middle row takes the room left over, and the window that grows
-    beside the call fills it.
+    takes the wide column there. Standing up, the middle row takes the room left over, for the medium and full
+    windows. The top and bottom rows are never shorter than a small window, so a medium one with nothing above or
+    below it still leaves that spot's room.
   */}
   <div
     data-layout
     data-call="top"
-    class="relative grid grid-cols-1 gap-6 sm:grid-cols-2 desk:grid-cols-[var(--desk-left)_minmax(0,1fr)_var(--desk-narrow)] desk:min-h-(--desk-height) desk:grid-rows-[auto_auto_auto] desk:gap-x-8 desk:data-[call=left]:grid-rows-[auto_1fr_auto] desk:data-[call=right]:grid-rows-[auto_1fr_auto] desk:data-[call=right]:grid-cols-[var(--desk-left)_var(--desk-narrow)_minmax(0,1fr)]"
+    class="relative grid grid-cols-1 gap-6 sm:grid-cols-2 desk:grid-cols-[var(--desk-left)_minmax(0,1fr)_var(--desk-narrow)] desk:min-h-(--desk-height) desk:grid-rows-[minmax(var(--window-small),auto)_auto_minmax(var(--window-small),auto)] desk:gap-x-8 desk:data-[call=left]:grid-rows-[minmax(var(--window-small),auto)_1fr_minmax(var(--window-small),auto)] desk:data-[call=right]:grid-rows-[minmax(var(--window-small),auto)_1fr_minmax(var(--window-small),auto)] desk:data-[call=right]:grid-cols-[var(--desk-left)_var(--desk-narrow)_minmax(0,1fr)]"
   >
     {/* Narrower, these step aside (display: contents) and the name and folders take their own places. */}
     <div class="contents desk:col-start-1 desk:row-span-2 desk:row-start-1 desk:flex desk:flex-col desk:gap-5">
@@ -132,7 +152,7 @@ const POLL_SPOT = ['sm:col-start-2 sm:row-start-4 md:row-start-3', SPOT_PLACE, H
   */}
   <div
     data-dock-row
-    class="mt-8 flex justify-center sm:pointer-events-none sm:sticky sm:bottom-4 sm:z-50"
+    class:list={['mt-8 flex justify-center sm:pointer-events-none sm:sticky sm:bottom-4 sm:z-50', BOOTING]}
   >
     <Dock
       poll={poll !== null}

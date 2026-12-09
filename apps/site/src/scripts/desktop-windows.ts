@@ -1,10 +1,12 @@
 /**
  * Runs the desktop: its windows and dock (`lib/window-stage.ts`) and moving the home windows around
  * (`lib/desktop-arrange.ts`), sharing the desktop kept on the device. Side by side is the `desk:` breakpoint, where
- * windows open over the desktop and can be moved; the move timings are the design's motion tokens.
+ * windows open over the desktop and can be moved; the move timings are the design's motion tokens. Once the
+ * desktop is laid out as it was left, it starts up (`lib/desktop-boot.ts`).
  */
 import { measureDeskBelow } from '../lib/desk-below';
 import { wireArrange } from '../lib/desktop-arrange';
+import { playBoot } from '../lib/desktop-boot';
 import { desktopStore } from '../lib/desktop-store';
 import { requiredElement } from '../lib/dom';
 import type { Motion } from '../lib/window-play';
@@ -64,3 +66,6 @@ const onResize = (listener: () => void) => {
 
 wireArrange(layout, { wide, onWideChange, onResize, store, motion });
 wireWindows(root, { wide, onWideChange, store, motion });
+
+const { top, bottom } = root.getBoundingClientRect();
+playBoot(root, { wide: wide(), motion: motion(), onScreen: bottom > 0 && top < window.innerHeight });
