@@ -1,7 +1,7 @@
 /**
  * The check-in slide card's measurements, in pixels on its 960-wide design. The card scales with the space it is
  * shown in, so each size is turned into a share of the card's width; the PNG is drawn from the same card, so the
- * preview and the image always match. Changing the card's look is a change here.
+ * preview and the image always match (the image leaves out the dark background). Changing the card's look is a change here.
  */
 
 const DESIGN_WIDTH = 960;

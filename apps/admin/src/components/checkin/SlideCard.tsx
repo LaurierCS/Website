@@ -1,7 +1,7 @@
 /**
  * The card for an event's intro slide: a QR code that checks people in with the code already filled in, and the
  * address and code for anyone who would rather type. It fills the width it is given and keeps its shape, so the
- * same card is the preview on the tab and the PNG pasted into the slides.
+ * same card is the preview on the tab and the PNG pasted into the slides (the PNG without its dark background).
  */
 import { type Ref, useMemo } from 'react';
 import { qrPath } from '../../lib/checkin/checkin-link';

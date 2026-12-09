@@ -24,13 +24,13 @@ function card(width: number): HTMLElement {
 }
 
 describe('downloadCardImage', () => {
-  it('saves the card 1920 pixels wide, whatever size it is shown at', async () => {
+  it('saves the card 1920 pixels wide, whatever size it is shown at, without its background', async () => {
     vi.mocked(toBlob).mockResolvedValue(PNG);
     const shown = card(480);
 
     await downloadCardImage(shown, 'checkin-game-night.png');
 
-    expect(toBlob).toHaveBeenCalledWith(shown, { pixelRatio: 4 });
+    expect(toBlob).toHaveBeenCalledWith(shown, { pixelRatio: 4, style: { backgroundColor: 'transparent' } });
     expect(downloadBlob).toHaveBeenCalledWith(PNG, 'checkin-game-night.png');
   });
 
@@ -54,12 +54,14 @@ describe('copyCardImage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('copies the card as a PNG', async () => {
+  it('copies the card as a PNG without its background', async () => {
     vi.mocked(toBlob).mockResolvedValue(PNG);
     write.mockResolvedValue();
+    const shown = card(960);
 
-    await copyCardImage(card(960));
+    await copyCardImage(shown);
 
+    expect(toBlob).toHaveBeenCalledWith(shown, { pixelRatio: 2, style: { backgroundColor: 'transparent' } });
     const [item] = write.mock.calls[0]?.[0] ?? [];
     expect(item).toBeInstanceOf(FakeClipboardItem);
     if (item instanceof FakeClipboardItem) await expect(item.items['image/png']).resolves.toBe(PNG);
