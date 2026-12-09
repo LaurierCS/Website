@@ -81,7 +81,12 @@ describe('crews', () => {
 describe('seniority', () => {
   it.each([
     ['Co-President', 0],
+    ['President', 0],
     ['EVP External', 1],
+    ['Executive Vice President', 1],
+    ['Executive VP', 1],
+    ['Vice President', 2],
+    ['Vice-President Finance', 2],
     ['VP', 2],
     ['Director', 3],
     ['Software Engineer', 4],
