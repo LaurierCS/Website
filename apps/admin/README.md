@@ -24,7 +24,8 @@ Production and Preview).
 ## Database types
 
 `src/types/database.types.ts` is generated from the database, so queries on `events`, `team` and `admins` (in
-`public`) and on the redesign's `v2` tables are typed. Read v2 with `supabase.schema('v2').from('events')`.
+`public`) and the redesign's `v2` tables, including `event_feedback`, are typed. Read v2 with
+`supabase.schema('v2').from('events')`.
 Never edit it by hand. Regenerate it after any schema change, from the repository root:
 
 ```powershell
@@ -39,8 +40,8 @@ $types = npx supabase gen types typescript --project-id <project-ref> --schema p
 | --- | --- |
 | `src/routes.tsx`, `src/paths.ts` | Which page shows at which URL. A new section is one route in `routes.tsx`. `src/App.tsx` builds the router from it; tests build theirs from the same list |
 | `src/pages/` | One file per screen |
-| `src/components/` | Pieces of screens: `ui/` (buttons, loader, scrapbook letters), `auth/` (the backstage pass and stamp), `events/`, and `layout/` (the route guard and the frame around admin pages) |
-| `src/hooks/` | Data for pages, through TanStack Query (`useEvents`, `useAuth`), and small UI hooks |
+| `src/components/` | Pieces of screens: `ui/` (buttons, loader, scrapbook letters), `auth/` (the backstage pass and stamp), `events/`, `checkin/`, `feedback/`, and `layout/` (the route guard and the frame around admin pages) |
+| `src/hooks/` | Data for pages, through TanStack Query (`useEvents`, `useAuth`, `useAttendance`, `useFeedback`), and small UI hooks |
 | `src/context/` | The signed-in admin, for pages behind the guard (`useCurrentAdmin`) |
 | `src/lib/` | The only code that talks to Supabase (the client, config, auth, one file per table), plus date and time formatting and each form's values (`event-form.ts`) |
 | `src/types/` | Generated database types and the app's own types, checked with zod |
