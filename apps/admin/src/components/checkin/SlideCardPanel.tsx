@@ -33,7 +33,20 @@ const FAILURES: Readonly<Partial<Record<CardAction, string>>> = {
   'download-failed': "The card couldn't be saved. Try again.",
 };
 
-export function SlideCardPanel({ link, label, address, bottomLine, bottomLineLabel, title, description, fileName, emptyText, copyButtonLabel, downloadButtonLabel, showDescriptionOnPhone = false }: SlideCardPanelProps) {
+export function SlideCardPanel({
+  link,
+  label,
+  address,
+  bottomLine,
+  bottomLineLabel,
+  title,
+  description,
+  fileName,
+  emptyText,
+  copyButtonLabel,
+  downloadButtonLabel,
+  showDescriptionOnPhone = false,
+}: SlideCardPanelProps) {
   const titleId = useId();
   const card = useRef<HTMLDivElement>(null);
   const [action, setAction] = useState<CardAction>('idle');
@@ -75,7 +88,14 @@ export function SlideCardPanel({ link, label, address, bottomLine, bottomLineLab
         </p>
       ) : (
         <>
-          <SlideCard ref={card} link={link} label={label} address={address} bottomLine={bottomLine} bottomLineLabel={bottomLineLabel} />
+          <SlideCard
+            ref={card}
+            link={link}
+            label={label}
+            address={address}
+            bottomLine={bottomLine}
+            bottomLineLabel={bottomLineLabel}
+          />
           <div className="grid grid-cols-2 gap-3 sm:flex">
             <Button
               variant="primary"

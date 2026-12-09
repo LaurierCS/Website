@@ -43,7 +43,11 @@ export function SlideCard({ link, label, address, bottomLine, bottomLineLabel, r
         >
           <svg
             role="img"
-            aria-label={label === 'CHECK IN' ? `QR code that checks people in with the code ${bottomLine}` : `QR code for https://${address}`}
+            aria-label={
+              label === 'CHECK IN'
+                ? `QR code that checks people in with the code ${bottomLine}`
+                : `QR code for https://${address}`
+            }
             viewBox={`0 0 ${qr.size} ${qr.size}`}
             shapeRendering="crispEdges"
             className="fill-ink"

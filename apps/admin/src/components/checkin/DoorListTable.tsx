@@ -5,7 +5,12 @@
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { type DoorListSort, isJustIn, SORT_COLUMNS, type SortColumn } from '../../lib/checkin/door-list';
 import { clubTime } from '../../lib/time/dates';
-import { isFeedbackEdited, isFeedbackJustNow, type FeedbackSort, type FeedbackSortColumn } from '../../lib/feedback/feedback-list';
+import {
+  isFeedbackEdited,
+  isFeedbackJustNow,
+  type FeedbackSort,
+  type FeedbackSortColumn,
+} from '../../lib/feedback/feedback-list';
 import type { Attendee } from '../../types/attendance';
 import type { Feedback } from '../../types/feedback';
 import { COLUMN_LABELS, howLabel } from './door-list-labels';
@@ -118,9 +123,26 @@ const FEEDBACK_COLUMNS = ['rating', 'comment', 'firstName', 'lastName', 'email',
 function FeedbackTable({ rows, newest, sort, now, onSort, onComment }: FeedbackTableProps) {
   return (
     <table className="w-full table-fixed text-sm">
-      <colgroup><col className="w-28" /><col /><col className="w-28" /><col className="w-32" /><col className="w-48" /><col className="w-36" /></colgroup>
+      <colgroup>
+        <col className="w-28" />
+        <col />
+        <col className="w-28" />
+        <col className="w-32" />
+        <col className="w-48" />
+        <col className="w-36" />
+      </colgroup>
       <thead className="bg-card font-display text-text-2">
-        <tr>{FEEDBACK_COLUMNS.map((column) => <SortHeader key={column} column={column} label={FEEDBACK_COLUMN_LABELS[column]} sort={sort} onSort={onSort} />)}</tr>
+        <tr>
+          {FEEDBACK_COLUMNS.map((column) => (
+            <SortHeader
+              key={column}
+              column={column}
+              label={FEEDBACK_COLUMN_LABELS[column]}
+              sort={sort}
+              onSort={onSort}
+            />
+          ))}
+        </tr>
       </thead>
       <tbody>
         {rows.map((feedback) => {

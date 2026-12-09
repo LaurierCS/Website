@@ -35,23 +35,56 @@ vi.mock('../../src/lib/data/attendance');
 vi.mock('../../src/lib/data/feedback');
 vi.mock('../../src/lib/ui/download');
 
-const EVENT = sampleEvent({ id: '0b6f9c2e-7a41-4d5b-8e3c-2f1a9b8c7d6e', title: 'Game Night', date: '2026-12-10', slug: 'game-night-2026' });
+const EVENT = sampleEvent({
+  id: '0b6f9c2e-7a41-4d5b-8e3c-2f1a9b8c7d6e',
+  title: 'Game Night',
+  date: '2026-12-10',
+  slug: 'game-night-2026',
+});
 const AT_FEEDBACK = `/events/${EVENT.id}?tab=feedback`;
 const AT_CHECKIN = `/events/${EVENT.id}?tab=checkin`;
 const EVENT_CHECKIN: EventCheckin = {
   settings: { enabled: true, code: 'KQRT', formUrl: null },
-  window: { opensAt: new Date(Date.now() - 1_800_000).toISOString(), closesAt: new Date(Date.now() + 7_200_000).toISOString() },
+  window: {
+    opensAt: new Date(Date.now() - 1_800_000).toISOString(),
+    closesAt: new Date(Date.now() + 7_200_000).toISOString(),
+  },
 };
 const person = (firstName: string, lastName: string, email: string): Attendee => ({
-  id: crypto.randomUUID(), eventId: EVENT.id, firstName, lastName, email, answers: {}, source: 'qr', addedBy: null, createdAt: new Date().toISOString(),
+  id: crypto.randomUUID(),
+  eventId: EVENT.id,
+  firstName,
+  lastName,
+  email,
+  answers: {},
+  source: 'qr',
+  addedBy: null,
+  createdAt: new Date().toISOString(),
 });
 const response = (attendanceId: string, fields: Partial<Feedback> = {}): Feedback => ({
-  attendanceId, eventId: EVENT.id, firstName: 'Priya', lastName: 'Natarajan', email: 'nata4410@mylaurier.ca', rating: 4.5,
-  comment: 'This was a thoughtful and useful event.', createdAt: '2026-12-11T00:02:00.000Z', updatedAt: '2026-12-11T00:02:00.000Z', ...fields,
+  attendanceId,
+  eventId: EVENT.id,
+  firstName: 'Priya',
+  lastName: 'Natarajan',
+  email: 'nata4410@mylaurier.ca',
+  rating: 4.5,
+  comment: 'This was a thoughtful and useful event.',
+  createdAt: '2026-12-11T00:02:00.000Z',
+  updatedAt: '2026-12-11T00:02:00.000Z',
+  ...fields,
 });
-const rows = [response('1c7a0d3f-8b52-4e6c-9f4d-3a2b1c0d9e8f'), response('2d8b1e4a-9c63-4f7d-a05e-4b3c2d1e0f9a', {
-  firstName: 'Sam', lastName: 'Rivera', email: 'rive1234@mylaurier.ca', rating: 2.5, comment: null, createdAt: '2026-12-10T23:02:00.000Z', updatedAt: '2026-12-10T23:02:00.000Z',
-})];
+const rows = [
+  response('1c7a0d3f-8b52-4e6c-9f4d-3a2b1c0d9e8f'),
+  response('2d8b1e4a-9c63-4f7d-a05e-4b3c2d1e0f9a', {
+    firstName: 'Sam',
+    lastName: 'Rivera',
+    email: 'rive1234@mylaurier.ca',
+    rating: 2.5,
+    comment: null,
+    createdAt: '2026-12-10T23:02:00.000Z',
+    updatedAt: '2026-12-10T23:02:00.000Z',
+  }),
+];
 
 beforeEach(() => {
   mockAccess(SAM_ADMIN);
@@ -65,7 +98,10 @@ beforeEach(() => {
   vi.mocked(listDocuments).mockResolvedValue([]);
   vi.mocked(listRelated).mockResolvedValue([]);
   vi.mocked(listHosts).mockResolvedValue([]);
-  vi.mocked(listAttendance).mockResolvedValue([person('Priya', 'Natarajan', 'nata4410@mylaurier.ca'), person('Sam', 'Rivera', 'rive1234@mylaurier.ca')]);
+  vi.mocked(listAttendance).mockResolvedValue([
+    person('Priya', 'Natarajan', 'nata4410@mylaurier.ca'),
+    person('Sam', 'Rivera', 'rive1234@mylaurier.ca'),
+  ]);
   vi.mocked(watchAttendance).mockReturnValue(() => {});
   vi.mocked(listFeedback).mockResolvedValue(rows);
   vi.mocked(watchFeedback).mockReturnValue(() => {});
@@ -95,7 +131,8 @@ describe('the Feedback tab', () => {
     expect(await screen.findByText('No feedback yet', {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.getByText('–')).toBeInTheDocument();
     expect(screen.getByText(/New responses show up here live/)).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Export CSV' }).every((button) => button.hasAttribute('disabled'))).toBe(true);
+    const exports = screen.getAllByRole('button', { name: 'Export CSV' });
+    expect(exports.every((button) => button.hasAttribute('disabled'))).toBe(true);
   });
 
   it('sorts responses and opens a long comment in full', async () => {
