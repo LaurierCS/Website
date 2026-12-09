@@ -16,7 +16,7 @@ the hosted project (`docs/redesign.md`).
 | `migrations/20261122120000_csv_import_functions.sql` | `import_events` and `import_team`: the admin's CSV import saves every new and changed row, or none of them, under the same row-level security as any other write |
 | `v2/` | The planned schema for the redesigned site, with its data move and storage. Not applied yet; see `v2/README.md` |
 | `functions/verify-member/` | Checks a signed-in person is in the LCS Discord server or LCS Notion workspace, and records it. A missing secret answers 503 and logs `verify-member.misconfigured` |
-| `functions/checkin/` | Checks students in at lauriercs.org/checkin: whether check-in is open, and saving a check-in once the code is right. Needs v2 step 23. A missing secret answers 503 and logs `checkin.misconfigured` |
+| `functions/checkin/` | Checks whether check-in is open, saves check-ins and gives each new one a feedback key, and reads or saves feedback. Needs v2 step 26. A missing secret answers 503 and logs `checkin.misconfigured` |
 | `functions/hero/` | What visitors do on the home page's hero: a vote in the open poll, and strokes on the Paint board, limited per IP. Needs v2 step 25. A missing secret answers 503 and logs `hero.misconfigured` |
 | `functions/_shared/` | What the functions share: calling `v2` database functions, CORS for the site, and hashing visitors' IPs |
 
