@@ -318,3 +318,47 @@ describe('remembering them on this device', () => {
     expect(shown('[data-remembered]')).toBe(false);
   });
 });
+
+describe('remembering feedback', () => {
+  it('remembers the key after a saved check-in and shows the reminder', async () => {
+    functionAnswers({ result: 'saved', ...ON_LIST, feedbackKey: 'new-key' });
+    await renderList();
+    fillIn();
+    await addMe();
+    expect(JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? '').onList.feedbackKey).toBe('new-key');
+    expect(shown('[data-response-reminder]')).toBe(true);
+  });
+
+  it('keeps the key when an already response is for the same event', async () => {
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: { ...REVIEW, ...ON_LIST, feedbackKey: 'saved-key' } }));
+    await renderList('KQRT');
+    functionAnswers({ result: 'already', ...ON_LIST });
+    // A second submit can arrive while a device already has this event's key.
+    document.querySelector('form')?.dispatchEvent(new window.Event('submit', { cancelable: true }));
+    await vi.waitFor(() => expect(document.querySelector('[data-done-kicker]')?.textContent).toBe(CHECKIN.done.already));
+    expect(JSON.parse(localStorage.getItem(REMEMBERED_KEY) ?? '').onList.feedbackKey).toBe('saved-key');
+  });
+
+  it('warns before clearing a key that can still be used', async () => {
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: { ...REVIEW, ...ON_LIST, feedbackKey: 'saved-key' } }));
+    await renderList();
+    functionAnswers({
+      state: 'waiting', event: { ...REVIEW, slug: null, category: 'review' }, opensAt: ON_LIST.checkedInAt,
+      closesAt: '2026-12-08T20:00:00Z', rating: null, comment: null, updatedAt: null,
+    });
+    getByRole(document.body, 'button', { name: CHECKIN.forget }).click();
+    const confirm = await vi.waitFor(() => getByRole(document.body, 'button', { name: CHECKIN.confirmForget }));
+    expect(document.body.textContent).toContain(CHECKIN.forgetWarning);
+    expect(localStorage.getItem(REMEMBERED_KEY)).toContain('saved-key');
+    confirm.click();
+    expect(localStorage.getItem(REMEMBERED_KEY)).toBeNull();
+  });
+
+  it('clears a key immediately when the function says it is unknown', async () => {
+    localStorage.setItem(REMEMBERED_KEY, JSON.stringify({ ...SAM, onList: { ...REVIEW, ...ON_LIST, feedbackKey: 'old-key' } }));
+    await renderList();
+    functionAnswers({ state: 'unknown' });
+    getByRole(document.body, 'button', { name: CHECKIN.forget }).click();
+    await vi.waitFor(() => expect(localStorage.getItem(REMEMBERED_KEY)).toBeNull());
+  });
+});

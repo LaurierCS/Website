@@ -2,7 +2,7 @@
 /**
  * Check-in while it's open: tonight's guest list on a clipboard. Earlier names are blurred out, your line is the
  * next number, and adding yourself writes your name on it with a tick. The form sends to the `checkin` Edge
- * Function from the browser (`scripts/checkin-form.ts`), so what someone typed stays put if they need another go.
+ * Function from the browser (`scripts/checkin-form.ts` on the check-in route), so what someone typed stays put if they need another go.
  * Everything marked `data-when="done"` is what replaces the form once they're on the list, or when this device
  * already checked them in to this event. The event's title and day say which event that is.
  */
@@ -164,6 +164,7 @@ const PROBLEM = 'text-sm text-pink';
 
       <div data-when="done" hidden class="grid gap-5">
         <EarlierNames numbers={[null, null, null]} done />
+        <p data-response-reminder hidden class="text-sm text-muted">{CHECKIN.feedbackReminder}</p>
         <div class="flex items-center gap-4 rounded-xl border-2 border-yellow bg-window px-4 py-3.5">
           <span data-done-number class="font-display text-lg font-extrabold text-yellow"></span>
           <div class="grid min-w-0 flex-1">
@@ -182,15 +183,12 @@ const PROBLEM = 'text-sm text-pink';
       </div>
     </Clipboard>
 
-    <p data-remembered hidden class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+    <div data-remembered hidden class="flex flex-wrap items-center gap-x-2 text-sm text-muted">
       <span data-not-you></span>
       <button type="button" data-forget class="cursor-pointer font-bold text-sky underline underline-offset-4">
         {CHECKIN.forget}
       </button>
-    </p>
+      <span data-forget-warning aria-live="polite" class="basis-full"></span>
+    </div>
   </div>
 </div>
-
-<script>
-  import '../../scripts/checkin-form';
-</script>

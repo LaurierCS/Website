@@ -1,0 +1,27 @@
+---
+/** Renders the feedback shell on every visit. The browser looks up the visitor's own response. */
+export const prerender = false;
+
+import FeedbackPage from '../components/feedback/FeedbackPage.astro';
+import { FEEDBACK } from '../content/feedback';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { UnavailableError } from '../lib/errors';
+import { getCheckinEndpoint, getCheckinStatus } from '../lib/queries/checkin';
+
+let checkinOpen = false;
+try {
+  checkinOpen = (await getCheckinStatus()).state === 'open';
+} catch (error) {
+  if (!(error instanceof UnavailableError)) throw error;
+  // Someone with a key can still try their own status lookup.
+}
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<BaseLayout title={FEEDBACK.label} description={FEEDBACK.absent.text}>
+  <FeedbackPage endpoint={getCheckinEndpoint()} checkinOpen={checkinOpen} />
+</BaseLayout>
+
+<script>
+  import '../scripts/feedback';
+</script>

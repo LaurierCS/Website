@@ -1,0 +1,75 @@
+---
+/** Shared clipboard and views for /feedback and the in-place transition from /checkin. */
+import { FEEDBACK } from '../../content/feedback';
+import { COMMENT_LIMIT } from '../../lib/feedback';
+import Clipboard from '../checkin/Clipboard.astro';
+import Button from '../ui/Button.astro';
+import ButtonLink from '../ui/ButtonLink.astro';
+import Icon from '../ui/Icon.astro';
+import RatingStars from './RatingStars.astro';
+
+type Props = { endpoint: string; checkinOpen: boolean; embedded?: boolean };
+const { endpoint, checkinOpen, embedded = false } = Astro.props;
+const KICKER = 'font-display text-sm font-bold tracking-(--label-spacing) uppercase';
+const LABEL = 'font-display text-sm font-bold uppercase text-muted';
+---
+
+<div data-response-page data-endpoint={endpoint} data-checkin-open={String(checkinOpen)} hidden={embedded}
+  class="mx-auto w-full max-w-(--max) px-4 pt-6 pb-16 sm:px-8 lg:px-24 lg:pt-10 lg:pb-24">
+  <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_35rem] lg:items-start lg:gap-16">
+    <header class="grid gap-3.5 lg:pt-20">
+      <p data-response-kicker class:list={[KICKER, 'text-yellow']}>{FEEDBACK.label}</p>
+      <h1 data-response-title tabindex="-1" class="text-4xl font-extrabold text-balance lg:text-6xl">{FEEDBACK.loading}</h1>
+      <p data-response-intro class="max-w-sm text-text-2"></p>
+    </header>
+    <Clipboard>
+      <div data-response-view="loading" role="status">{FEEDBACK.loading}</div>
+      <div data-response-event hidden class="grid gap-1">
+        <p class:list={[KICKER, 'text-pink']}>
+          {FEEDBACK.label}<span data-response-mobile-date class="sm:hidden"></span>
+        </p>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 data-response-event-title class="text-2xl font-extrabold text-balance"></h2>
+          <p data-response-event-date class="hidden text-sm text-muted sm:block"></p>
+        </div>
+      </div>
+      <div data-response-view="waiting" hidden class="grid gap-2">
+        <p data-response-opens class="font-display text-xl font-extrabold"></p>
+        <p class="text-text-2">{FEEDBACK.waiting.text}</p>
+      </div>
+      <form data-response-view="open" hidden novalidate class="grid min-w-0 gap-5">
+        <div class="grid gap-1">
+          <p class={LABEL}>{FEEDBACK.rating}</p>
+          <RatingStars editable />
+        </div>
+        <label class="grid gap-2">
+          <span class={LABEL}>{FEEDBACK.comment}</span>
+          <textarea data-response-comment maxlength={COMMENT_LIMIT} rows="4"
+            class="w-full resize-y rounded-xl border border-line bg-page p-3 text-text focus-visible:outline-2 focus-visible:outline-sky"></textarea>
+          <span data-response-count aria-hidden="true" class="text-right text-sm text-muted">0 / {COMMENT_LIMIT}</span>
+        </label>
+        <p data-response-message role="alert" hidden class="text-pink"></p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="max-w-60 text-sm text-muted">{FEEDBACK.privacy}</p>
+          <Button type="submit" variant="primary" class="gap-2" data-response-send>
+            <Icon name="pencil" class="size-4" />
+            <span data-response-send-label>{FEEDBACK.send}</span>
+          </Button>
+        </div>
+      </form>
+      <div data-response-view="sent" hidden class="grid gap-4">
+        <p class={LABEL}>{FEEDBACK.sent.answer}</p>
+        <RatingStars />
+        <blockquote data-response-answer class="wrap-break-word whitespace-pre-wrap text-text-2"></blockquote>
+        <p data-response-sent-time class="text-sm text-muted"></p>
+        <Button variant="quiet" class="justify-self-start" data-response-edit>{FEEDBACK.sent.edit}</Button>
+      </div>
+      <div data-response-view="absent closed" hidden>
+        <ButtonLink href="/#events" variant="quiet">{FEEDBACK.seeEvents}</ButtonLink>
+      </div>
+      <div data-response-view="failed" hidden>
+        <Button variant="quiet" data-response-retry>{FEEDBACK.retry}</Button>
+      </div>
+    </Clipboard>
+  </div>
+</div>
