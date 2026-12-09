@@ -91,7 +91,7 @@ export type PollStage = 'pick' | 'voted' | 'closed';
 
 /**
  * The window's footer: "128 votes · closes Friday" while it's open and "129 votes · closed" once it closes. The
- * window adds "pick one, then vote" itself before a pick, where there's room for it.
+ * window adds "pick one, then vote" itself before a pick, on a desktop window with room for it.
  */
 export function footerText(
   poll: Readonly<{ total: number; closesAt: string; stage: PollStage }>,

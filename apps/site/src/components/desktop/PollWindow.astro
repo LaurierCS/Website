@@ -135,11 +135,15 @@ const accent = (position: number) => ACCENTS[(position - 1) % ACCENTS.length] ??
           })
         }
       </ul>
-      <div class="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        {/* The hint only fits beside Vote in a wider window; in the narrow column Vote says enough on its own. */}
-        <p class="text-xs font-bold text-muted">
+      {/* One row, the count on the left and Vote on the right, so Vote never drops under the text. */}
+      <div class="mt-auto flex items-center justify-between gap-3">
+        {/*
+          The hint shows only on a desktop window wide enough for it beside Vote. On phones and tablets the row
+          would wrap, and Vote says enough on its own.
+        */}
+        <p class="min-w-0 text-xs font-bold text-muted">
           <span data-footer>{footerText({ total, closesAt: poll.closesAt, stage: 'pick' }, DESKTOP.poll)}</span>
-          <span class="hidden group-data-[stage=pick]/poll:@min-[20rem]/poll:inline">
+          <span class="hidden desk:group-data-[stage=pick]/poll:@min-[20rem]/poll:inline">
             {` · ${DESKTOP.poll.pickHint}`}
           </span>
         </p>

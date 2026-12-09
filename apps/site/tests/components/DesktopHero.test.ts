@@ -256,8 +256,14 @@ describe('DesktopHero', () => {
     expect(within(poll).getByRole('button', { name: DESKTOP.poll.submit })).toHaveProperty('disabled', true);
     expect(options[0]?.getAttribute('style')).toBe('--share: 75%');
     expect(within(poll).getByText('4 votes · closes Jan 8')).toBeDefined();
-    // Only while waiting for a pick, and only where the window is wide enough (the stage and width are CSS).
-    expect(within(poll).getByText(`· ${DESKTOP.poll.pickHint}`).className).toContain('group-data-[stage=pick]/poll');
+    // Only on desktop, while waiting for a pick and where the window is wide enough (all three are CSS).
+    expect(within(poll).getByText(`· ${DESKTOP.poll.pickHint}`).className).toContain(
+      'desk:group-data-[stage=pick]/poll:@min-[20rem]/poll:inline',
+    );
+    // Vote stays on the count's row, on the right.
+    const footerRow = within(poll).getByRole('button', { name: DESKTOP.poll.submit }).parentElement;
+    expect(footerRow?.className).toContain('justify-between');
+    expect(footerRow?.className).not.toContain('flex-wrap');
     expect(queryByText(asking, `$ ${DESKTOP.terminal.lastCommand}`)).toBeNull();
   });
 
