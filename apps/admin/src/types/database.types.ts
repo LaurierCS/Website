@@ -254,18 +254,21 @@ export type Database = {
           created_at: string
           email: string
           event_id: string
+          feedback_key_hash: string | null
           first_name: string
           id: string
           last_name: string
           source: string
+          feedback_window: unknown
         }
-        ComputedFields: never
+        ComputedFields: "feedback_window"
         Insert: {
           added_by?: string | null
           answers?: NonNullable<Json>
           created_at?: string
           email: string
           event_id: string
+          feedback_key_hash?: string | null
           first_name: string
           id?: string
           last_name: string
@@ -277,6 +280,7 @@ export type Database = {
           created_at?: string
           email?: string
           event_id?: string
+          feedback_key_hash?: string | null
           first_name?: string
           id?: string
           last_name?: string
@@ -357,6 +361,49 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "event_documents_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_feedback: {
+        Row: {
+          attendance_id: string
+          comment: string | null
+          created_at: string
+          event_id: string
+          rating: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendance_id: string
+          comment?: string | null
+          created_at?: string
+          event_id: string
+          rating: number
+          updated_at?: string
+        }
+        Update: {
+          attendance_id?: string
+          comment?: string | null
+          created_at?: string
+          event_id?: string
+          rating?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_feedback_attendance_id_fkey"
+            columns: ["attendance_id"]
+            isOneToOne: true
+            referencedRelation: "event_attendance"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_feedback_event_id_fkey"
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
@@ -524,6 +571,7 @@ export type Database = {
           format: string
           highlights: string[]
           id: string
+          location: string | null
           meeting_url: string | null
           poster_path: string | null
           primary_colour: string | null
@@ -547,6 +595,7 @@ export type Database = {
           format?: string
           highlights?: string[]
           id?: string
+          location?: string | null
           meeting_url?: string | null
           poster_path?: string | null
           primary_colour?: string | null
@@ -568,6 +617,7 @@ export type Database = {
           format?: string
           highlights?: string[]
           id?: string
+          location?: string | null
           meeting_url?: string | null
           poster_path?: string | null
           primary_colour?: string | null
@@ -890,6 +940,7 @@ export type Database = {
       checkin_recent_attempts: {
         Args: { ip_hash: string }
         Returns: {
+          feedbacks: number
           submits: number
           wrong_codes: number
         }[]
@@ -917,6 +968,7 @@ export type Database = {
         Args: {
           code: string
           email: string
+          feedback_key_hash?: string
           first_name: string
           last_name: string
           source: string
@@ -939,6 +991,36 @@ export type Database = {
       }
       clear_board: { Args: Record<PropertyKey, never>; Returns: number }
       close_poll: { Args: { poll_id: string }; Returns: number }
+      feedback_status: {
+        Args: { feedback_key_hash: string }
+        Returns: {
+          building_code: string
+          category: string
+          closes_at: string
+          comment: string
+          date: string
+          opens_at: string
+          rating: number
+          room: string
+          slug: string
+          state: string
+          title: string
+          updated_at: string
+        }[]
+      }
+      feedback_submit: {
+        Args: { comment: string; feedback_key_hash: string; rating: number }
+        Returns: string
+      }
+      feedback_window: {
+        Args: {
+          a: Omit<
+            Database["v2"]["Tables"]["event_attendance"]["Row"],
+            Database["v2"]["Tables"]["event_attendance"]["ComputedFields"]
+          >
+        }
+        Returns: unknown
+      }
       hero_draw: {
         Args: { color: string; points: number[]; size: number; tool: string }
         Returns: string
