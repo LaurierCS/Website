@@ -1,6 +1,6 @@
 /**
- * The check-in and feedback database calls, through the `v2` functions the service role may run (step 26). Every row
- * that comes back is checked here, where it enters, so the handler only sees the types it expects.
+ * The check-in and feedback database calls, through the `v2` functions the service role may run (step 26). Every
+ * row that comes back is checked here, where it enters, so the handler only sees the types it expects.
  */
 import type {
   CheckinStore,
@@ -101,16 +101,35 @@ function isFeedbackState(value: unknown): value is FeedbackStatusRow['state'] {
 
 function toFeedbackStatusRow(row: Row): FeedbackStatusRow {
   const {
-    title, date, slug, category, building_code: buildingCode, room, opens_at: opensAt, closes_at: closesAt,
-    state, rating, comment, updated_at: updatedAt,
+    title,
+    date,
+    slug,
+    category,
+    building_code: buildingCode,
+    room,
+    opens_at: opensAt,
+    closes_at: closesAt,
+    state,
+    rating,
+    comment,
+    updated_at: updatedAt,
   } = row;
   if (
-    typeof title !== 'string' || typeof date !== 'string' || !isTextOrNull(slug) || typeof category !== 'string' ||
-    !isTextOrNull(buildingCode) || !isTextOrNull(room) || !isTextOrNull(opensAt) || !isTextOrNull(closesAt) ||
+    typeof title !== 'string' ||
+    typeof date !== 'string' ||
+    typeof category !== 'string' ||
+    !isTextOrNull(slug) ||
+    !isTextOrNull(buildingCode) ||
+    !isTextOrNull(room) ||
+    !isTextOrNull(opensAt) ||
+    !isTextOrNull(closesAt) ||
     !isFeedbackState(state) ||
     (rating !== null && (typeof rating !== 'number' || !Number.isFinite(rating))) ||
-    !isTextOrNull(comment) || !isTextOrNull(updatedAt)
-  ) throw new StoreError('feedback_status', 'unexpected row');
+    !isTextOrNull(comment) ||
+    !isTextOrNull(updatedAt)
+  ) {
+    throw new StoreError('feedback_status', 'unexpected row');
+  }
   return { title, date, slug, category, buildingCode, room, opensAt, closesAt, state, rating, comment, updatedAt };
 }
 
@@ -123,7 +142,11 @@ export function supabaseStore(rpc: Rpc): CheckinStore {
 
     async recentAttempts(ipHash) {
       const [row] = await call(rpc, 'checkin_recent_attempts', { ip_hash: ipHash });
-      if (typeof row?.submits !== 'number' || typeof row.wrong_codes !== 'number' || typeof row.feedbacks !== 'number') {
+      if (
+        typeof row?.submits !== 'number' ||
+        typeof row.wrong_codes !== 'number' ||
+        typeof row.feedbacks !== 'number'
+      ) {
         throw new StoreError('checkin_recent_attempts', 'unexpected row');
       }
       return { submits: row.submits, wrongCodes: row.wrong_codes, feedbacks: row.feedbacks };
@@ -151,7 +174,11 @@ export function supabaseStore(rpc: Rpc): CheckinStore {
     },
 
     async feedbackSubmit(feedbackKeyHash, rating, comment) {
-      const result = await callText(rpc, 'feedback_submit', { feedback_key_hash: feedbackKeyHash, rating, comment });
+      const result = await callText(rpc, 'feedback_submit', {
+        feedback_key_hash: feedbackKeyHash,
+        rating,
+        comment,
+      });
       if (!isFeedbackResult(result)) throw new StoreError('feedback_submit', 'unexpected result');
       return result;
     },

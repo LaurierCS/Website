@@ -23,8 +23,18 @@ const STATUS_ROW = {
 
 const SAM = { code: 'KQRT', firstName: 'Sam', lastName: 'Rivera', email: 'rive1234@mylaurier.ca', source: 'qr' } as const;
 const FEEDBACK_ROW = {
-  title: 'Game Night', date: '2026-12-10', slug: 'game-night', category: 'social', building_code: 'BA', room: '201',
-  opens_at: '2026-12-11T00:32:00+00:00', closes_at: null, state: 'waiting', rating: null, comment: null, updated_at: null,
+  title: 'Game Night',
+  date: '2026-12-10',
+  slug: 'game-night',
+  category: 'social',
+  building_code: 'BA',
+  room: '201',
+  opens_at: '2026-12-11T00:32:00+00:00',
+  closes_at: null,
+  state: 'waiting',
+  rating: null,
+  comment: null,
+  updated_at: null,
 };
 
 describe('supabaseStore', () => {
@@ -97,8 +107,18 @@ describe('supabaseStore', () => {
   it('reads feedback status rows and treats no matching key as unknown', async () => {
     const rpc = answering([FEEDBACK_ROW]);
     expect(await supabaseStore(rpc).feedbackStatus('hash')).toEqual({
-      title: 'Game Night', date: '2026-12-10', slug: 'game-night', category: 'social', buildingCode: 'BA', room: '201',
-      opensAt: '2026-12-11T00:32:00+00:00', closesAt: null, state: 'waiting', rating: null, comment: null, updatedAt: null,
+      title: 'Game Night',
+      date: '2026-12-10',
+      slug: 'game-night',
+      category: 'social',
+      buildingCode: 'BA',
+      room: '201',
+      opensAt: '2026-12-11T00:32:00+00:00',
+      closesAt: null,
+      state: 'waiting',
+      rating: null,
+      comment: null,
+      updatedAt: null,
     });
     expect(rpc).toHaveBeenCalledWith('feedback_status', { feedback_key_hash: 'hash' });
     expect(await supabaseStore(answering([])).feedbackStatus('missing')).toBeNull();
@@ -113,7 +133,8 @@ describe('supabaseStore', () => {
   it('says which call failed and how', async () => {
     const store = supabaseStore(answering(null, { code: '42501', message: 'permission denied' }));
 
-    await expect(store.submit(SAM, 'hash')).rejects.toThrow(new StoreError('checkin_submit', '42501 permission denied'));
+    const refused = new StoreError('checkin_submit', '42501 permission denied');
+    await expect(store.submit(SAM, 'hash')).rejects.toThrow(refused);
   });
 
   it.each([
@@ -137,8 +158,11 @@ describe('supabaseStore', () => {
   ] as const)('refuses %s', async (_, method, data) => {
     const store = supabaseStore(answering(data));
     const calls = {
-      status: () => store.status(), recentAttempts: () => store.recentAttempts('abc'), submit: () => store.submit(SAM, 'hash'),
-      feedbackStatus: () => store.feedbackStatus('hash'), feedbackSubmit: () => store.feedbackSubmit('hash', 4, null),
+      status: () => store.status(),
+      recentAttempts: () => store.recentAttempts('abc'),
+      submit: () => store.submit(SAM, 'hash'),
+      feedbackStatus: () => store.feedbackStatus('hash'),
+      feedbackSubmit: () => store.feedbackSubmit('hash', 4, null),
     };
 
     await expect(calls[method]()).rejects.toBeInstanceOf(StoreError);

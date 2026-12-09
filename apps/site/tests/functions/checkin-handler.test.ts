@@ -28,8 +28,18 @@ const GAME_NIGHT: StatusRow = {
 
 const ON_LIST = { listNumber: 42, checkedInAt: '2026-12-11T00:02:00Z' } as const;
 const FEEDBACK_ROW: FeedbackStatusRow = {
-  title: 'Game Night', date: '2026-12-10', slug: 'game-night', category: 'social', buildingCode: 'BA', room: '201',
-  opensAt: '2026-12-11T00:32:00Z', closesAt: '2026-12-14T00:00:00Z', state: 'open', rating: null, comment: null, updatedAt: null,
+  title: 'Game Night',
+  date: '2026-12-10',
+  slug: 'game-night',
+  category: 'social',
+  buildingCode: 'BA',
+  room: '201',
+  opensAt: '2026-12-11T00:32:00Z',
+  closesAt: '2026-12-14T00:00:00Z',
+  state: 'open',
+  rating: null,
+  comment: null,
+  updatedAt: null,
 };
 const submitted = (result: Submitted['result'], more: Partial<Submitted> = {}): Submitted => ({
   result,
@@ -106,7 +116,10 @@ describe('status', () => {
 describe('submit', () => {
   it('saves a check-in as the database sees it, with their line on the list, and counts the try', async () => {
     const reply = await handle(SUBMIT);
-    expect(reply).toMatchObject({ status: 200, body: { result: 'saved', ...ON_LIST, feedbackKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) } });
+    expect(reply).toMatchObject({
+      status: 200,
+      body: { result: 'saved', ...ON_LIST, feedbackKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) },
+    });
     const feedbackKey = typeof reply.body === 'object' && reply.body !== null && 'feedbackKey' in reply.body
       ? reply.body.feedbackKey
       : undefined;
@@ -177,7 +190,11 @@ describe('submit', () => {
   });
 
   it('lets an IP through one try below each limit', async () => {
-    store.recentAttempts.mockResolvedValue({ submits: LIMITS.submits - 1, wrongCodes: LIMITS.wrongCodes - 1, feedbacks: 0 });
+    store.recentAttempts.mockResolvedValue({
+      submits: LIMITS.submits - 1,
+      wrongCodes: LIMITS.wrongCodes - 1,
+      feedbacks: 0,
+    });
 
     expect((await handle(SUBMIT)).body).toMatchObject({
       result: 'saved', ...ON_LIST, feedbackKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
@@ -205,7 +222,14 @@ describe('feedback_status', () => {
     const reply = await handle({ action: 'feedback_status', key: 'secret-key' });
     expect(reply.body).toMatchObject({
       state,
-      event: { title: 'Game Night', date: '2026-12-10', slug: 'game-night', category: 'social', buildingCode: 'BA', room: '201' },
+      event: {
+        title: 'Game Night',
+        date: '2026-12-10',
+        slug: 'game-night',
+        category: 'social',
+        buildingCode: 'BA',
+        room: '201',
+      },
       opensAt: null,
       closesAt: null,
     });
@@ -255,7 +279,8 @@ describe('an unknown action', () => {
     const reply = await handle(body);
     expect(reply.status).toBe(400);
     if (typeof body === 'object' && body !== null && 'action' in body) {
-      expect(reply.body).toEqual({ error: 'invalid_input', problems: ['action must be status, submit, feedback_status or feedback.'] });
+      const problem = 'action must be status, submit, feedback_status or feedback.';
+      expect(reply.body).toEqual({ error: 'invalid_input', problems: [problem] });
     }
   });
 });
