@@ -7,7 +7,7 @@ import type { EventKind } from '../lib/posters';
 export const EVERYTHING_ELSE = {
   label: 'Everything else we do',
   title: 'Something for every week.',
-  summary: 'Four kinds of nights, all year round, one to a row. Open a poster to see it big.',
+  summary: 'Four kinds of nights, all year round! Open a poster to see it big.',
 } as const;
 
 /** What each kind of night is called on its row. */
