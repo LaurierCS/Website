@@ -1,9 +1,9 @@
 /**
  * Doug Launch: pull Doug back in the slingshot and let go to bring the towers down on the bugs. A run opens with
- * Doug hopping up onto the slingshot from the grass beside it; presses and keys wait until he's on it. A bug is out once
- * something hits it hard enough (a hard landing counts) or it leaves the stage. Each level gives a few shots;
- * clearing one moves on to the next with a bonus for each shot left, and running out with bugs still there ends
- * the game.
+ * Doug hopping up onto the slingshot from the grass beside it; presses and keys wait until he's on it. A bug is
+ * out once something hits it hard enough (a hard landing counts) or it leaves the stage. Each level gives a few
+ * shots; clearing one moves on to the next with a bonus for each shot left, and running out with bugs still
+ * there ends the game.
  *
  * The stage is the game's window, and Doug and the pieces can break out of it: a high shot leaves through the top
  * and drops back in, and whatever goes off the side or the bottom falls away down the page (`escapees`). Each
