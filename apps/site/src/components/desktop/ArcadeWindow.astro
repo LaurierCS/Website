@@ -1,0 +1,99 @@
+---
+/**
+ * arcade.exe on the desktop: a row of game cartridges, each with a scene from its game on the label. The picked
+ * one lifts and glows in its colour, its name and your best show under the row, and Press start opens the game in
+ * its own window over the desktop; while that game runs, the button closes it instead.
+ *
+ * Grown down the column beside a standing call (`tall:`), it turns into a handheld with the cartridges stacked
+ * beside it: the picked one sits in the handheld's slot, leaving a dashed space in the stack, and the handheld's
+ * start key starts it too. `lib/arcade-widget.ts` runs the picking; `scripts/desktop-windows.ts` opens and closes
+ * the window.
+ */
+import { ARCADE } from '../../content/arcade';
+import { GAME_IDS } from '../../lib/games/game';
+import SteadyLabel from '../ui/SteadyLabel.astro';
+import { SMALL_KEY } from '../ui/button-looks';
+import { CARTRIDGE_SHELL } from './arcade-looks';
+import CartridgeArt from './CartridgeArt.astro';
+import HomeWindow from './HomeWindow.astro';
+import PocketConsole from './PocketConsole.astro';
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+const first = GAME_IDS[0];
+const firstGame = ARCADE.games[first];
+
+// A cartridge: its shell in the game's accent, the label on top and the grip's ridges along the bottom. Picked,
+// it rises and glows in its own colour; the rest sit back a little. Stacked beside the handheld, the picked one
+// is in the handheld's slot, so its own place shows as an empty dashed outline.
+const CARTRIDGE = [
+  'flex flex-col gap-2 rounded-t-sm rounded-tr-2xl rounded-b-lg p-1.5 pb-2 opacity-70 transition-[translate,opacity,box-shadow] duration-(--dur-base) ease-(--ease-spring) hover:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-yellow aria-pressed:-translate-y-2 aria-pressed:opacity-100 aria-pressed:shadow-(--shadow-glow) motion-reduce:transition-none motion-reduce:aria-pressed:translate-y-0',
+  'desk:tall:gap-1 desk:tall:p-1 desk:tall:pb-1.5 desk:tall:aria-pressed:translate-y-0 desk:tall:aria-pressed:bg-transparent desk:tall:aria-pressed:shadow-none desk:tall:aria-pressed:outline-2 desk:tall:aria-pressed:-outline-offset-2 desk:tall:aria-pressed:outline-muted/60 desk:tall:aria-pressed:outline-dashed desk:tall:aria-pressed:*:invisible',
+].join(' ');
+const NAME =
+  'truncate text-xl font-extrabold group-data-[accent=orange]/arcade:text-orange group-data-[accent=pink]/arcade:text-pink group-data-[accent=sky]/arcade:text-sky group-data-[accent=yellow]/arcade:text-yellow';
+---
+
+<arcade-cabinet
+  data-home="arcade"
+  data-spot="c"
+  data-accent={firstGame.accent}
+  data-game={first}
+  class:list={['group/arcade block', className]}
+>
+  <HomeWindow fileName={ARCADE.fileName} look="arcade">
+    <div class="flex grow flex-col justify-between px-4 pt-4 pb-3.5 font-display desk:tall:min-h-0">
+      <div class="desk:tall:flex desk:tall:min-h-0 desk:tall:grow desk:tall:items-center desk:tall:justify-between">
+        <PocketConsole class="hidden desk:tall:block" />
+        <div
+          role="group"
+          aria-label={ARCADE.cartridgesLabel}
+          class="grid grid-cols-4 items-end gap-3 desk:max-w-86 desk:tall:flex desk:tall:w-11 desk:tall:flex-col desk:tall:gap-3"
+        >
+          {
+            GAME_IDS.map((game) => (
+              <button
+                type="button"
+                data-cartridge={game}
+                aria-pressed={game === first ? 'true' : 'false'}
+                aria-label={ARCADE.games[game].name}
+                tabindex={game === first ? 0 : -1}
+                class:list={[CARTRIDGE, CARTRIDGE_SHELL[ARCADE.games[game].accent]]}
+              >
+                <CartridgeArt game={game} />
+                <span class="flex justify-center gap-1.5 desk:tall:gap-1" aria-hidden="true">
+                  {[1, 2, 3, 4, 5].map(() => (
+                    <span class="h-2.5 w-1.5 rounded-xs bg-ink/30 desk:tall:h-1.5 desk:tall:w-1" />
+                  ))}
+                </span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="mt-3 flex items-center gap-3">
+        <div class="min-w-0 flex-1">
+          <p data-arcade-name class={NAME}>{firstGame.name}</p>
+          <p data-arcade-info class="truncate text-sm font-semibold text-muted desk:tall:text-xs">{firstGame.verb}</p>
+        </div>
+        <button
+          type="button"
+          data-arcade-start
+          data-open-window="game"
+          data-game={first}
+          aria-haspopup="dialog"
+          class={SMALL_KEY}
+        >
+          {/* One width whether it says Press start or Close game. */}
+          <SteadyLabel labels={[ARCADE.start, ARCADE.close]} />
+        </button>
+      </div>
+    </div>
+  </HomeWindow>
+</arcade-cabinet>
+
+<script>
+  import '../../scripts/arcade-cabinet';
+</script>

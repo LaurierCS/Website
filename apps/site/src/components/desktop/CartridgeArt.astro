@@ -1,0 +1,81 @@
+---
+/**
+ * The picture on a game's cartridge: a little scene from the game, as in the Figma arcade concept. Coco hopping a
+ * bracket, Coco between two stacks of books, Krill at the foot of the lanes, Doug in the slingshot aiming at a crate
+ * tower. Decoration: the cartridge's button says which game it is.
+ */
+import { MASCOTS } from '../../assets/brand';
+import type { GameId } from '../../lib/games/game';
+
+type Props = { game: GameId };
+
+const { game } = Astro.props;
+// The scene's own units; the picture scales to the cartridge.
+const VIEW = '0 0 66 58';
+// Coco Flap's two stacks: each book's top edge and its colour, the top stack then the bottom one.
+const BOOKS = [
+  [-2, 'fill-orange'],
+  [4, 'fill-sky'],
+  [10, 'fill-yellow'],
+  [38, 'fill-pink'],
+  [44, 'fill-yellow'],
+  [50, 'fill-sky'],
+  [56, 'fill-orange'],
+] as const;
+---
+
+<svg viewBox={VIEW} class="block w-full rounded-md bg-board" aria-hidden="true">
+  {
+    game === 'coco-hop' && (
+      <>
+        <line x1="0" y1="47" x2="66" y2="47" class="stroke-line" stroke-width="2" />
+        <text x="38" y="45" font-size="15" class="fill-pink font-display font-extrabold">
+          {'{}'}
+        </text>
+        <circle cx="8" cy="40" r="1.6" class="fill-muted" opacity="0.5" />
+        <circle cx="12" cy="33" r="1.6" class="fill-muted" opacity="0.7" />
+        <image href={MASCOTS.coco.src} x="14" y="4" width="22" height="24" transform="rotate(-10 25 16)" />
+      </>
+    )
+  }
+  {
+    game === 'coco-flap' && (
+      <>
+        {BOOKS.map(([y, color], index) => (
+          <rect x={index % 2 ? 38 : 36} y={y} width="16" height="5" rx="1" class={color} />
+        ))}
+        <path d="M2 25h6M2 30h4" class="stroke-file" stroke-width="1.5" stroke-linecap="round" />
+        <image href={MASCOTS.coco.src} x="10" y="18" width="18" height="19" transform="rotate(8 19 27)" />
+      </>
+    )
+  }
+  {
+    game === 'krill-crossing' && (
+      <>
+        <rect x="0" y="10" width="66" height="16" class="fill-chip" />
+        <rect x="0" y="30" width="66" height="14" class="fill-blue" opacity="0.35" />
+        <line x1="0" y1="18" x2="66" y2="18" class="stroke-file" stroke-width="1" stroke-dasharray="4 4" />
+        <rect x="8" y="13" width="14" height="9" rx="2" class="fill-orange" />
+        <rect x="40" y="12" width="22" height="12" rx="3" class="fill-yellow" />
+        {[4, 26, 48].map((x) => (
+          <rect x={x} y="33" width="14" height="8" rx="3" class="fill-file" />
+        ))}
+        <image href={MASCOTS.krill.src} x="27" y="42" width="12" height="16" />
+      </>
+    )
+  }
+  {
+    game === 'doug-launch' && (
+      <>
+        <line x1="0" y1="53" x2="66" y2="53" class="stroke-line" stroke-width="2" />
+        <path d="M9 52V40l-4-6M9 40l4-6" class="stroke-orange" stroke-width="2.5" stroke-linecap="round" fill="none" />
+        <path d="M18 26c12-14 24-14 30-2" class="stroke-muted" stroke-width="1.2" stroke-dasharray="2 3" fill="none" />
+        <rect x="44" y="40" width="14" height="12" rx="1" class="fill-orange" />
+        <rect x="46" y="28" width="12" height="12" rx="1" class="fill-orange" />
+        <rect x="47" y="19" width="10" height="9" rx="4.5" class="fill-pink" />
+        <rect x="50" y="16" width="4" height="4" rx="2" class="fill-file" />
+        <image href={MASCOTS.doug.src} x="2" y="22" width="17" height="16" />
+      </>
+    )
+  }
+</svg>
