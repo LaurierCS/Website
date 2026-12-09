@@ -164,3 +164,30 @@ describe('links it leaves to the browser', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 });
+
+describe('a glide asked for by another script', () => {
+  it('lands on the section the way a link does, then says it has arrived', async () => {
+    const { glideTo } = await import('../../src/scripts/smooth-scroll');
+    const section = document.getElementById('team');
+    if (!section) throw new Error('The section is missing.');
+    const arrived = vi.fn();
+
+    glideTo(section, { onArrive: arrived });
+
+    expect(scrollTo).toHaveBeenCalledWith(section, expect.objectContaining({ immediate: false }));
+    expect(arrived).not.toHaveBeenCalled();
+    scrollTo.mock.calls[0]?.[1].onComplete?.();
+    expect(arrived).toHaveBeenCalledOnce();
+    // Unlike a link, it leaves the address and the keyboard focus alone.
+    expect(location.hash).toBe('');
+    expect(document.activeElement).not.toBe(section);
+  });
+});
+
+describe('a glide to a place on the page, taking its own time', () => {
+  it('scrolls to the place, as slowly as it was asked to', async () => {
+    const { glideTo } = await import('../../src/scripts/smooth-scroll');
+    glideTo(1200, { seconds: 1.8 });
+    expect(scrollTo).toHaveBeenCalledWith(1200, expect.objectContaining({ duration: 1.8 }));
+  });
+});

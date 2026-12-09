@@ -171,7 +171,7 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
       </div>
 
       {/*
-        Rolling: the birds on the couch, bottom left beside the credits, watching them like a TV. Placed in the
+        Rolling: the mascots on the couch, bottom left beside the credits, watching them like a TV. Placed in the
         stills' grid cell but out of the layout, sunk partway over the footer (up to half its height, as far as the
         footer is tall), which leaves the stills more room, without making the page any taller. Where the footer's
         text sits on the left (from `nav`), it's placed a set distance from the left, so it stays clear of that
@@ -186,4 +186,7 @@ const people = new Set(crews.flatMap((crew) => crew.members.map((member) => memb
 
 <script>
   import '../../scripts/team-credits';
+  import { helpOntoCredits } from '../../scripts/credits-snap';
+
+  for (const credits of document.querySelectorAll<HTMLElement>('team-credits')) helpOntoCredits(credits);
 </script>

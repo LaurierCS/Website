@@ -11,7 +11,8 @@
  * someone leaving, until the next scroll down or until nobody has scrolled up for a few seconds.
  *
  * Pointing at the names (not the roles beside them) or at a print stops them, so a name can be read or its
- * LinkedIn clicked. They also wait while off screen, while paused, and while you're on another tab or in another
+ * LinkedIn clicked. They also wait until they're in full view (couch and all; `lib/full-view.ts`, and
+ * `scripts/credits-snap.ts` glides the page there), while paused, and while you're on another tab or in another
  * app, so coming back from a LinkedIn finds them where they were. Pointing at a name lifts that person's print, and
  * the other way round.
  *
@@ -19,6 +20,7 @@
  */
 import { gsap } from 'gsap';
 import { requiredData, requiredElement } from '../lib/dom';
+import { isInFullView } from '../lib/full-view';
 import { CREDITS_HOLD, CREDITS_RELEASE, GROUP_LIT } from './credits-events';
 
 /** How fast the credits roll, in pixels a second, and how long they take to slow to a stop or get going again. */
@@ -57,6 +59,7 @@ class TeamCredits extends HTMLElement {
   /** The credits roll where there's room and motion is allowed; anywhere else the contact sheet shows. */
   private rollCredits(): void {
     const credits = requiredElement<HTMLElement>(this, '[data-credits]');
+    const section = requiredElement<HTMLElement>(this, 'section');
     const track = requiredElement<HTMLElement>(credits, '[data-credits-track]');
     const pause = requiredElement<HTMLButtonElement>(this, '[data-pause]');
     const lines = [...this.querySelectorAll<HTMLElement>('[data-line]')];
@@ -104,6 +107,8 @@ class TeamCredits extends HTMLElement {
     let onNames = false;
     let onPrint = false;
     let onScreen = false;
+    // All of them on screen, couch and all: they only roll then, so nobody sees them start half cut off.
+    let inFullView = false;
     // On another tab (like the LinkedIn a name just opened), or in another app, like Discord. The window counts as
     // left once it loses focus, not before, so a page that opens without focus still rolls.
     let unfocused = false;
@@ -192,11 +197,12 @@ class TeamCredits extends HTMLElement {
     };
 
     /**
-     * The credits roll on their own only while they're on screen, and nobody is reading or has paused them. They
+     * The credits roll on their own only while they're in full view, and nobody is reading or has paused them. They
      * never stop dead: they slow down to a stop, and pick up speed again, like a reel winding down and up.
      */
     const go = (): void => {
-      const moving = rolling() && !paused && !held && !onNames && !onPrint && !leaving && onScreen && !away();
+      const moving =
+        rolling() && !paused && !held && !onNames && !onPrint && !leaving && onScreen && inFullView && !away();
       gsap.to(motor, { speed: moving ? 1 : 0, duration: EASE_S, ease: 'power2.out', overwrite: true });
     };
 
@@ -339,6 +345,16 @@ class TeamCredits extends HTMLElement {
       onScreen = entry?.isIntersecting === true;
       go();
     }).observe(credits);
+    // Whether they're in full view, checked as the page or the window moves; they start or slow when it changes.
+    const checkFullView = (): void => {
+      const now = isInFullView(section);
+      if (now === inFullView) return;
+      inFullView = now;
+      go();
+    };
+    window.addEventListener('scroll', checkFullView, { passive: true });
+    window.addEventListener('resize', checkFullView);
+    checkFullView();
     // Leaving the page stops the credits at once, so they're where they were when you come back.
     const leaveOrReturn = (): void => {
       if (away()) {

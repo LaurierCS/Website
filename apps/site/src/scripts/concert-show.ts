@@ -3,12 +3,14 @@
  * the lit cards of the groups it's given (or the "click me" beside them), on a computer with a mouse and motion
  * allowed. One song is picked at random; its clip fades in over the build-up, so the drop lands as the light does,
  * and the bars round the cards follow the music itself. "End the show", Esc, scrolling away or leaving the tab
- * fades it all out early. While it plays it asks the credits to hold still, so the cards stay put.
+ * fades it all out early. While it plays it asks the credits to hold still, so the cards stay put, and it tells
+ * them when it starts and ends, for the mascots on the couch to run off to it and come back.
  */
 import { gsap } from 'gsap';
 import { CONCERT, type ConcertSong } from '../content/concert';
 import { requiredElement } from '../lib/dom';
-import { CREDITS_HOLD, CREDITS_RELEASE } from './credits-events';
+import { CONCERT_END, CONCERT_START, CREDITS_HOLD, CREDITS_RELEASE } from './credits-events';
+import { bringIntoFullView } from './credits-snap';
 
 /** Where the show is: building up, at its peak, or fading out. Nothing while it isn't on. */
 type Phase = 'build' | 'peak' | 'out';
@@ -113,6 +115,11 @@ const BAR_STEP_PX = 9;
 const BAR_REACH_PX = 32;
 /** How far the page can scroll during the show before that counts as leaving, in pixels. */
 const SCROLL_AWAY_PX = 40;
+/**
+ * The longest the glide that brings the credits into full view can take before the show gives up on starting, in
+ * seconds: past the longest glide, so it only gives up when someone else moved the page and the glide never ended.
+ */
+const GLIDE_GIVE_UP_S = 2.5;
 /** The steady beat the bars fall back on when there's no music to follow, in beats a second. */
 const FALLBACK_BEATS_PER_S = 2;
 
@@ -138,6 +145,10 @@ class ConcertStage extends HTMLElement {
     '(min-width: 80rem) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
   );
   private credits!: HTMLElement;
+  /** The credits' section, brought into full view before the show starts. */
+  private section!: HTMLElement;
+  /** Set while the page glides the credits into full view after a click, before the show starts. */
+  private starting: gsap.core.Tween | null = null;
   private spreads: HTMLElement[] = [];
   private cards: HTMLElement[] = [];
   private hint!: HTMLButtonElement;
@@ -180,6 +191,7 @@ class ConcertStage extends HTMLElement {
     const credits = this.closest<HTMLElement>('team-credits');
     if (!credits) throw new Error('The concert has to sit inside the team credits.');
     this.credits = credits;
+    this.section = requiredElement<HTMLElement>(credits, 'section');
     const groups = (this.dataset.groups ?? '').split(',').filter(Boolean);
     // The prints' side only: a print is a direct child of its group (the stills' groups hold no people).
     this.spreads = groups.flatMap((group) => [...credits.querySelectorAll<HTMLElement>(`[data-group="${group}"]`)]);
@@ -213,7 +225,7 @@ class ConcertStage extends HTMLElement {
       if (!this.phase) this.credits.dispatchEvent(new Event(CREDITS_HOLD));
     });
     this.hint.addEventListener('pointerleave', () => {
-      if (!this.phase) this.credits.dispatchEvent(new Event(CREDITS_RELEASE));
+      if (!this.phase && !this.starting) this.credits.dispatchEvent(new Event(CREDITS_RELEASE));
     });
     for (const card of this.cards) {
       card.addEventListener('click', (event) => {
@@ -261,7 +273,7 @@ class ConcertStage extends HTMLElement {
   }
 
   private showHint(): void {
-    this.hint.hidden = !this.isLit() || this.phase !== null;
+    this.hint.hidden = !this.isLit() || this.phase !== null || this.starting !== null;
     if (!this.hint.hidden) this.placeHint();
   }
 
@@ -279,12 +291,41 @@ class ConcertStage extends HTMLElement {
     this.hint.style.setProperty('--y', `${box.top - 36 - 34 * unit}px`);
   }
 
-  /** Starts the show, with a song at random. */
+  /**
+   * Starts the show. The credits are held still and the page glides until they're in full view, couch and all, so
+   * the whole show is seen (half scrolled in, the bottom of it would be cut off); the show starts once it's there.
+   * Should something else move the page and the glide never end, it gives up and the credits roll on.
+   */
   private start(): void {
-    if (this.phase || !this.isLit()) return;
-    this.song = CONCERT.songs[Math.floor(Math.random() * CONCERT.songs.length)] ?? null;
-    if (!this.song) return;
+    if (this.phase || this.starting || !this.isLit()) return;
+    // Made on the click itself: browsers only let a page play sound in answer to one, and the show starts later.
+    this.context ??= new AudioContext();
+    void this.context.resume();
     this.credits.dispatchEvent(new Event(CREDITS_HOLD));
+    this.hint.hidden = true;
+    this.starting = gsap.delayedCall(GLIDE_GIVE_UP_S, () => {
+      this.starting = null;
+      this.credits.dispatchEvent(new Event(CREDITS_RELEASE));
+      this.showHint();
+    });
+    bringIntoFullView(this.section, () => {
+      if (!this.starting) return;
+      this.starting.kill();
+      this.starting = null;
+      this.play();
+    });
+  }
+
+  /** The show itself, with a song at random. */
+  private play(): void {
+    this.song = CONCERT.songs[Math.floor(Math.random() * CONCERT.songs.length)] ?? null;
+    // The presidents stopped being lit on the way (or there's nothing to play): no show, and the credits roll on.
+    if (this.phase || !this.isLit() || !this.song) {
+      this.credits.dispatchEvent(new Event(CREDITS_RELEASE));
+      this.showHint();
+      return;
+    }
+    this.credits.dispatchEvent(new Event(CONCERT_START));
     this.scrollAtStart = window.scrollY;
     this.hint.hidden = true;
     // The cards come up in front of the show, so the lights, laser sheets and bars are all behind them.
@@ -333,6 +374,7 @@ class ConcertStage extends HTMLElement {
     for (const stick of this.crowd.querySelectorAll('.concert-stick')) stick.remove();
     for (const cannon of this.querySelectorAll('[data-cannon]')) cannon.removeAttribute('data-fired');
     this.credits.dispatchEvent(new Event(CREDITS_RELEASE));
+    this.credits.dispatchEvent(new Event(CONCERT_END));
     this.showHint();
   }
 
@@ -736,7 +778,7 @@ class ConcertStage extends HTMLElement {
     audio.addEventListener('error', () => {
       this.playing = false;
     });
-    // Created on the click that starts the show: browsers only let a page play sound after one.
+    // Made on the click that started the show (`start`), when browsers allow sound.
     this.context ??= new AudioContext();
     const source = this.context.createMediaElementSource(audio);
     this.gain = this.context.createGain();

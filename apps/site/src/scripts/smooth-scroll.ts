@@ -2,7 +2,8 @@
  * Smooth scrolling on every page: the wheel and trackpad glide instead of stepping (Lenis), and a link to a section
  * of the same page (the header's Events or Team, "See what's on") scrolls there instead of jumping. It lands below
  * the sticky header, the address gets the section's #name like a normal link, and keyboard focus moves to the
- * section so Tab carries on from there. With reduced motion on, both stay the browser's own instant scroll.
+ * section so Tab carries on from there. With reduced motion on, both stay the browser's own instant scroll. Other
+ * scripts can send the page to a section, or anywhere, the same way (`glideTo`).
  *
  * Anything else that moves the page mid-glide, like dragging the scroll bar, takes over from the glide.
  */
@@ -78,20 +79,34 @@ document.addEventListener('click', (event) => {
 
   event.preventDefault();
   history.pushState(null, '', link.hash);
+  glideTo(section, {
+    onArrive: () => {
+      // Like a jump, the next Tab starts from the section. A section isn't focusable on its own, so it's made
+      // focusable by script only (-1 keeps it out of the Tab order).
+      if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
+      section.focus({ preventScroll: true });
+    },
+  });
+});
+
+/** How a glide goes: what runs once it's there, and how long it takes, if not as long as a link's would. */
+export type Glide = Readonly<{ onArrive?: () => void; seconds?: number }>;
+
+/**
+ * Scrolls the page the way a link does, to `target`: a section (landing below the sticky header) or a scroll
+ * position, in pixels. It glides (or goes straight there, with reduced motion), taking longer the further it is.
+ */
+export function glideTo(target: HTMLElement | number, { onArrive, seconds }: Glide = {}): void {
+  const distance = typeof target === 'number' ? target - window.scrollY : target.getBoundingClientRect().top;
   whenRunning(() =>
-    lenis.scrollTo(section, {
+    lenis.scrollTo(target, {
       immediate: reducedMotion.matches,
-      duration: linkScrollSeconds(Math.abs(section.getBoundingClientRect().top)),
+      duration: seconds ?? linkScrollSeconds(Math.abs(distance)),
       easing: easeInOutQuart,
-      onComplete: () => {
-        // Like a jump, the next Tab starts from the section. A section isn't focusable on its own, so it's made
-        // focusable by script only (-1 keeps it out of the Tab order).
-        if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
-        section.focus({ preventScroll: true });
-      },
+      onComplete: onArrive,
     }),
   );
-});
+}
 
 /**
  * Runs `scroll` now, or as soon as Lenis is running again. A link in a window (the phone menu, about.txt) is
