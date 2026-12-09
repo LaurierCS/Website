@@ -6,6 +6,7 @@ import {
   dayOfMonth,
   fullDate,
   longDate,
+  longWeekday,
   monthGrid,
   monthName,
   monthTitle,
@@ -84,6 +85,13 @@ describe('sentenceTime', () => {
   it('writes a time with a space before AM or PM', () => {
     expect(sentenceTime('19:02')).toBe('7:02 PM');
     expect(sentenceTime('00:05')).toBe('12:05 AM');
+  });
+});
+
+describe('longWeekday', () => {
+  it('names the day of the week in full', () => {
+    expect(longWeekday('2026-11-19')).toBe('Thursday');
+    expect(longWeekday('2026-12-12')).toBe('Saturday');
   });
 });
 

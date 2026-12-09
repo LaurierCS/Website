@@ -1,0 +1,21 @@
+---
+/**
+ * A button's label that changes (like Press start and Close game) without the button changing size. Every label
+ * sits hidden in the same spot as the one showing, so the button is as wide as the longest. The first label shows;
+ * a script swaps the text of the one marked `data-label`. Only that one is read out.
+ */
+type Props = { labels: readonly string[] };
+
+const { labels } = Astro.props;
+---
+
+<span class="grid justify-items-center">
+  <span data-label class="col-start-1 row-start-1">{labels[0]}</span>
+  {
+    labels.map((label) => (
+      <span aria-hidden="true" class="invisible col-start-1 row-start-1">
+        {label}
+      </span>
+    ))
+  }
+</span>

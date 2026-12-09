@@ -114,6 +114,11 @@ export function fullDate(date: IsoDate): string {
 const LONG_WEEKDAY = parts({ weekday: 'long' });
 const LONG_MONTH = parts({ month: 'long' });
 
+/** "Thursday" for 2026-11-19: the day of the week in full, the way the home page's poll says when it closes. */
+export function longWeekday(date: IsoDate): string {
+  return LONG_WEEKDAY.format(asUtc(date));
+}
+
 /** "Thursday 19 November": a day in words, the way the event page says when it is. */
 export function longDate(date: IsoDate): string {
   return `${LONG_WEEKDAY.format(asUtc(date))} ${dayOfMonth(date)} ${LONG_MONTH.format(asUtc(date))}`;

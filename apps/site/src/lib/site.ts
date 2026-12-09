@@ -6,15 +6,16 @@
 /**
  * A section of the home page, linked from the header and from the page for an address that doesn't exist. The
  * link names the home page too (`/#events`), so it works from any page, like an event's; on the home page it just
- * scrolls to the section. `icon` is a Lucide icon's name, shown where the link has room for one.
+ * scrolls to the section. `icon` is a Lucide icon's name, shown where the link has room for one. `short` is a
+ * one-word name for where there's only room for that, like under a tile in a phone's dock.
  */
-export type PageLink = Readonly<{ label: string; href: `/#${string}`; icon: string }>;
+export type PageLink = Readonly<{ label: string; short: string; href: `/#${string}`; icon: string }>;
 
 export const PAGE_LINKS: readonly PageLink[] = [
-  { label: 'Events', href: '/#events', icon: 'calendar' },
-  { label: 'What we host', href: '/#what-we-host', icon: 'mic' },
-  { label: 'Resources', href: '/#resources', icon: 'folder-open' },
-  { label: 'Team', href: '/#team', icon: 'users' },
+  { label: 'Events', short: 'Schedule', href: '/#events', icon: 'calendar' },
+  { label: 'What we host', short: 'Events', href: '/#what-we-host', icon: 'mic' },
+  { label: 'Resources', short: 'Resources', href: '/#resources', icon: 'folder-open' },
+  { label: 'Team', short: 'Team', href: '/#team', icon: 'users' },
 ];
 
 /** The accounts we link to. Each one has an icon of the same name in `components/ui/social-icons.ts`. */
