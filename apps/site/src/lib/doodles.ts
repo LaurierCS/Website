@@ -15,6 +15,9 @@ export type DoodleColor = (typeof DOODLE_COLORS)[number];
 /** The largest board unit; points run from 0 to this, both ways. */
 export const BOARD_UNITS = 1000;
 
+/** How many of the newest strokes the board draws; the admin shows the same number. */
+export const STROKES_SHOWN = 2000;
+
 const StrokeSchema = z
   .object({
     id: z.number().int(),

@@ -13,6 +13,18 @@
 @custom-variant short-stage (@media (max-height: 68rem));
 
 /*
+ * `standing:`: the desktop's call window, and everything in it, while it stands up in one column on the left or
+ * right of the windows (its `data-place`). Only the call has a place; the other windows have spots.
+ */
+@custom-variant standing (&:where([data-place="left"], [data-place="right"], [data-place="left"] *, [data-place="right"] *));
+
+/*
+ * `tall:`: inside the desktop window that grows down the column beside a standing call (its `data-tall`), which
+ * shows a taller version of itself there.
+ */
+@custom-variant tall (&:where([data-tall] *));
+
+/*
  * Tailwind utilities map onto the brand tokens and nothing else: the default palette and fonts are switched
  * off, so `bg-pink` works and `bg-purple-500` does not.
  */
@@ -23,6 +35,10 @@
   --color-raised: var(--bg-raised);
   --color-window: var(--bg-window);
   --color-titlebar: var(--bg-titlebar);
+  --color-titlebar-poll: var(--bg-titlebar-poll);
+  --color-titlebar-calendar: var(--bg-titlebar-calendar);
+  --color-titlebar-arcade: var(--bg-titlebar-arcade);
+  --color-dock-bin: var(--dock-bin);
   --color-chip: var(--bg-chip);
   --color-line: var(--border);
   --color-line-quiet: var(--border-quiet);
@@ -35,6 +51,7 @@
   --color-repo: var(--bg-repo);
   --color-board: var(--bg-board);
   --color-file: var(--bg-file);
+  --color-live: var(--live);
   --color-github-action: var(--brand-github-action);
   --color-pink: var(--pink);
   --color-orange: var(--orange);
@@ -61,6 +78,9 @@
   --font-sans: var(--font-body);
   --font-mono: var(--font-code);
   --tracking-label: var(--label-spacing);
+  --text-2xs: var(--type-tiny);
+  --text-name: var(--type-name);
+  --text-name--line-height: var(--name-leading);
   --tracking-credit: var(--credit-spacing);
 
   --ease-brand: var(--ease-out);
@@ -94,6 +114,24 @@
   @keyframes typing-dot {
     0%, 60%, 100% { translate: 0 0; opacity: 0.5; }
     30% { translate: 0 -40%; opacity: 1; }
+  }
+
+  /* The crew-cam's LED strips going round the rainbow, slowly enough to read as a glow rather than a light show. */
+  --animate-rainbow: rainbow var(--dur-rainbow) linear infinite;
+
+  @keyframes rainbow {
+    to { filter: hue-rotate(1turn); }
+  }
+
+  /*
+   * The crew-cam's TV and arcade screens playing their loops: the picture slides along a frame at a time, like a
+   * sprite. The 4 is the number of frames in each loop picture.
+   */
+  --animate-tv-loop: screen-loop var(--dur-tv-loop) steps(4) infinite;
+  --animate-arcade-loop: screen-loop var(--dur-arcade-loop) steps(4) infinite;
+
+  @keyframes screen-loop {
+    to { translate: -100% 0; }
   }
 
   /* The desktop terminal's cursor waiting at the prompt: on, off, on, like a real one. */
@@ -166,13 +204,14 @@
 
   /*
    * An open menu or poster is a modal, so the page behind it stays put. The scrollbar's space stays reserved, so
-   * hiding the scrollbar doesn't widen the page and nudge everything sideways as one opens.
+   * hiding the scrollbar doesn't widen the page and nudge everything sideways as one opens. Only a modal locks it:
+   * the desktop's windows sit in the page side by side (open, not modal), and the page keeps scrolling round them.
    */
   html {
     scrollbar-gutter: stable;
   }
 
-  html:has(dialog[open]) {
+  html:has(dialog:modal) {
     overflow: hidden;
   }
 
@@ -180,6 +219,17 @@
     min-height: 100dvh;
     /* The paper plane flies in and out past the screen's edges; that must never add a sideways scroll. */
     overflow-x: clip;
+    /*
+     * Pictures, buttons and cards don't select: a click or drag that strays over them used to tint them yellow.
+     * What's there to be read and copied, the paragraphs and headings, still selects (below), and so does
+     * whatever is typed into a field.
+     */
+    user-select: none;
+  }
+
+  /* `:where` adds no weight, so a heading or paragraph that's part of a control can still turn it off. */
+  :where(p, h1, h2, h3, h4, h5, h6, blockquote, input, textarea, [contenteditable]) {
+    user-select: text;
   }
 
   /* The tilted icon pattern, faint, behind everything. */
