@@ -1,11 +1,12 @@
 /**
- * Cropping a chosen photo to a square before it is kept, for photos the site shows in a circle. The photo sits
- * under a round window: drag it to move, use the slider to zoom. It is the browser's own modal dialog, so focus
- * stays inside and Escape cancels; on phones it sits at the bottom of the screen. Render it only while cropping.
+ * Cropping a chosen photo to the shape the site shows it in before it is kept: a square under a round window for
+ * photos shown in a circle, or a 4:5 poster under a rectangle. Drag the photo to move it, use the slider to zoom.
+ * It is the browser's own modal dialog, so focus stays inside and Escape cancels; on phones it sits at the bottom
+ * of the screen. Render it only while cropping.
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import Cropper from 'react-easy-crop';
-import { type CropArea, cropToSquare } from '../../lib/ui/crop-image';
+import { CROP_SHAPES, type CropArea, type CropShape, cropPhoto } from '../../lib/ui/crop-image';
 import type { CheckedImage } from '../../lib/ui/images';
 import { usePreviewUrl } from '../../hooks/usePreviewUrl';
 import { Button } from './Button';
@@ -13,15 +14,34 @@ import { Button } from './Button';
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 
-type SquareCropDialogProps = {
+/** What the dialog says, and the cropper's window, for each shape. */
+const FOR_SHAPE = {
+  square: {
+    title: 'Crop the photo',
+    hint: 'It shows in a circle on the site. Drag to move it, and zoom to fit their face.',
+    keep: 'Use this photo',
+    window: 'round',
+  },
+  poster: {
+    title: 'Crop the poster',
+    hint: 'It hangs on the clubhouse wall in a 4:5 frame. Drag to move it, and zoom to fit the part to show.',
+    keep: 'Use this poster',
+    window: 'rect',
+  },
+} as const;
+
+type CropDialogProps = {
   image: CheckedImage;
+  shape: CropShape;
   onCropped: (image: CheckedImage) => void;
   /** Called with why it failed, in words for the person, when the photo can't be cropped. */
   onFailed: (reason: string) => void;
   onCancel: () => void;
 };
 
-export function SquareCropDialog({ image, onCropped, onFailed, onCancel }: SquareCropDialogProps) {
+export function CropDialog({ image, shape, onCropped, onFailed, onCancel }: CropDialogProps) {
+  const copy = FOR_SHAPE[shape];
+  const { width, height } = CROP_SHAPES[shape];
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const zoomId = useId();
@@ -41,7 +61,7 @@ export function SquareCropDialog({ image, onCropped, onFailed, onCancel }: Squar
   async function keepCrop(chosen: CropArea) {
     setCropping(true);
     try {
-      onCropped(await cropToSquare(image, chosen));
+      onCropped(await cropPhoto(image, chosen, shape));
     } catch {
       onFailed("That photo couldn't be cropped. Try saving it as a JPG or PNG first, then choose it again.");
     }
@@ -60,9 +80,9 @@ export function SquareCropDialog({ image, onCropped, onFailed, onCancel }: Squar
     >
       <div className="grid gap-4 rounded-t-card border border-line bg-card px-5 pt-5 pb-7 shadow-(--shadow-float) sm:rounded-card sm:px-7 sm:py-6">
         <h2 id={titleId} className="text-2xl font-extrabold">
-          Crop the photo
+          {copy.title}
         </h2>
-        <p className="text-sm text-text-2">It shows in a circle on the site. Drag to move it, and zoom to fit their face.</p>
+        <p className="text-sm text-text-2">{copy.hint}</p>
 
         <div className="relative h-72 overflow-hidden rounded-field bg-deep sm:h-80">
           {photoUrl && (
@@ -72,8 +92,8 @@ export function SquareCropDialog({ image, onCropped, onFailed, onCancel }: Squar
               zoom={zoom}
               minZoom={MIN_ZOOM}
               maxZoom={MAX_ZOOM}
-              aspect={1}
-              cropShape="round"
+              aspect={width / height}
+              cropShape={copy.window}
               showGrid={false}
               onCropChange={setPosition}
               onZoomChange={setZoom}
@@ -102,9 +122,9 @@ export function SquareCropDialog({ image, onCropped, onFailed, onCancel }: Squar
           <Button variant="quiet" size="small" onClick={onCancel} disabled={cropping}>
             Cancel
           </Button>
-          {/* Off until the cropper has measured the photo and reported the square to keep. */}
+          {/* Off until the cropper has measured the photo and reported the part to keep. */}
           <Button variant="primary" size="small" disabled={area === null || cropping} onClick={() => area && void keepCrop(area)}>
-            {cropping ? 'Cropping…' : 'Use this photo'}
+            {cropping ? 'Cropping…' : copy.keep}
           </Button>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { cropToSquare } from '../../src/lib/ui/crop-image';
+import { cropPhoto } from '../../src/lib/ui/crop-image';
 import { UnavailableError } from '../../src/lib/server/errors';
 import { createMember, getMember, listTeam, updateMember } from '../../src/lib/data/team';
 import type { TeamMember } from '../../src/types/team';
@@ -97,7 +97,7 @@ describe('NewMemberPage', () => {
   });
 
   it('crops a chosen photo to a square and saves the cropped one', async () => {
-    vi.mocked(cropToSquare).mockResolvedValue(CROPPED);
+    vi.mocked(cropPhoto).mockResolvedValue(CROPPED);
     vi.mocked(createMember).mockResolvedValue();
     renderApp('/team/new');
 
@@ -112,7 +112,7 @@ describe('NewMemberPage', () => {
     await userEvent.click(await within(dialog).findByRole('button', { name: 'Pick this square' }));
     await userEvent.click(keepCrop);
 
-    expect(cropToSquare).toHaveBeenCalledWith({ file: PHOTO, extension: 'png' }, SQUARE);
+    expect(cropPhoto).toHaveBeenCalledWith({ file: PHOTO, extension: 'png' }, SQUARE, 'square');
     expect(await screen.findByRole('img', { name: 'The new picture' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
@@ -129,11 +129,11 @@ describe('NewMemberPage', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'The new picture' })).not.toBeInTheDocument();
-    expect(cropToSquare).not.toHaveBeenCalled();
+    expect(cropPhoto).not.toHaveBeenCalled();
   });
 
   it("says so when the photo can't be cropped", async () => {
-    vi.mocked(cropToSquare).mockRejectedValue(new Error('no canvas'));
+    vi.mocked(cropPhoto).mockRejectedValue(new Error('no canvas'));
     renderApp('/team/new');
 
     const picker = await screen.findByLabelText(/Choose a picture/);

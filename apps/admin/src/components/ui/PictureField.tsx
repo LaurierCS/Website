@@ -1,24 +1,28 @@
 /**
- * Choosing a picture: pick a file (or drag one in on a computer), crop it to a square first when the field is
- * `shape="square"`, see it as a taped print before saving, or remove the current one. Only files `checkImage`
+ * Choosing a picture: pick a file (or drag one in on a computer), crop it first when the field has a `shape`, see it
+ * as a taped print before saving, or remove the current one. Only files `checkImage`
  * accepts get through; anything else shows why under the field. Nothing is uploaded here: the field reports a
  * `PictureChange` and saving applies it.
  */
 import { RotateCw, Trash, Upload } from 'lucide-react';
 import { useState } from 'react';
+import type { CropShape } from '../../lib/ui/crop-image';
 import { ACCEPTED_IMAGE_TYPES, type CheckedImage, checkImage, fileSize, IMAGE_RULES, type PictureChange } from '../../lib/ui/images';
 import { Button } from './Button';
 import { buttonClasses } from './button-styles';
 import { FieldError } from './FieldError';
 import { type DropTargetProps, PictureDropZone } from './PictureDropZone';
 import { PicturePrint } from './PicturePrint';
-import { SquareCropDialog } from './SquareCropDialog';
+import { CropDialog } from './CropDialog';
 
 type PictureFieldProps = {
   id: string;
   label: string;
-  /** "square" crops a chosen picture to a square before keeping it, for photos the site shows in a circle. */
-  shape?: 'free' | 'square';
+  /**
+   * A shape crops a chosen picture to it before keeping it: "square" for photos the site shows in a circle,
+   * "poster" for the 4:5 room poster. "free" keeps the picture as it is.
+   */
+  shape?: 'free' | CropShape;
   /** The picture saved now, if any. */
   currentUrl: string | null;
   /** The picture to show for `value`, from `useShownPicture`. */
@@ -41,7 +45,7 @@ export function PictureField({
 }: PictureFieldProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  // A square picture waiting to be cropped, before it becomes the field's value.
+  // A picture waiting to be cropped to the field's shape, before it becomes the field's value.
   const [toCrop, setToCrop] = useState<CheckedImage | null>(null);
   const newFile = value.kind === 'replace' ? value.image.file : null;
   const rulesId = `${id}-rules`;
@@ -55,7 +59,7 @@ export function PictureField({
       return;
     }
     setProblem(null);
-    if (shape === 'square') setToCrop(check.image);
+    if (shape !== 'free') setToCrop(check.image);
     else onChange({ kind: 'replace', image: check.image });
   }
 
@@ -157,9 +161,10 @@ export function PictureField({
 
       {problem && <FieldError id={problemId}>{problem}</FieldError>}
 
-      {toCrop && (
-        <SquareCropDialog
+      {toCrop && shape !== 'free' && (
+        <CropDialog
           image={toCrop}
+          shape={shape}
           onCropped={(image) => {
             setToCrop(null);
             onChange({ kind: 'replace', image });
