@@ -4,7 +4,8 @@ import { FeedbackSchema, type Feedback } from '../../types/feedback';
 import { UnavailableError } from '../server/errors';
 import { getSupabase } from '../server/supabase';
 
-const FEEDBACK_COLUMNS = 'attendance_id,event_id,rating,comment,created_at,updated_at,event_attendance(first_name,last_name,email)';
+const FEEDBACK_COLUMNS =
+  'attendance_id,event_id,rating,comment,created_at,updated_at,event_attendance(first_name,last_name,email)';
 
 const FeedbackRowSchema = z.object({
   attendance_id: z.uuid(),
@@ -29,12 +30,19 @@ export async function listFeedback(eventId: string): Promise<readonly Feedback[]
   return data.flatMap((row) => toFeedback(row) ?? []);
 }
 
-/** Refresh the event after a response is added or edited. Refetching supplies its joined name and replaces by attendance id. */
+/**
+ * Refresh the event after a response is added or edited. Refetching supplies its joined name and replaces by
+ * attendance id.
+ */
 export function watchFeedback(eventId: string, onChange: () => void): () => void {
   const supabase = getSupabase();
   const channel = supabase
     .channel(`event-feedback-${eventId}`)
-    .on('postgres_changes', { event: '*', schema: 'v2', table: 'event_feedback', filter: `event_id=eq.${eventId}` }, onChange)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'v2', table: 'event_feedback', filter: `event_id=eq.${eventId}` },
+      onChange,
+    )
     .subscribe();
   return () => {
     void supabase.removeChannel(channel);

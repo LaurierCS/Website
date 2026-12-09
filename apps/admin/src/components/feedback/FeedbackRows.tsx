@@ -25,7 +25,11 @@ export function FeedbackRows({ rows, newest, now, onComment }: {
           <div className="grid min-w-0 gap-1">
             <div className="flex flex-wrap items-center gap-x-2 text-sm font-semibold">
               <RatingStars rating={feedback.rating} />
-              <span>{feedback.rating} · {clubTime(feedback.createdAt)}{edited && ` ${words.edited}`}{justNow && ` ${words.justNow}`}</span>
+              <span>
+                {feedback.rating} · {clubTime(feedback.createdAt)}
+                {edited && ` ${words.edited}`}
+                {justNow && ` ${words.justNow}`}
+              </span>
             </div>
             {feedback.comment ? (
               <button type="button" onClick={() => onComment(feedback)} className="w-fit max-w-full cursor-pointer truncate text-left text-sm text-text-2 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink" aria-label={`Read comment by ${feedback.firstName} ${feedback.lastName}`}>

@@ -39,7 +39,9 @@ describe('listFeedback', () => {
       createdAt: ROW.created_at,
       updatedAt: ROW.updated_at,
     }]);
-    expect(select).toHaveBeenCalledWith('attendance_id,event_id,rating,comment,created_at,updated_at,event_attendance(first_name,last_name,email)');
+    expect(select).toHaveBeenCalledWith(
+      'attendance_id,event_id,rating,comment,created_at,updated_at,event_attendance(first_name,last_name,email)',
+    );
     expect(eq).toHaveBeenCalledWith('event_id', EVENT_ID);
     expect(order).toHaveBeenCalledWith('created_at', { ascending: false });
   });

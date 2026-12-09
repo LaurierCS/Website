@@ -7,7 +7,13 @@ import { RotateCw, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { generatePath } from 'react-router';
 import { useRemoveAttendee } from '../../hooks/useAttendance';
-import { type DoorListSort, NEWEST_FIRST, nextSort, sortAttendees, type SortColumn } from '../../lib/checkin/door-list';
+import {
+  type DoorListSort,
+  NEWEST_FIRST,
+  nextSort,
+  sortAttendees,
+  type SortColumn,
+} from '../../lib/checkin/door-list';
 import { attendanceExport } from '../../lib/csv/attendance-csv';
 import { csvFile } from '../../lib/csv/csv-formats';
 import { messageFor } from '../../lib/server/errors';
@@ -113,7 +119,9 @@ export function DoorList({ eventId, attendance, now }: DoorListProps) {
             <DoorListRows
               rows={rows}
               rowKey={(attendee) => attendee.id}
-              renderRow={(attendee) => <DoorAttendeeRow attendee={attendee} now={now} onOpen={setOpen} onRemove={setRemoving} />}
+              renderRow={(attendee) => (
+                <DoorAttendeeRow attendee={attendee} now={now} onOpen={setOpen} onRemove={setRemoving} />
+              )}
             />
           </div>
           {sorted.length > SHOWN_AT_FIRST && (

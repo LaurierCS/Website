@@ -9,7 +9,9 @@ export const NEWEST_FEEDBACK_FIRST: FeedbackSort = { column: 'createdAt', direct
 const FEEDBACK_COLLATOR = new Intl.Collator('en-CA', { sensitivity: 'base', numeric: true });
 
 export function nextFeedbackSort(current: FeedbackSort, column: FeedbackSortColumn): FeedbackSort {
-  if (current.column === column) return { column, direction: current.direction === 'ascending' ? 'descending' : 'ascending' };
+  if (current.column === column) {
+    return { column, direction: current.direction === 'ascending' ? 'descending' : 'ascending' };
+  }
   return column === 'createdAt' ? NEWEST_FEEDBACK_FIRST : { column, direction: 'ascending' };
 }
 
@@ -19,7 +21,12 @@ export function sortFeedback(rows: readonly Feedback[], sort: FeedbackSort): Fee
   return [...rows].sort((a, b) => {
     const left = sort.column === 'comment' ? a.comment ?? '' : a[sort.column];
     const right = sort.column === 'comment' ? b.comment ?? '' : b[sort.column];
-    const order = sort.column === 'rating' ? Number(left) - Number(right) : sort.column === 'createdAt' ? -newestFirst(a, b) : FEEDBACK_COLLATOR.compare(String(left), String(right));
+    const order =
+      sort.column === 'rating'
+        ? Number(left) - Number(right)
+        : sort.column === 'createdAt'
+          ? -newestFirst(a, b)
+          : FEEDBACK_COLLATOR.compare(String(left), String(right));
     return order * sign || newestFirst(a, b);
   });
 }

@@ -2,7 +2,9 @@
 import type { CsvExport } from './csv-formats';
 import type { Feedback } from '../../types/feedback';
 
-export const feedbackExport: CsvExport<'first_name' | 'last_name' | 'email' | 'rating' | 'comment' | 'sent_at', Feedback> = {
+type FeedbackColumn = 'first_name' | 'last_name' | 'email' | 'rating' | 'comment' | 'sent_at';
+
+export const feedbackExport: CsvExport<FeedbackColumn, Feedback> = {
   fileName: 'event-feedback',
   columns: ['first_name', 'last_name', 'email', 'rating', 'comment', 'sent_at'],
   toRow: (row) => ({
