@@ -18,8 +18,17 @@ import star4 from './doodles/star-4.svg';
 import coco from './mascots/coco.png';
 import doug from './mascots/doug.png';
 import dougSuit from './mascots/doug-suit.png';
+import couchCoco from './mascots/couch/coco.png';
+import couchDoug from './mascots/couch/doug.png';
+import couchKrill from './mascots/couch/krill.png';
 import krill from './mascots/krill.png';
-import owl from './mascots/owl.png';
+import krillStamp from './mascots/krill-stamp.png';
+import raveCoco from './mascots/rave/coco.png';
+import raveDoug from './mascots/rave/doug.png';
+import raveKrill from './mascots/rave/krill.png';
+import runCoco from './mascots/run/coco.png';
+import runDoug from './mascots/run/doug.png';
+import runKrill from './mascots/run/krill.png';
 import cocoFace from './mascots/faces/coco.png';
 import dougFace from './mascots/faces/doug.png';
 import krillFace from './mascots/faces/krill.png';
@@ -36,8 +45,24 @@ import roomFloor from './objects/room-floor.svg';
 export const MASCOTS = { coco, doug, krill } as const;
 export type MascotName = keyof typeof MASCOTS;
 
-/** The owl who runs the LCS ticket booth in "Coming up", peeking out from behind it. */
-export const BOOTH_OWL = owl;
+/** Krill, who runs the LCS ticket booth in "Coming up", peeking out from behind it with the "Next up" stamp. */
+export const BOOTH_KRILL = krillStamp;
+
+/**
+ * The three on the couch beside the team credits, in their movie night 3D glasses: `seated` from behind, facing
+ * the credits, and `running` from the front, facing right, for when they get up and run off to the concert.
+ */
+export const COUCH_CREW = {
+  doug: { seated: couchDoug, running: runDoug },
+  coco: { seated: couchCoco, running: runCoco },
+  krill: { seated: couchKrill, running: runKrill },
+} as const satisfies Record<MascotName, Readonly<{ seated: ImageMetadata; running: ImageMetadata }>>;
+
+/** The three dressed for the concert (shutter shades, a gold chain, glow sticks), crowd-surfing over the crowd. */
+export const RAVE_MASCOTS = { coco: raveCoco, doug: raveDoug, krill: raveKrill } as const satisfies Record<
+  MascotName,
+  ImageMetadata
+>;
 
 /** Doug dressed up for Meet the Professionals, on the ask for its next speakers. */
 export const DOUG_IN_A_SUIT = dougSuit;

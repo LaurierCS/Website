@@ -62,6 +62,11 @@ describe('ComingUp', () => {
     expect(getAllByText(getByRole(page, 'list', { name: 'Next events' }), 'Upcoming').length).toBeGreaterThanOrEqual(2);
   });
 
+  it('has Krill, holding the stamp, running the ticket booth', async () => {
+    const page = await renderComingUp(upcoming);
+    expect(page.querySelector('[data-booth-krill] img')?.getAttribute('src')).toContain('krill-stamp');
+  });
+
   it('says TBA when the time or room is not known yet', async () => {
     const tickets = getByRole(await renderComingUp(upcoming), 'list', { name: 'Next events' });
     expect(getByText(tickets, 'Time TBA')).toBeDefined();

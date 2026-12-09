@@ -4,16 +4,16 @@
  * the "click me" beside them, and for 40 seconds the page dims, two spotlights by the header swing onto the
  * cards, LED rails light up, a disco ball drops in, sheets of laser light open out from behind the photos through
  * drifting haze, the cards and the bars round them move with the music, and a crowd goes off along the bottom: a
- * wave at the drop, hops on the beat, light sticks thrown up, signs, and a mascot crowd-surfing across every few
- * seconds, lit by spotlights that sweep the crowd and follow the surfers. Confetti cannons fire at the drop and
- * again in the finale, and a record player in the corner shows the song. "End the show",
- * Esc or scrolling away stops it early. Computers with a mouse only, and never with reduced motion
+ * wave at the drop, hops on the beat, light sticks thrown up, signs, and a mascot in their rave outfit
+ * crowd-surfing across every few seconds, lit by spotlights that sweep the crowd and follow the surfers. Confetti
+ * cannons fire at the drop and again in the finale, and a record player in the corner shows the song. "End the
+ * show", Esc or scrolling away stops it early. Computers with a mouse only, and never with reduced motion
  * (`scripts/concert-show.ts`).
  *
  * It sits on top of the credits and only borrows them: it finds the cards of the groups it's given, and asks the
  * credits to hold still while it plays. Taking it out is this file, its script, its styles and the songs.
  */
-import { MASCOTS } from '../../assets/brand';
+import { RAVE_MASCOTS } from '../../assets/brand';
 import { CONCERT } from '../../content/concert';
 import { linkTarget } from '../../lib/links';
 import '../../styles/concert.css';
@@ -53,8 +53,8 @@ const people = (() => {
     };
   });
 })();
-/** The crowd surfers' pictures, by name, for the script to pass over the crowd in turn. */
-const surfers = CONCERT.surfers.map((name) => MASCOTS[name].src).join(' ');
+/** The crowd surfers' pictures, dressed for the show, for the script to pass over the crowd in turn. */
+const surfers = CONCERT.surfers.map((name) => RAVE_MASCOTS[name].src).join(' ');
 ---
 
 <concert-stage data-groups={groups.join(',')}>

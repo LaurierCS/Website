@@ -2,8 +2,8 @@
  * Brings "Coming up" to life. The first time it comes into view, the event days light up (CSS, staggered from
  * `components/events/print-timing.ts`) and the ticket booth prints the tickets: the booth judders and its slot
  * glows, each ticket feeds out of the slot in little jerks and drops onto the pile, and once they are all down
- * the owl walks over to the booth's right end and leans in as the "Next up" stamp slams onto the first, as if
- * she stamped it. Pointing at, or focusing, a ticket or its day lifts the other one too. The arrows step between
+ * Krill walks over to the booth's right end and leans in as the "Next up" stamp slams onto the first, as if
+ * Krill stamped it. Pointing at, or focusing, a ticket or its day lifts the other one too. The arrows step between
  * months. Clicking another event's day reprints its ticket on top of the pile (one short feed, the three sliding
  * down and fading back); picking another day swaps it, and the same day again or "Back to what's next" feeds it
  * back into the slot. With reduced motion everything is simply there, and swaps are instant.
@@ -13,9 +13,9 @@ import {
   DROP_S,
   FEED_S,
   FEED_STEPS,
-  OWL_LEAN_DEG,
-  OWL_WADDLE_S,
-  OWL_WALK_S,
+  KRILL_LEAN_DEG,
+  KRILL_WADDLE_S,
+  KRILL_WALK_S,
   PILE_SHIFT_S,
   PRINT_START_S,
   REPRINT_S,
@@ -27,8 +27,8 @@ import { requiredData, requiredElement } from '../lib/dom';
 const JUDDER_PX = 1.5;
 const JUDDER_S = 0.05;
 const JUDDERS = Math.round(FEED_S / JUDDER_S) - 1;
-/** How far the owl rocks from side to side as she waddles to the stamp, in degrees. */
-const OWL_WADDLE_DEG = 6;
+/** How far Krill rocks from side to side, waddling to the stamp, in degrees. */
+const KRILL_WADDLE_DEG = 6;
 
 class ComingUp extends HTMLElement {
   private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -153,31 +153,31 @@ class ComingUp extends HTMLElement {
     }
 
     if (stamp) {
-      // The owl walks from the booth's left end to its right end, waddling, to bring the stamp down.
-      const owl = requiredElement<HTMLElement>(this, '[data-booth-owl]');
-      const walk = booth.offsetWidth - owl.offsetWidth - 2 * owl.offsetLeft;
+      // Krill walks from the booth's left end to its right end, waddling, to bring the stamp down.
+      const krill = requiredElement<HTMLElement>(this, '[data-booth-krill]');
+      const walk = booth.offsetWidth - krill.offsetWidth - 2 * krill.offsetLeft;
       timeline
-        .to(owl, { x: walk, duration: OWL_WALK_S, ease: 'power1.inOut' }, '+=0.1')
+        .to(krill, { x: walk, duration: KRILL_WALK_S, ease: 'power1.inOut' }, '+=0.1')
         .fromTo(
-          owl,
-          { rotation: -OWL_WADDLE_DEG },
+          krill,
+          { rotation: -KRILL_WADDLE_DEG },
           {
-            rotation: OWL_WADDLE_DEG,
-            duration: OWL_WADDLE_S,
+            rotation: KRILL_WADDLE_DEG,
+            duration: KRILL_WADDLE_S,
             ease: 'sine.inOut',
             yoyo: true,
-            repeat: Math.round(OWL_WALK_S / OWL_WADDLE_S) - 1,
+            repeat: Math.round(KRILL_WALK_S / KRILL_WADDLE_S) - 1,
           },
           '<',
         )
-        // Swap the walk's offset, measured at today's width, for a spot pinned to the booth's right end, so she
+        // Swap the walk's offset, measured at today's width, for a spot pinned to the booth's right end, so Krill
         // stays on the booth if the screen is resized afterwards.
-        .set(owl, { rotation: 0, x: 0 })
-        .call(() => owl.toggleAttribute('data-at-stamp', true), [], '<')
+        .set(krill, { rotation: 0, x: 0 })
+        .call(() => krill.toggleAttribute('data-at-stamp', true), [], '<')
         .addLabel('stamp', '+=0.15')
-        // She leans in as the stamp lands, then rocks back upright.
-        .to(owl, { rotation: OWL_LEAN_DEG, duration: 0.2, ease: 'power2.in' }, 'stamp')
-        .to(owl, { rotation: 0, duration: 0.45, ease: 'back.out(2)' }, 'stamp+=0.3');
+        // Krill leans in as the stamp lands, then rocks back upright.
+        .to(krill, { rotation: KRILL_LEAN_DEG, duration: 0.2, ease: 'power2.in' }, 'stamp')
+        .to(krill, { rotation: 0, duration: 0.45, ease: 'back.out(2)' }, 'stamp+=0.3');
       // Like the admin's stamps: in big and tilted, a little too small on impact, a bounce, then settled at the
       // same 11° its CSS gives it without motion (GSAP takes over the CSS angle, so it is set here in full). The
       // ticket under it gives a little as it lands.

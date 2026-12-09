@@ -107,11 +107,33 @@ describe('TeamCredits', () => {
     expect(join.getAttribute('href')).toBe(TEAM.join.href);
   });
 
-  it('seats the three birds on the couch, out of the way of screen readers', async () => {
+  it('seats Doug, Coco and Krill on the couch, out of the way of screen readers', async () => {
     const page = await renderSection();
     const couch = page.querySelector<HTMLElement>('couch-crew');
     expect(couch?.getAttribute('aria-hidden')).toBe('true');
-    expect(couch?.querySelectorAll('[data-bird]')).toHaveLength(3);
+    const seated = [...(couch?.querySelectorAll<HTMLElement>('[data-mascot]') ?? [])];
+    // Back to front, so Doug on the front cushion is drawn over the others.
+    expect(seated.map((mascot) => mascot.dataset.mascot)).toEqual(['krill', 'coco', 'doug']);
+    for (const mascot of seated) {
+      expect(mascot.querySelector('img[data-body]')?.getAttribute('src')).toContain('couch');
+    }
+  });
+
+  it('keeps each mascot ready to run off to the concert, hidden until it starts', async () => {
+    const page = await renderSection();
+    const runners = [...page.querySelectorAll<HTMLElement>('couch-crew [data-runner]')];
+    expect(runners.map((runner) => runner.dataset.runner)).toEqual(['krill', 'coco', 'doug']);
+    for (const runner of runners) {
+      expect(runner.classList.contains('invisible')).toBe(true);
+      expect(runner.querySelector('img[data-stride]')?.getAttribute('src')).toContain('run');
+    }
+  });
+
+  it('sends the mascots over the crowd in their rave outfits', async () => {
+    const page = await renderSection();
+    const surfers = page.querySelector('[data-crowd]')?.getAttribute('data-surfers')?.split(' ') ?? [];
+    expect(surfers).toHaveLength(CONCERT.surfers.length);
+    for (const surfer of surfers) expect(surfer).toContain('rave');
   });
 
   it('links someone only to the profiles they have, in a new tab', async () => {

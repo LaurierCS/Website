@@ -18,13 +18,13 @@ export const FEED_STEPS = 9;
 export const DROP_S = 0.55;
 
 /**
- * Once the last ticket is down, the booth's owl walks over to the booth's right end (waddling as she goes), then
- * leans in as the "Next up" stamp lands, as if she brought it down: how long the walk takes, each waddle, and how
- * far she leans, in degrees.
+ * Once the last ticket is down, Krill walks over to the booth's right end (waddling on the way), then leans in as
+ * the "Next up" stamp lands, as if Krill brought it down: how long the walk takes, each waddle, and how far the
+ * lean goes, in degrees.
  */
-export const OWL_WALK_S = 1.1;
-export const OWL_WADDLE_S = 0.14;
-export const OWL_LEAN_DEG = 18;
+export const KRILL_WALK_S = 1.1;
+export const KRILL_WADDLE_S = 0.14;
+export const KRILL_LEAN_DEG = 18;
 
 /**
  * Reprinting a ticket from a calendar day: one short feed out of the slot (or back into it), in fewer jerks, with
