@@ -2,13 +2,14 @@
  * What the `checkin` Edge Function answers, apart from HTTP itself. The database is passed in, so every answer can
  * be tested without one; `index.ts` passes the real one.
  *
- * `status` says whether check-in is open, and for which event, never with its code. `submit` checks someone in;
- * the database checks the code, the time and whether they're already on the list (`v2.checkin_submit`).
+ * `status` and `submit` handle check-in; `feedback_status` and `feedback` read and save a response. The database
+ * checks codes, times, existing attendees and feedback windows through its `v2` functions.
  */
-import { type Checkin, readSubmit } from './rules.ts';
+import { type Checkin, readFeedback, readKey, readSubmit } from './rules.ts';
+import { hashFeedbackKey, newFeedbackKey } from './feedback-key.ts';
 
-/** The most tries one IP gets in the database's 10-minute window: wrong codes, and tries of any kind. */
-export const LIMITS = { wrongCodes: 10, submits: 30 } as const;
+/** Per-IP tries in the database's 10-minute window; 60 feedback sends allows a room on shared campus Wi-Fi. */
+export const LIMITS = { wrongCodes: 10, submits: 30, feedbacks: 60 } as const;
 
 /** The event check-in is about right now, as `v2.checkin_status()` returns it. */
 export type StatusRow = Readonly<{
@@ -37,12 +38,32 @@ export type Submitted = Readonly<{
   checkedInAt: string | null;
 }>;
 
+/** Feedback data attached to one check-in, as returned by `v2.feedback_status`. */
+export type FeedbackStatusRow = Readonly<{
+  title: string;
+  date: string;
+  slug: string | null;
+  category: string;
+  buildingCode: string | null;
+  room: string | null;
+  opensAt: string | null;
+  closesAt: string | null;
+  state: 'waiting' | 'open' | 'sent' | 'closed';
+  rating: number | null;
+  comment: string | null;
+  updatedAt: string | null;
+}>;
+
+export type FeedbackResult = 'saved' | 'not_open_yet' | 'closed' | 'unknown_key';
+
 /** The database calls the function makes. Each one throws when the database can't be reached. */
 export type CheckinStore = Readonly<{
   status: () => Promise<StatusRow | null>;
-  recentAttempts: (ipHash: string) => Promise<Readonly<{ submits: number; wrongCodes: number }>>;
-  recordAttempt: (ipHash: string, kind: 'submit' | 'wrong_code') => Promise<void>;
-  submit: (checkin: Checkin) => Promise<Submitted>;
+  recentAttempts: (ipHash: string) => Promise<Readonly<{ submits: number; wrongCodes: number; feedbacks: number }>>;
+  recordAttempt: (ipHash: string, kind: 'submit' | 'wrong_code' | 'feedback') => Promise<void>;
+  submit: (checkin: Checkin, feedbackKeyHash: string) => Promise<Submitted>;
+  feedbackStatus: (feedbackKeyHash: string) => Promise<FeedbackStatusRow | null>;
+  feedbackSubmit: (feedbackKeyHash: string, rating: number, comment: string | null) => Promise<FeedbackResult>;
 }>;
 
 export type Reply = Readonly<{ status: number; body: unknown }>;
@@ -70,8 +91,33 @@ export async function handleCheckin(body: unknown, ipHash: string, store: Checki
   const fields: Readonly<Record<string, unknown>> = { ...body };
 
   if (fields.action === 'status') return ok(toStatus(await store.status()));
+  if (fields.action === 'feedback_status') {
+    const read = readKey(fields);
+    if (read.kind === 'invalid') return { status: 400, body: { error: 'invalid_input', problems: read.problems } };
+    const row = await store.feedbackStatus(await hashFeedbackKey(read.key));
+    if (!row) return ok({ state: 'unknown' });
+    const { title, date, slug, category, buildingCode, room } = row;
+    return ok({
+      state: row.state,
+      event: { title, date, slug, category, buildingCode, room },
+      opensAt: row.opensAt,
+      closesAt: row.closesAt,
+      rating: row.rating,
+      comment: row.comment,
+      updatedAt: row.updatedAt,
+    });
+  }
+  if (fields.action === 'feedback') {
+    const read = readFeedback(fields);
+    if (read.kind === 'invalid') return { status: 400, body: { error: 'invalid_input', problems: read.problems } };
+    const recent = await store.recentAttempts(ipHash);
+    if (recent.feedbacks >= LIMITS.feedbacks) return { status: 429, body: { result: 'slow_down' } };
+    await store.recordAttempt(ipHash, 'feedback');
+    const result = await store.feedbackSubmit(await hashFeedbackKey(read.key), read.rating, read.comment);
+    return ok({ result });
+  }
   if (fields.action !== 'submit') {
-    return { status: 400, body: { error: 'invalid_input', problems: ['action must be status or submit.'] } };
+    return { status: 400, body: { error: 'invalid_input', problems: ['action must be status, submit, feedback_status or feedback.'] } };
   }
 
   const read = readSubmit(fields);
@@ -89,9 +135,12 @@ export async function handleCheckin(body: unknown, ipHash: string, store: Checki
     return ok({ result: 'wrong_code' });
   }
 
-  const { result, formUrl, listNumber, checkedInAt } = await store.submit(read.checkin);
+  const feedbackKey = newFeedbackKey();
+  const feedbackKeyHash = await hashFeedbackKey(feedbackKey);
+  const { result, formUrl, listNumber, checkedInAt } = await store.submit(read.checkin, feedbackKeyHash);
   if (result === 'wrong_code') await store.recordAttempt(ipHash, 'wrong_code');
   if (result === 'redirect') return ok({ result, url: formUrl });
-  if (result === 'saved' || result === 'already') return ok({ result, listNumber, checkedInAt });
+  if (result === 'saved') return ok({ result, listNumber, checkedInAt, feedbackKey });
+  if (result === 'already') return ok({ result, listNumber, checkedInAt });
   return ok({ result });
 }
