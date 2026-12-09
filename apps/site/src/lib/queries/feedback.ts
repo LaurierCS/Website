@@ -15,10 +15,20 @@ async function request(endpoint: string, body: object, statuses: readonly number
   }
 }
 
+/** Where this device's feedback key stands, or null when the function can't be reached. */
 export async function readFeedback(endpoint: string, key: string): Promise<FeedbackStatus | null> {
-  return parseFeedbackStatus(await request(endpoint, { action: 'feedback_status', key }, [200]));
+  const body = await request(endpoint, { action: 'feedback_status', key }, [200]);
+  return parseFeedbackStatus(body);
 }
 
-export async function sendFeedback(endpoint: string, key: string, rating: number, comment: string): Promise<FeedbackResult> {
-  return parseFeedbackResult(await request(endpoint, { action: 'feedback', key, rating, comment: comment.trim() }, [200, 400, 429]));
+/** Sends or replaces the answer. 400 and 429 carry a reason the page shows, so they are read like a 200. */
+export async function sendFeedback(
+  endpoint: string,
+  key: string,
+  rating: number,
+  comment: string,
+): Promise<FeedbackResult> {
+  const answer = { action: 'feedback', key, rating, comment: comment.trim() };
+  const body = await request(endpoint, answer, [200, 400, 429]);
+  return parseFeedbackResult(body);
 }

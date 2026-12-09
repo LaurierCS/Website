@@ -26,7 +26,13 @@ const statusSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('unknown') }),
   z.object({ ...windowFields, state: z.literal('waiting') }),
   z.object({ ...windowFields, state: z.literal('open') }),
-  z.object({ ...windowFields, state: z.literal('sent'), rating, comment: z.string().nullable(), updatedAt: timestamp }),
+  z.object({
+    ...windowFields,
+    state: z.literal('sent'),
+    rating,
+    comment: z.string().nullable(),
+    updatedAt: timestamp,
+  }),
   z.object({
     ...windowFields,
     state: z.literal('closed'),
@@ -45,14 +51,17 @@ const resultSchema = z.union([
 ]);
 export type FeedbackResult = z.infer<typeof resultSchema>['result'] | 'failed';
 
+/** The function's `feedback_status` reply, or null when it isn't one the page knows how to show. */
 export function parseFeedbackStatus(body: unknown): FeedbackStatus | null {
   return statusSchema.safeParse(body).data ?? null;
 }
 
+/** What happened to a sent answer; anything unexpected counts as failed so the answer stays editable. */
 export function parseFeedbackResult(body: unknown): FeedbackResult {
   return resultSchema.safeParse(body).data?.result ?? 'failed';
 }
 
+/** The view to show. A closed or missing key sends people back to check-in while it is still open. */
 export function feedbackView(status: FeedbackStatus | 'absent' | 'failed', checkinOpen: boolean) {
   if (status === 'failed') return 'failed';
   if (status === 'absent' || status.state === 'closed' || status.state === 'unknown') {
@@ -62,10 +71,12 @@ export function feedbackView(status: FeedbackStatus | 'absent' | 'failed', check
   return status.state;
 }
 
+/** The rating for a click on a star: its left half gives the half star below. */
 export function starRating(star: number, across: number): number {
   return across < 0.5 ? star - 0.5 : star;
 }
 
+/** One half-star step from the arrow keys, kept between 0.5 and 5. */
 export function stepRating(current: number, direction: -1 | 1): number {
   return Math.min(5, Math.max(0.5, current + direction * 0.5));
 }

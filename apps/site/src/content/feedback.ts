@@ -14,7 +14,8 @@ export const FEEDBACK = {
   label: 'Feedback',
   loading: 'Loading feedback…',
   openTitle: 'How was it?',
-  introduction: (event: string) => `Tell LCS how ${event} went. Stars are enough; a comment helps plan the next one.`,
+  introduction: (event: string) =>
+    `Tell LCS how ${event} went. Stars are enough; a comment helps plan the next one.`,
   rating: 'Your rating',
   ratingText: (rating: number) => `${rating} out of 5`,
   ratingAccessible: (rating: number) => `${rating} out of 5 stars`,

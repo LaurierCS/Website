@@ -1,8 +1,7 @@
 /** Runs the guest list and hands its clipboard over to feedback when the function says it's time. */
 import { readRemembered, rememberedLine, type Remembered } from '../lib/checkin';
 import { wireCheckinForm } from '../lib/checkin-form';
-import { deviceStorage } from '../lib/device-storage';
-import { requiredData, requiredElement } from '../lib/dom';
+import { deviceStorage, requiredData, requiredElement } from '../lib/dom';
 import { FEEDBACK_DELAY_MS } from '../lib/feedback';
 import { wireFeedbackForm } from '../lib/feedback-form';
 import { watchFeedbackTime } from '../lib/feedback-time';
@@ -13,7 +12,9 @@ const checkin = requiredElement<HTMLElement>(document, '[data-checkin-page]');
 const guestList = checkin.querySelector<HTMLElement>('[data-checkin]');
 const feedback = requiredElement<HTMLElement>(document, '[data-response-page]');
 const endpoint = requiredData(feedback, 'endpoint');
-const event = guestList ? { title: requiredData(guestList, 'eventTitle'), date: requiredData(guestList, 'eventDate') } : null;
+const event = guestList
+  ? { title: requiredData(guestList, 'eventTitle'), date: requiredData(guestList, 'eventDate') }
+  : null;
 let stop = () => {};
 let current: Remembered | null = null;
 
