@@ -21,10 +21,13 @@ export type DoodleSection = 'desktop' | 'events' | 'mtp' | 'everythingElse' | 'r
 
 export const DOODLE_SPOTS: Readonly<Record<DoodleSection, readonly DoodleSpot[]>> = {
   desktop: [
-    // Around the windows, where the Figma desktop has them: by the call window's corner and under the next-up file.
-    { doodle: 'star4', place: { top: '8%', left: '34%' }, size: '2.5rem', motion: 'turn' },
-    { doodle: 'loops', place: { bottom: '-1%', right: '17%' }, size: '9rem', motion: 'still' },
-    { doodle: 'asterisk', place: { bottom: '8%', right: '4%' }, size: '3.5rem', motion: 'turn-back' },
+    // Around the windows, where the Figma desktop has them: by the call window's corner, and under the next-up file
+    // to the left of the Recycle Bin, clear of it.
+    // The star is a set distance from the top, not a share of the height: a game opening under the call makes the
+    // section taller, and the star would slide down with it.
+    { doodle: 'star4', place: { top: '4.25rem', left: '34%' }, size: '2.5rem', motion: 'turn' },
+    { doodle: 'loops', place: { bottom: '-1%', right: '24%' }, size: '9rem', motion: 'still' },
+    { doodle: 'asterisk', place: { bottom: '8%', right: '18%' }, size: '3.5rem', motion: 'turn-back' },
     { doodle: 'spark', place: { bottom: '2%', right: '1%' }, size: '2rem', motion: 'turn' },
   ],
   events: [
