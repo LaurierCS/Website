@@ -1,14 +1,15 @@
 ---
 /**
  * The home page's heading: "Welcome to" as a small yellow label, and the club's name in scrapbook letters, one
- * word a line. Screen readers hear it as one sentence. Both heroes open with it.
+ * word a line. Screen readers hear it as one sentence. Both heroes open with it; the desktop asks for the name as
+ * plain heading text (`plain`), which takes far less room and leaves the desktop's icons and windows more.
  */
 import { HERO } from '../../content/home';
 import ScrapbookWord from '../ui/ScrapbookWord.astro';
 
-type Props = { class?: string };
+type Props = { plain?: boolean; class?: string };
 
-const { class: className } = Astro.props;
+const { plain = false, class: className } = Astro.props;
 ---
 
 <h1 id="hero-title" class:list={['flex flex-col gap-2.5', className]}>
@@ -17,7 +18,17 @@ const { class: className } = Astro.props;
   <span class="font-display text-lg font-bold tracking-label text-yellow uppercase" aria-hidden="true">
     {HERO.label}
   </span>
-  <span class="flex flex-col gap-1.5">
-    {HERO.nameLines.map((word) => <ScrapbookWord word={word} />)}
-  </span>
+  {
+    plain ? (
+      <span class="font-display text-name font-extrabold text-balance" aria-hidden="true">
+        {HERO.nameLines.join(' ')}
+      </span>
+    ) : (
+      <span class="flex flex-col gap-1.5">
+        {HERO.nameLines.map((word) => (
+          <ScrapbookWord word={word} />
+        ))}
+      </span>
+    )
+  }
 </h1>

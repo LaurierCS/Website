@@ -3,13 +3,18 @@
  * The desktop's biggest window, a video call in # about-lcs: the crew-cam on one side and the mascots' chat on the
  * other, the same chat the clubhouse hero has (`scripts/about-chat.ts`). The call's controls are part of the
  * picture, not buttons. The message box at the foot opens the club's Discord, where the real chat is.
+ *
+ * It lays itself out by its own width rather than the screen's (a container query), so standing up in one column
+ * of the desktop it stacks the chat under the crew-cam, as it does on a phone. Standing, it also takes none of its
+ * own height (size containment): the windows beside it set how tall the desktop is, so the dock stays where it was,
+ * the call's controls sit over the bottom of the crew-cam, and the chat shows the newest messages that fit.
  */
 import { DESKTOP } from '../../content/desktop';
 import { socialLink } from '../../lib/site';
 import ChatLog from '../hero/ChatLog.astro';
 import ChatPauseButton from '../hero/ChatPauseButton.astro';
-import CodeWindow from '../ui/CodeWindow.astro';
 import CrewCam from './CrewCam.astro';
+import HomeWindow from './HomeWindow.astro';
 
 type Props = { posterUrl: string | null; class?: string };
 
@@ -18,39 +23,54 @@ const chip = 'rounded-full px-2.5 py-1 font-display text-xs font-extrabold';
 ---
 
 {/* As in the clubhouse hero, nothing in the chat may hold the page's scroll position while messages move. */}
-<about-chat class:list={['group block [overflow-anchor:none]', className]}>
-  <CodeWindow fileName={DESKTOP.call.fileName} class="shadow-(--shadow-card)">
+<about-chat
+  data-home="call"
+  data-place="top"
+  class:list={['group block [overflow-anchor:none] desk:standing:contain-size', className]}
+>
+  <HomeWindow fileName={DESKTOP.call.fileName} look="call" class="@container">
     <ChatPauseButton slot="actions" />
-    <div class="grid gap-4 p-3.5 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] sm:gap-x-3">
-      <div class="grid content-start gap-3.5">
+    <div
+      class="grid grow gap-4 p-3.5 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @2xl:gap-x-3 desk:standing:flex desk:standing:min-h-0 desk:standing:flex-col"
+    >
+      <div class="relative grid content-start gap-3.5">
         <CrewCam posterUrl={posterUrl} />
-        <p class="flex flex-wrap items-center gap-2.5" aria-hidden="true">
+        <p
+          class="flex flex-wrap items-center gap-2.5 desk:standing:absolute desk:standing:inset-x-2.5 desk:standing:bottom-2.5 desk:standing:gap-1.5"
+          aria-hidden="true"
+        >
           <span class:list={[chip, 'flex items-center gap-1.5 bg-page']}>
             <span class="size-2 rounded-full bg-orange"></span>
             {DESKTOP.call.live}
           </span>
           {DESKTOP.call.controls.map((control) => <span class:list={[chip, 'bg-chip']}>{control}</span>)}
           <span class:list={[chip, 'bg-pink text-ink']}>{DESKTOP.call.leave}</span>
-          <span class="font-display text-xs font-bold text-muted">{DESKTOP.call.inCall}</span>
+          <span
+            class="font-display text-xs font-bold text-muted desk:standing:rounded-full desk:standing:bg-page/80 desk:standing:px-2 desk:standing:py-1 desk:standing:text-text-2"
+          >
+            {DESKTOP.call.inCall}
+          </span>
         </p>
       </div>
-      <div class="flex min-w-0 flex-col justify-between gap-3">
+      <div class="flex min-w-0 flex-col justify-between gap-3 desk:standing:min-h-0 desk:standing:flex-1">
         {/*
-          Beside the crew-cam, the chat takes none of its own height (size containment), so the cam and its controls
-          set the row and the chat fills what the message box leaves, at any width. Without motion or script every
-          message shows, so there it grows as usual.
+          Under the crew-cam on a phone, the chat is as tall as the last three messages posted and hides any older
+          ones, so it leaves no empty room above them. Beside the crew-cam, or under it with the call standing up on
+          the desktop, it takes none of its own height (size containment) and fills what the cam and the message box
+          leave. Without motion or script every message shows, so there it grows as usual.
         */}
         <ChatLog
           tight
-          height="h-72 sm:h-auto sm:min-h-0 sm:flex-1"
-          class="sm:min-h-0 sm:flex-1 sm:contain-size motion-reduce:contain-none noscript:contain-none"
+          aboutLink={DESKTOP.call.aboutLink}
+          height="h-auto @max-2xl:[&>li:nth-last-child(n+4_of_[data-posted])]:hidden @2xl:min-h-0 @2xl:flex-1 desk:standing:min-h-0 desk:standing:flex-1"
+          class="@2xl:min-h-0 @2xl:flex-1 @2xl:contain-size desk:standing:min-h-0 desk:standing:flex-1 desk:standing:contain-size motion-reduce:contain-none noscript:contain-none"
         />
         <a
           href={socialLink('discord').href}
           class="group/message flex min-h-10 items-center justify-between gap-3 rounded-(--radius-screen) border border-line bg-raised py-1.5 pr-1.5 pl-3.5 transition-[border-color] duration-(--dur-fast) hover:border-blue"
         >
           <span class="font-display text-sm font-semibold text-muted">
-            {DESKTOP.call.message} <span class="sr-only">{DESKTOP.call.messageWhere}</span>
+            {DESKTOP.call.message}
           </span>
           <span
             class="grid size-7 place-items-center rounded-lg bg-blue text-white transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover/message:-translate-y-0.5 motion-reduce:transition-none"
@@ -63,7 +83,7 @@ const chip = 'rounded-full px-2.5 py-1 font-display text-xs font-extrabold';
         </a>
       </div>
     </div>
-  </CodeWindow>
+  </HomeWindow>
 </about-chat>
 
 <script>

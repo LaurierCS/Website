@@ -1,100 +1,55 @@
 ---
 /**
- * about.txt on the desktop, and the Notepad window it opens: what LCS is, a part each for its history, mission and
- * team, and a command at the foot that takes you to the team. The window is a modal <dialog>, so the browser
- * handles Escape, keeps focus inside and gives focus back to about.txt; `scripts/about-notepad.ts` opens and
- * closes it. Notepad's menu is part of the picture, not something to use.
+ * about.txt's Notepad window: what LCS is, a part each for its history, mission and team, and a command at the foot
+ * that takes you to the team. It opens from about.txt on the desktop like the other windows that open from an icon
+ * (`DesktopWindow`), so it minimizes into the dock too. Notepad's menu is part of the picture, not something to
+ * use.
  */
-import { DESKTOP, type AboutPart } from '../../content/desktop';
-import CodeWindow from '../ui/CodeWindow.astro';
-import Icon from '../ui/Icon.astro';
-import { DESKTOP_ICON } from './desktop-icon-styles';
-import DesktopIconFace from './DesktopIconFace.astro';
+import { type AboutPart, DESKTOP } from '../../content/desktop';
+import DesktopWindow from './DesktopWindow.astro';
 
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
 const { about } = DESKTOP;
 // Read as the general shape, where any line may be dim.
 const parts: readonly AboutPart[] = about.parts;
 const ACCENT_TEXT = { yellow: 'text-yellow', pink: 'text-pink', sky: 'text-sky' } as const;
 ---
 
-<about-notepad>
-  <button
-    type="button"
-    data-notepad-open
-    aria-haspopup="dialog"
-    aria-controls="about-notepad"
-    class={DESKTOP_ICON}
-  >
-    <DesktopIconFace label={about.label} shape="file" badge={about.badge} color="yellow" />
-  </button>
+<DesktopWindow id="about" fileName={about.fileName} size="notepad" class={className}>
+  <p class="flex gap-4.5 bg-raised px-3.5 py-1.5 text-xs text-muted" aria-hidden="true">
+    {about.menu.map((item) => <span>{item}</span>)}
+  </p>
 
-  {/*
-    The dialog fills the screen and the window sits in the middle of it, so a tap beside the window lands on the
-    dialog itself (that closes it), and a window taller than the screen scrolls from its top.
-  */}
-  <dialog
-    id="about-notepad"
-    aria-labelledby="about-notepad-title"
-    class="m-0 h-dvh max-h-none w-full max-w-none place-items-center-safe overflow-y-auto bg-transparent p-4 text-white backdrop:bg-(--backdrop) open:grid"
-  >
-    <CodeWindow
-      fileName={about.fileName}
-      class="w-full max-w-140 shadow-(--shadow-float) transition-[opacity,scale] duration-(--dur-base) ease-brand starting:scale-95 starting:opacity-0 motion-reduce:starting:scale-100"
+  <div class="grid gap-1.5 bg-board px-5.5 pt-4.5 pb-6 font-display text-sm leading-5 font-semibold">
+    {/*
+      Written like a markdown file: the "#" marks are what you see, not what screen readers say. The file's title
+      is the window's already, so screen readers skip it here.
+    */}
+    <p class="text-muted" aria-hidden="true">{`# ${about.title}`}</p>
+    <p>{about.intro}</p>
+    {
+      parts.map((part) => (
+        <section class="mt-1.5 grid gap-1.5">
+          <h3 class:list={['font-extrabold', ACCENT_TEXT[part.accent]]}>
+            <span aria-hidden="true">## </span>
+            {part.heading}
+          </h3>
+          {part.lines.map((line) => (
+            <p class:list={[line.dim && 'text-text-2']}>{line.text}</p>
+          ))}
+        </section>
+      ))
+    }
+    <a
+      href={about.teamLink.href}
+      class="mt-1.5 inline-flex items-center gap-1 self-start text-yellow underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
     >
-      <button
-        slot="actions"
-        type="button"
-        data-notepad-close
-        aria-label={about.close}
-        class="grid size-7 place-items-center rounded-full text-text-2 transition-[scale,background-color,color] duration-(--dur-fast) ease-(--ease-spring) hover:bg-chip hover:text-white active:scale-90"
-      >
-        <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-
-      <p class="flex gap-4.5 bg-raised px-3.5 py-1.5 text-xs text-muted" aria-hidden="true">
-        {about.menu.map((item) => <span>{item}</span>)}
-      </p>
-
-      <div class="grid gap-1.5 bg-board px-5.5 pt-4.5 pb-6 font-display text-sm leading-5 font-semibold">
-        {/* Written like a markdown file: the "#" marks are what you see, not what screen readers say. */}
-        <h2 id="about-notepad-title" class="text-muted">
-          <span aria-hidden="true"># </span>{about.title}
-        </h2>
-        <p>{about.intro}</p>
-        {
-          parts.map((part) => (
-            <section class="mt-1.5 grid gap-1.5">
-              <h3 class:list={['font-extrabold', ACCENT_TEXT[part.accent]]}>
-                <span aria-hidden="true">## </span>
-                {part.heading}
-              </h3>
-              {part.lines.map((line) => (
-                <p class:list={[line.dim && 'text-text-2']}>{line.text}</p>
-              ))}
-            </section>
-          ))
-        }
-        {/* The window opens on this command, so Enter runs it, as its hint says. */}
-        <a
-          href={about.teamLink.href}
-          autofocus
-          class="mt-1.5 inline-flex items-center gap-1 self-start text-yellow underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
-        >
-          <span aria-hidden="true">$ </span>
-          {about.teamLink.command}
-          <span class="h-4 w-2 animate-cursor bg-yellow motion-reduce:animate-none" aria-hidden="true"></span>
-          <span class="ml-2.5 inline-flex items-center gap-1 text-xs font-bold text-muted" aria-hidden="true">
-            {about.teamLink.hint}
-            <Icon name="corner-down-left" class="size-3.5" />
-          </span>
-        </a>
-      </div>
-    </CodeWindow>
-  </dialog>
-</about-notepad>
-
-<script>
-  import '../../scripts/about-notepad';
-</script>
+      <span aria-hidden="true">$ </span>
+      {about.teamLink.command}
+      <span class="h-4 w-2 animate-cursor bg-yellow motion-reduce:animate-none" aria-hidden="true"></span>
+      <span class="ml-2.5 text-xs font-bold text-muted" aria-hidden="true">{about.teamLink.hint}</span>
+    </a>
+  </div>
+</DesktopWindow>

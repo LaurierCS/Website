@@ -47,6 +47,8 @@ export const HERO = {
       { by: 'coco', text: 'Missed a review? The recording is up on YouTube.' },
       { by: 'krill', text: 'A Discord full of students who code together, all year.' },
     ],
+    /** Beside the name on a message that has just landed, for a moment, so a new one catches the eye. */
+    newTag: 'new',
   },
   stats: [
     { count: 20, suffix: '+', label: 'Events a year', accent: 'pink' },
@@ -60,7 +62,7 @@ export const HERO = {
 } as const satisfies {
   label: string;
   nameLines: readonly string[];
-  about: Readonly<{ summary: string; lines: readonly AboutLine[] }>;
+  about: Readonly<{ summary: string; lines: readonly AboutLine[]; newTag: string }>;
   stats: readonly HeroStat[];
   actions: Readonly<Record<'primary' | 'secondary', Readonly<{ label: string; href: string }>>>;
 };

@@ -1,46 +1,143 @@
 ---
 /**
- * The desktop's dock: a tile for each section of the home page, the same links as the header's (`PAGE_LINKS`), each
- * in its own accent. A tile lifts when pointed at.
+ * The desktop's dock, like a computer's: a tile for each section of the home page (the same links as the header's,
+ * `PAGE_LINKS`, each in its own accent), then the windows in it, then the Recycle Bin at the end. A home window
+ * (the call, the poll or terminal, next-up.ics, arcade.exe) shows here once it is minimized or closed, and the
+ * other windows while they run; a dot under one means it is minimized, still as it was left. The separator before
+ * the Recycle Bin shows only while there are windows. `lib/window-stage.ts` shows and hides them.
+ *
+ * A tile lifts when pointed at, and a window's tile pops in as it arrives.
+ *
+ * A phone keeps only the sections and the Recycle Bin, as slightly smaller tiles spread across the screen with the
+ * sections' one-word names, like a phone's own dock: its windows open one at a time over the page, so there is
+ * nothing to put away.
  */
+import { ARCADE } from '../../content/arcade';
+import { DESKTOP, type DockApp } from '../../content/desktop';
+import type { IsoDate } from '../../lib/dates';
+import type { HomeWindow } from '../../lib/desktop-layout';
+import type { DesktopWindow } from '../../lib/desktop-windows';
+import { GAME_IDS } from '../../lib/games/game';
 import { PAGE_LINKS } from '../../lib/site';
 import Icon from '../ui/Icon.astro';
+import DockIcon from './DockIcon.astro';
+import { WHILE_PLAYING } from './dock-game';
 
-type Props = { class?: string };
+type Props = {
+  /** Whether the poll's spot holds the poll or, with none open, the terminal. */
+  poll: boolean;
+  /** The next event's date, for next-up.ics's calendar page. */
+  nextDate: IsoDate | undefined;
+  /** Whether doodle.exe is on the desktop (drawing is on). */
+  doodle: boolean;
+  class?: string;
+};
 
-const { class: className } = Astro.props;
+const { poll, nextDate, doodle, class: className } = Astro.props;
+const { dock } = DESKTOP;
 
 // The accents in the design's order; a fifth section would start them again.
 const TILES = ['bg-yellow', 'bg-orange', 'bg-sky', 'bg-pink'] as const;
+const HOMES: readonly { id: HomeWindow; app: DockApp }[] = [
+  { id: 'call', app: 'call' },
+  { id: 'poll', app: poll ? 'poll' : 'terminal' },
+  { id: 'next', app: 'next' },
+  { id: 'arcade', app: 'arcade' },
+];
+const OTHERS: readonly DesktopWindow[] = [
+  'game',
+  ...(doodle ? (['doodle'] as const) : []),
+  'drafts',
+  'photos',
+  'slides',
+  'about',
+];
+
+const ITEM =
+  'group flex flex-col items-center gap-1.5 rounded-xl font-display text-xs font-bold whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow';
+// A window's button pops in as it arrives in the dock.
+const ARRIVES =
+  'transition-[scale,opacity] duration-(--dur-base) ease-(--ease-spring) starting:scale-50 starting:opacity-0 motion-reduce:transition-none';
+const LIFT =
+  'transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:-translate-y-1.5 group-active:translate-y-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0';
+// The dock has more room over its row than under it (the dots sit at the bottom), so the separator's margins make
+// up the difference: it stops as far from the bottom edge as from the top one.
+const SEPARATOR = 'mt-1 mb-2.5 w-0.5 self-stretch rounded-full bg-white/20';
 ---
 
 <nav
-  aria-label="Home page sections"
+  aria-label={dock.label}
   class:list={[
-    'rounded-3xl border border-white/15 bg-raised/90 px-4 pt-2.5 pb-2',
+    'relative z-50 rounded-3xl border border-white/15 bg-raised/90 px-3 pt-2.5 pb-1 sm:px-4',
     className,
   ]}
 >
-  <ul class="flex gap-3.5">
+  <ul class="flex items-start justify-between gap-1 sm:justify-start sm:gap-3.5">
     {
       PAGE_LINKS.map((page, index) => (
         <li>
-          <a
-            href={page.href}
-            class="group flex flex-col items-center gap-1.5 rounded-xl font-display text-xs font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
-          >
+          <a href={page.href} class:list={[ITEM, 'pb-2.5']}>
             <span
               class:list={[
-                'grid size-13.5 place-items-center rounded-2xl text-ink transition-[translate] duration-(--dur-fast) ease-(--ease-spring) group-hover:-translate-y-1.5 group-active:translate-y-0 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0',
+                'grid size-12 place-items-center rounded-2xl text-ink sm:size-13.5',
+                LIFT,
                 TILES[index % TILES.length],
               ]}
             >
-              <Icon name={page.icon} class="size-7" />
+              <Icon name={page.icon} class="size-6 sm:size-7" />
             </span>
-            {page.label}
+            <span class="sm:hidden">{page.short}</span>
+            <span class="max-sm:hidden">{page.label}</span>
           </a>
         </li>
       ))
     }
+    <li class={SEPARATOR} aria-hidden="true"></li>
+    {
+      HOMES.map(({ id, app }) => (
+        <li class="contents max-sm:hidden">
+          <button type="button" data-dock-item={id} data-open-home={id} hidden class:list={[ITEM, ARRIVES]}>
+            <span class={LIFT}>
+              <DockIcon app={app} date={nextDate} />
+            </span>
+            {dock.apps[app]}
+            <span class="sr-only hidden in-data-running:inline">{`, ${dock.running}`}</span>
+            <span class="size-1 rounded-full bg-text-2 opacity-0 in-data-running:opacity-100" aria-hidden="true" />
+          </button>
+        </li>
+      ))
+    }
+    {
+      OTHERS.map((id) => (
+        <li class="contents max-sm:hidden">
+          <button
+            type="button"
+            data-dock-item={id}
+            data-open-window={id}
+            aria-haspopup="dialog"
+            hidden
+            class:list={[ITEM, ARRIVES]}
+          >
+            <span class={LIFT}>
+              <DockIcon app={id} />
+            </span>
+            {id === 'game'
+              ? GAME_IDS.map((game) => <span class={WHILE_PLAYING[game]}>{ARCADE.games[game].name}</span>)
+              : dock.apps[id]}
+            <span class="size-1 rounded-full bg-text-2" aria-hidden="true" />
+          </button>
+        </li>
+      ))
+    }
+    <li data-dock-apps-end hidden class:list={[SEPARATOR, 'max-sm:hidden']} aria-hidden="true"></li>
+    <li>
+      <button type="button" data-dock-item="bin" data-open-window="bin" aria-haspopup="dialog" class={ITEM}>
+        <span class={LIFT}>
+          <DockIcon app="bin" />
+        </span>
+        {dock.apps.bin}
+        <span class="size-1 rounded-full bg-text-2 opacity-0 in-data-running:opacity-100" aria-hidden="true" />
+      </button>
+    </li>
   </ul>
 </nav>

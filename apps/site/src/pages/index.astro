@@ -35,7 +35,13 @@ const upcoming = upcomingEvents(events, today);
 >
   {
     desktop ? (
-      <DesktopHero nextEvent={upcoming[0]} settings={desktop.settings} strokes={desktop.strokes} />
+      <DesktopHero
+        nextEvent={upcoming[0]}
+        settings={desktop.settings}
+        strokes={desktop.strokes}
+        poll={desktop.poll}
+        link={desktop.link}
+      />
     ) : (
       <Hero nextEvent={upcoming[0]} />
     )

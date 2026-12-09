@@ -51,25 +51,57 @@ export const CAM_BUBBLE_POINTS: Readonly<Record<Typist, RoomPoint>> = {
   krill: camPoint(TYPING_BUBBLE_POINTS.krill),
 };
 
+/** A box in the crew-cam: its top-left corner, width and height, in percent of the webcam. */
+export type CamBox = { left: number; top: number; width: number; height: number };
+
+const camBox = (left: number, top: number, width: number, height: number): CamBox => ({
+  left: percent(left, CAM.width),
+  top: percent(top, CAM.height),
+  width: percent(width, CAM.width),
+  height: percent(height, CAM.height),
+});
+
 /**
- * The poster on the right-hand wall: its top-left corner, width and height (in percent of the crew-cam), and how
- * far the wall slopes, as the angle its top edge climbs at from the corner. The design's frame is 53 wide; the
- * poster keeps a print's 4:5 shape inside it, centred on the frame's 79-tall edge, so a whole poster shows.
+ * Something flat in the room, as the box it would be if it faced the camera plus the angle it slopes at from its
+ * top-left corner, so a picture skewed by that angle lies on the face the room picture draws. Every face in the
+ * room's drawing slopes at 30 degrees: the left-hand wall climbs to the right (the TV), the right-hand wall and the
+ * arcade cabinet's front fall to the right (the poster, the arcade's screen).
  */
-const POSTER = { left: 253, frameTop: 66, frameHeight: 79.23, width: 53 } as const;
-const posterHeight = POSTER.width * 1.25;
+export type OnFace = { box: CamBox; slope: number };
 
-export const POSTER_ON_WALL = {
-  left: percent(POSTER.left, CAM.width),
-  top: percent(POSTER.frameTop + (POSTER.frameHeight - posterHeight) / 2, CAM.height),
-  width: percent(POSTER.width, CAM.width),
-  height: percent(posterHeight, CAM.height),
-  slope: Math.round(((Math.atan(32.77 / 53) * 180) / Math.PI) * 10) / 10,
-} as const;
+/**
+ * The poster on the right-hand wall, in a print's 4:5 shape, centred on the glow the room picture draws behind it
+ * (whose middle is at 274.9, 121.8).
+ */
+const POSTER = { width: 56, height: 70 } as const;
+const posterRise = POSTER.width * Math.tan(Math.PI / 6);
 
-/** The camera on the floor in front of the trio. */
-export const CAMERA_SPOT: RoomSpot = {
-  left: percent(287, CAM.width),
-  top: percent(214, CAM.height),
-  width: percent(40, CAM.width),
+export const POSTER_ON_WALL: OnFace = {
+  box: camBox(
+    274.9 - POSTER.width / 2,
+    121.8 - (POSTER.height + posterRise) / 2,
+    POSTER.width,
+    POSTER.height,
+  ),
+  slope: 30,
 };
+
+export const TV_SCREEN: OnFace = { box: camBox(57.41, 116.56, 59.02, 38), slope: -30 };
+export const ARCADE_SCREEN: OnFace = { box: camBox(309.78, 169.35, 15.75, 16), slope: 30 };
+
+/**
+ * The room picture is 330 tall, taller than the webcam, so its floor's front edge isn't cut off. The design's room
+ * runs from its ceiling's corner (18 down) to the front of its floor (317, past the webcam's bottom edge), so the
+ * whole scene is shrunk and moved up until that span sits in the middle, clear of the name plate in the corner.
+ * The picture's own background is the frame's colour, so its edges don't show.
+ */
+const ROOM_PICTURE_HEIGHT = 330;
+const SCENE = { top: 18, bottom: 317, scale: 0.9 } as const;
+const sceneMiddle = CAM.height / 2 + ((SCENE.top + SCENE.bottom) / 2 - CAM.height / 2) * SCENE.scale;
+
+export const SCENE_FIT = {
+  /** The room picture's height, in percent of the webcam's. */
+  roomHeight: percent(ROOM_PICTURE_HEIGHT, CAM.height),
+  scale: SCENE.scale,
+  shift: percent(CAM.height / 2 - sceneMiddle, CAM.height),
+} as const;

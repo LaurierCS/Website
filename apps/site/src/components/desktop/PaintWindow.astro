@@ -1,56 +1,193 @@
 ---
 /**
- * The desktop's LCS Paint window: the board everyone draws on, as it was when the page was sent, each stroke in its
- * palette colour and the eraser in the board's own. Visitors can't draw on it yet. Left out of the page while
- * drawing is off in the admin.
+ * doodle.exe's LCS Paint window: the board everyone draws on, the tools down its side and the palette under it.
+ * It opens from doodle.exe on the desktop, over the row under the call (`DesktopWindow`). The page sends the board
+ * as it was, each stroke in its palette colour and the eraser in the board's own; `lib/paint-widget.ts` lets
+ * visitors draw and keeps it live, from the first time the window opens. Left out while drawing is off in the admin.
+ *
+ * With a fine pointer the board is always ready to draw on. With a finger it waits for a tool to be tapped
+ * (`data-drawing`), so the board scrolls with the page until then, and Done gives the page back.
  */
 import { DESKTOP } from '../../content/desktop';
-import type { DoodleColor, Stroke } from '../../lib/doodles';
+import { DOODLE_COLORS, type DoodleTool, type Stroke } from '../../lib/doodles';
+import { boardDescription, SHAPES, strokeColor } from '../../lib/paint';
 import { BOARD_VIEW, strokePath } from '../../lib/stroke-paths';
-import CodeWindow from '../ui/CodeWindow.astro';
+import Icon from '../ui/Icon.astro';
+import DesktopWindow from './DesktopWindow.astro';
 
 type Props = { strokes: readonly Stroke[]; class?: string };
 
 const { strokes, class: className } = Astro.props;
+const { paint } = DESKTOP;
 
-const STROKE_COLORS: Readonly<Record<DoodleColor, string>> = {
-  pink: 'var(--color-pink)',
-  orange: 'var(--color-orange)',
-  yellow: 'var(--color-yellow)',
-  blue: 'var(--color-blue)',
-  sky: 'var(--color-sky)',
-  white: 'var(--color-white)',
+const HAND_TOOLS = ['pencil', 'brush', 'eraser'] as const satisfies readonly DoodleTool[];
+const TOOL_ICONS: Readonly<Record<DoodleTool, string>> = {
+  pencil: 'pencil',
+  brush: 'brush',
+  eraser: 'eraser',
+  rectangle: 'square',
+  circle: 'circle',
+  line: 'minus',
+  arrow: 'move-up-right',
 };
-const described = strokes.length === 1 ? 'one stroke' : `${strokes.length} strokes`;
+const SWATCHES: Readonly<Record<(typeof DOODLE_COLORS)[number], string>> = {
+  pink: 'bg-pink',
+  orange: 'bg-orange',
+  yellow: 'bg-yellow',
+  blue: 'bg-blue',
+  sky: 'bg-sky',
+  white: 'bg-white',
+};
+
+// A tool's button: plain until it's the one in hand. With a finger and before drawing, the pencil is lit instead,
+// as the way in.
+const TOOL =
+  'grid size-7.5 place-items-center rounded-lg bg-chip text-text-2 transition-[background-color,color,scale] duration-(--dur-fast) ease-(--ease-spring) hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:scale-90 motion-reduce:transition-none';
+const IN_HAND =
+  'pointer-fine:aria-pressed:bg-pink pointer-fine:aria-pressed:text-window group-data-drawing/paint:aria-pressed:bg-pink group-data-drawing/paint:aria-pressed:text-window';
 ---
 
-<CodeWindow fileName={DESKTOP.paint.fileName} class:list={['shadow-(--shadow-card)', className]}>
-  <div class="relative p-3">
-    <svg
-      role="img"
-      aria-label={`The LCS Paint board, with ${described} on it`}
-      viewBox={`0 0 ${BOARD_VIEW.width} ${BOARD_VIEW.height}`}
-      class="block aspect-8/3 w-full rounded-(--radius-screen) border border-line bg-board"
-    >
-      {
-        strokes.map((stroke) => (
-          <path
-            d={strokePath(stroke)}
-            fill="none"
-            stroke={stroke.color ? STROKE_COLORS[stroke.color] : 'var(--color-board)'}
-            stroke-width={stroke.size}
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        ))
-      }
-    </svg>
-    {
-      strokes.length === 0 && (
-        <p class="absolute inset-0 grid place-items-center font-display text-sm font-bold text-muted">
-          {DESKTOP.paint.empty}
+<paint-board class="group/paint contents">
+  <DesktopWindow id="doodle" fileName={paint.fileName} class={className}>
+    <span slot="actions" data-presence class="flex items-center gap-1.5 font-display text-xs font-bold text-muted" hidden>
+      <span class="size-1.5 rounded-full bg-live" aria-hidden="true"></span>
+      <span data-count></span>
+    </span>
+
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2.5 px-3 pt-2.5 pb-3 font-display">
+      <div role="group" aria-label={paint.toolsLabel} class="relative row-span-2 flex flex-col gap-1.5 noscript:invisible">
+        {
+          HAND_TOOLS.map((tool) => (
+            <button
+              type="button"
+              data-tool={tool}
+              aria-pressed="false"
+              aria-label={paint.tools[tool]}
+              class:list={[
+                TOOL,
+                IN_HAND,
+                tool === 'pencil' && 'pointer-coarse:group-not-data-drawing/paint:bg-yellow pointer-coarse:group-not-data-drawing/paint:text-ink',
+              ]}
+            >
+              <Icon name={TOOL_ICONS[tool]} class="size-4" />
+            </button>
+          ))
+        }
+        <button
+          type="button"
+          data-shapes
+          aria-pressed="false"
+          aria-expanded="false"
+          aria-controls="paint-shapes"
+          aria-label={paint.shapes}
+          class:list={[TOOL, IN_HAND]}
+        >
+          <Icon name="diamond" class="size-3.5" />
+        </button>
+        {/* The four shapes open beside the tools, over the board, and close once one is picked. */}
+        <div
+          id="paint-shapes"
+          data-shape-menu
+          hidden
+          class="absolute bottom-0 left-full z-10 ml-2 flex gap-1 rounded-xl border border-line bg-window p-1 shadow-(--shadow-float)"
+        >
+          {
+            SHAPES.map((shape) => (
+              <button
+                type="button"
+                data-tool={shape}
+                aria-pressed="false"
+                aria-label={paint.tools[shape]}
+                class:list={[TOOL, 'aria-pressed:bg-pink aria-pressed:text-window']}
+              >
+                <Icon name={TOOL_ICONS[shape]} class="size-4" />
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="relative">
+        <svg
+          data-board
+          role="img"
+          aria-label={boardDescription(strokes.length)}
+          viewBox={`0 0 ${BOARD_VIEW.width} ${BOARD_VIEW.height}`}
+          class="block aspect-8/3 w-full rounded-(--radius-screen) border border-line bg-board transition-[border-color] duration-(--dur-fast) pointer-fine:cursor-crosshair pointer-fine:touch-none group-data-drawing/paint:touch-none pointer-coarse:group-data-drawing/paint:border-2 pointer-coarse:group-data-drawing/paint:border-pink"
+        >
+          <g data-strokes>
+            {
+              strokes.map((stroke) => (
+                <path
+                  data-id={stroke.id}
+                  d={strokePath(stroke)}
+                  fill="none"
+                  stroke={strokeColor(stroke.color)}
+                  stroke-width={stroke.size}
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              ))
+            }
+          </g>
+          {/* Other people's lines while they draw them, before they're saved. */}
+          <g data-lines></g>
+        </svg>
+        <p
+          data-empty
+          hidden={strokes.length > 0}
+          class="pointer-events-none absolute inset-0 grid place-items-center text-sm font-bold text-muted"
+        >
+          {paint.empty}
         </p>
-      )
-    }
-  </div>
-</CodeWindow>
+      </div>
+
+      <div class="col-start-2 flex min-h-5 flex-wrap items-center gap-x-2 gap-y-1">
+        <p class="text-sm font-bold text-yellow pointer-fine:hidden group-data-drawing/paint:hidden noscript:hidden">
+          {paint.tapToDraw}
+        </p>
+        <div
+          role="group"
+          aria-label={paint.colorsLabel}
+          class="hidden items-center gap-2 pointer-fine:flex group-data-drawing/paint:flex noscript:hidden"
+        >
+          {
+            DOODLE_COLORS.map((color) => (
+              <button
+                type="button"
+                data-color={color}
+                aria-pressed="false"
+                aria-label={paint.colors[color]}
+                class:list={[
+                  'size-5 rounded-full border border-white/20 transition-[scale] duration-(--dur-fast) ease-(--ease-spring) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow active:scale-90 aria-pressed:border-3 aria-pressed:border-white motion-reduce:transition-none',
+                  SWATCHES[color],
+                ]}
+              />
+            ))
+          }
+          {/* Steps through the widths, back to the thinnest after the widest. */}
+          <button
+            type="button"
+            data-size
+            class="rounded-md px-1 text-xs font-bold text-muted underline decoration-dotted underline-offset-3 transition-colors duration-(--dur-fast) hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
+          >
+            <span data-size-label></span>
+            <span class="sr-only">{`, ${paint.widthHint}`}</span>
+          </button>
+        </div>
+        <p data-message role="status" class="text-xs font-bold text-pink empty:hidden"></p>
+        <button
+          type="button"
+          data-done
+          class="ml-auto hidden rounded-full bg-pink px-3 py-0.5 text-xs font-extrabold text-titlebar focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow pointer-coarse:group-data-drawing/paint:inline-flex"
+        >
+          {paint.done}
+        </button>
+      </div>
+    </div>
+  </DesktopWindow>
+</paint-board>
+
+<script>
+  import '../../scripts/paint-board';
+</script>

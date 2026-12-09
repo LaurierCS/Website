@@ -1,90 +1,151 @@
 ---
 /**
- * The top of the home page as a computer desktop: the club's name, and its windows, folders and dock around it.
- * The call window runs the mascots' chat beside the crew-cam, next-up.ics holds the soonest event, LCS Paint shows
- * the board everyone draws on, and the terminal sits in the poll's spot while no poll is open. The folders open
- * the club's pages elsewhere, about.txt opens in Notepad, and the dock goes to the home page's sections.
+ * The top of the home page as a computer desktop: the club's name, its icons and windows, and a dock. The call
+ * window runs the mascots' chat beside the crew-cam, next-up.ics holds the soonest event and its poster, and the
+ * poll asks a question, with the terminal in its spot while no poll is open. arcade.exe holds the games. recordings
+ * and github open the club's pages elsewhere; drafts, about.txt and doodle.exe open their windows (a folder's files
+ * open in Photos or Slides, over it), and the dock goes
+ * to the home page's sections and holds the windows put away in it, with the Recycle Bin at its end. The poll and
+ * the board send to the `hero` function and listen live through the link on the section (`data-desktop-link`).
  *
- * The markup is in a phone's order: the name, the call, next-up.ics, the board, the folders, the terminal. On a
- * tablet the windows keep to one centred column: the folders under the name (beside it from `md:`), the call
- * across it, next-up.ics and the terminal side by side, and the board across it under them. Side by side
- * (`desk:`), the name, the folders and the terminal take the left; the call, with the board's row under it,
- * the right.
+ * Side by side (`desk:`) it works like a computer: the four home windows sit in spots on a grid (`data-layout`),
+ * close and minimize into the dock, and move by their title bars; a window opened from an icon grows into the
+ * middle of the desktop, over the rest. `scripts/desktop-windows.ts` runs it all and keeps it on the device.
+ *
+ * The markup is in a phone's order: the name, the folders, the call, next-up.ics, the poll (or the terminal),
+ * arcade.exe. On a tablet the windows keep to one centred column: the folders under the name (beside it from
+ * `md:`), the call across it, next-up.ics and the poll side by side, and arcade.exe across it under them, with the
+ * dock last. A phone ends with a smaller dock: the sections and the Recycle Bin.
  */
 import type { ClubEvent } from '../../lib/club-events';
+import { SPOTS } from '../../lib/desktop-layout';
 import type { Stroke } from '../../lib/doodles';
+import type { DesktopLink } from '../../lib/hero-api';
 import type { HomeSettings } from '../../lib/home-settings';
+import type { Poll } from '../../lib/poll';
 import HeroHeading from '../hero/HeroHeading.astro';
 import Doodles from '../ui/Doodles.astro';
 import { DOODLE_SPOTS } from '../ui/doodle-spots';
+import AboutNotepad from './AboutNotepad.astro';
+import ArcadeWindow from './ArcadeWindow.astro';
 import CallWindow from './CallWindow.astro';
 import DesktopIcons from './DesktopIcons.astro';
 import Dock from './Dock.astro';
+import FolderWindow from './FolderWindow.astro';
+import GameWindow from './GameWindow.astro';
+import { CALL_PLACE, HOME_WINDOW, SPOT_BOX, SPOT_PLACE } from './home-spots';
 import NextUpWindow from './NextUpWindow.astro';
 import PaintWindow from './PaintWindow.astro';
+import PollWindow from './PollWindow.astro';
 import TerminalWindow from './TerminalWindow.astro';
+import ViewerWindow from './ViewerWindow.astro';
+import WelcomeToast from './WelcomeToast.astro';
 
 type Props = {
   /** The soonest event, for next-up.ics; it says nothing is coming up without one. */
   nextEvent: ClubEvent | undefined;
   settings: HomeSettings;
   strokes: readonly Stroke[];
+  /** The open poll; the terminal shows in its place without one. */
+  poll: Poll | null;
+  /** Where the poll and the board send and listen, for the browser. */
+  link: DesktopLink;
 };
 
-const { nextEvent, settings, strokes } = Astro.props;
+const { nextEvent, settings, strokes, poll, link } = Astro.props;
+
+// The poll's spot, which the terminal takes while no poll is open: beside next-up.ics on a tablet.
+const POLL_SPOT = ['sm:col-start-2 sm:row-start-4 md:row-start-3', SPOT_PLACE, HOME_WINDOW];
 ---
 
 <section
   aria-labelledby="hero-title"
-  class="relative isolate mx-auto max-w-(--max-tablet) px-4 pt-4 pb-16 sm:px-8 nav:pt-7 desk:max-w-(--max) desk:px-16"
+  data-desktop-windows
+  data-desktop-link
+  data-endpoint={link.endpoint}
+  data-supabase-url={link.supabaseUrl}
+  data-anon-key={link.anonKey}
+  class="relative isolate mx-auto max-w-(--max-tablet) px-4 pt-4 pb-10 sm:px-8 nav:pt-7 desk:max-w-(--max) desk:px-16"
 >
   <Doodles spots={DOODLE_SPOTS.desktop} />
 
+  {/*
+    Side by side: three columns (the name's, the wide one and the narrow one) and three rows. The name and icons
+    fill the first column's top two rows; the windows fill the five spots around them (see `home-spots.ts`). The
+    call stretches over the middle row, so the rows fit whatever spot it is in. Standing up on the right, the call
+    takes the wide column there. Standing up, the middle row takes the room left over, and the window that grows
+    beside the call fills it.
+  */}
   <div
-    class="grid grid-cols-1 gap-6 sm:grid-cols-2 desk:grid-cols-[minmax(0,23.5rem)_minmax(0,1fr)] desk:gap-x-8"
+    data-layout
+    data-call="top"
+    class="relative grid grid-cols-1 gap-6 sm:grid-cols-2 desk:grid-cols-[var(--desk-left)_minmax(0,1fr)_var(--desk-narrow)] desk:min-h-(--desk-height) desk:grid-rows-[auto_auto_auto] desk:gap-x-8 desk:data-[call=left]:grid-rows-[auto_1fr_auto] desk:data-[call=right]:grid-rows-[auto_1fr_auto] desk:data-[call=right]:grid-cols-[var(--desk-left)_var(--desk-narrow)_minmax(0,1fr)]"
   >
-    <HeroHeading class="sm:col-span-2 sm:row-start-1 md:col-span-1 desk:col-start-1" />
-
-    {/*
-      Side by side, the right-hand column is one stack: the call, then the next event and the board right under it,
-      however tall the name and folders beside it are. Narrower, these boxes step aside (display: contents) and
-      the windows take their places in the column with everything else.
-    */}
-    <div class="contents desk:col-start-2 desk:row-start-1 desk:row-end-4 desk:flex desk:flex-col desk:gap-6">
-      <CallWindow posterUrl={settings.roomPosterUrl} class="sm:col-span-2 sm:row-start-3 md:row-start-2" />
-
-      {/* The next event and the board share a row of their own, the board on the left. */}
-      <div
-        class="contents desk:grid desk:grid-cols-[minmax(0,1fr)_minmax(0,18.75rem)] desk:items-start desk:gap-6"
-      >
-        <NextUpWindow
-          event={nextEvent}
-          class="sm:col-start-1 sm:row-start-4 md:row-start-3 desk:col-start-2 desk:row-start-1"
-        />
-        {
-          settings.drawingOn && (
-            <PaintWindow
-              strokes={strokes}
-              class="sm:col-span-2 sm:row-start-5 md:row-start-4 desk:col-span-1 desk:col-start-1 desk:row-start-1"
-            />
-          )
-        }
-      </div>
+    {/* Narrower, these step aside (display: contents) and the name and folders take their own places. */}
+    <div class="contents desk:col-start-1 desk:row-span-2 desk:row-start-1 desk:flex desk:flex-col desk:gap-5">
+      <HeroHeading plain class="sm:col-span-2 sm:row-start-1 md:col-span-1" />
+      <DesktopIcons
+        stickyLines={settings.stickyLines}
+        doodle={settings.drawingOn}
+        class="sm:col-span-2 sm:row-start-2 sm:justify-self-start md:col-span-1 md:col-start-2 md:row-start-1 md:justify-self-end"
+      />
     </div>
 
-    <DesktopIcons
-      stickyLines={settings.stickyLines}
-      class="sm:col-span-2 sm:row-start-2 sm:justify-self-start md:col-span-1 md:col-start-2 md:row-start-1 md:justify-self-end desk:col-start-1 desk:row-start-2 desk:justify-self-start"
+    <CallWindow
+      posterUrl={settings.roomPosterUrl}
+      class:list={['sm:col-span-2 sm:row-start-3 md:row-start-2', CALL_PLACE, HOME_WINDOW]}
+    />
+    <NextUpWindow
+      event={nextEvent}
+      class:list={['sm:col-start-1 sm:row-start-4 md:row-start-3', SPOT_PLACE, HOME_WINDOW]}
+    />
+    {poll ? <PollWindow poll={poll} class:list={POLL_SPOT} /> : <TerminalWindow class:list={POLL_SPOT} />}
+    <ArcadeWindow
+      class:list={['sm:col-span-2 sm:row-start-5 md:row-start-4 desk:col-span-1', SPOT_PLACE, HOME_WINDOW]}
     />
 
-    <TerminalWindow
-      class="sm:col-start-2 sm:row-start-4 md:row-start-3 desk:col-start-1 desk:row-start-3 desk:row-end-5 desk:self-start"
-    />
-
-    {/*
-      Left off a phone, where the menu already holds these links. Side by side it sits centred on the page right
-      under the windows on the right, so it is in view without scrolling; the terminal runs on beside it.
-    */}
-    <Dock class="hidden w-fit justify-self-center sm:col-start-1 sm:col-end-3 sm:block desk:row-start-4" />
+    {/* An empty marker in each spot, which the script reads the spot's box from while a window is dragged. */}
+    {
+      SPOTS.map((spot) => (
+        <div
+          data-spot-box={spot}
+          aria-hidden="true"
+          class:list={['pointer-events-none hidden desk:block', SPOT_BOX[spot]]}
+        />
+      ))
+    }
+    {/* Where a window being dragged will land: a dashed outline that slides from spot to spot. */}
+    <div
+      data-drop-outline
+      hidden
+      aria-hidden="true"
+      class="pointer-events-none absolute z-20 rounded-(--radius-window) border-2 border-dashed border-sky/70 bg-sky/5 transition-[left,top,width,height] duration-(--dur-base) ease-(--ease-out) motion-reduce:transition-none"
+    >
+    </div>
   </div>
+
+  {/* Centred under the desktop, closing it off before the next section. */}
+  <div class="mt-8 flex justify-center">
+    <Dock
+      poll={poll !== null}
+      nextDate={nextEvent?.date}
+      doodle={settings.drawingOn}
+      class="w-full sm:w-fit"
+    />
+  </div>
+
+  {/* The windows that open from an icon, over the desktop side by side. */}
+  <GameWindow />
+  {settings.drawingOn && <PaintWindow strokes={strokes} />}
+  <FolderWindow id="drafts" />
+  <FolderWindow id="bin" />
+  {/* After the folders, so a file's window opens over the folder it came from. */}
+  <ViewerWindow id="photos" />
+  <ViewerWindow id="slides" />
+  <AboutNotepad />
+  <WelcomeToast />
 </section>
+
+<script>
+  import '../../scripts/desktop-windows';
+</script>

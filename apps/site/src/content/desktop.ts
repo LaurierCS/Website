@@ -15,12 +15,13 @@ export type TerminalEntry = Readonly<{ command: string; output: string | readonl
  * A folder on the desktop that opens a page elsewhere, with what's in it on its front (`mark`). `where` is read out
  * after its name, so screen readers know where it goes.
  */
-export type DesktopIcon = Readonly<
-  { label: string; where: string; href: string } & (
-    | { shape: 'folder'; color: 'blue' | 'orange' | 'sky' }
-    | { shape: 'file'; badge: string; color: 'pink' | 'yellow' }
-  )
->;
+export type DesktopIcon = Readonly<{
+  label: string;
+  where: string;
+  href: string;
+  color: 'blue' | 'orange' | 'sky';
+  mark: 'video' | 'github';
+}>;
 
 /**
  * A window with a button in the dock: the home windows (the poll's spot holds the terminal while no poll is open),
@@ -62,8 +63,6 @@ export const DESKTOP = {
     inCall: '3 in the call',
     /** The message box at the foot of the chat; it opens the club's Discord, where the real chat is. */
     message: 'Join the Discord to chat',
-    /** Read out after the box's words, so screen readers know where it goes. */
-    messageWhere: 'on the LCS Discord',
     /** At the end of the chat's first message, opening about.txt. */
     aboutLink: 'More in about.txt',
   },
@@ -142,25 +141,10 @@ export const DESKTOP = {
       label: 'recordings',
       where: 'review and talk recordings on YouTube',
       href: RESOURCES.kinds.recording.href,
-      shape: 'folder',
       color: 'blue',
+      mark: 'video',
     },
-    {
-      label: 'slides',
-      where: 'slides on the LCS GitHub',
-      href: socialLink('github').href,
-      shape: 'folder',
-      color: 'orange',
-    },
-    { label: 'github', where: 'the LCS GitHub', href: socialLink('github').href, shape: 'folder', color: 'sky' },
-    {
-      label: 'practice exams',
-      where: 'practice questions and solutions on GitHub',
-      href: RESOURCES.kinds.practice.href,
-      shape: 'file',
-      badge: 'PDF',
-      color: 'pink',
-    },
+    { label: 'github', where: 'the LCS GitHub', href: socialLink('github').href, color: 'sky', mark: 'github' },
   ],
   /** doodle.exe on the desktop, last: it opens LCS Paint, which everyone draws on at once, over the call's row. */
   doodle: { label: 'doodle.exe', badge: 'LIVE' },
@@ -209,7 +193,6 @@ export const DESKTOP = {
     label: 'about.txt',
     badge: 'TXT',
     fileName: 'about.txt · Notepad',
-    close: 'Close about.txt',
     menu: ['File', 'Edit', 'Format', 'View', 'Help'],
     title: 'about.txt',
     intro: "Laurier Computing Society is Wilfrid Laurier's computer science club, run by students.",
@@ -301,7 +284,6 @@ export const DESKTOP = {
     label: string;
     badge: string;
     fileName: string;
-    close: string;
     menu: readonly string[];
     title: string;
     intro: string;
