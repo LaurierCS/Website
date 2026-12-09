@@ -177,7 +177,7 @@ export const FOLDERS = {
       picture(
         'what_could_be_that_interesting.png',
         thatInteresting,
-        'Discord photos of members crowding round one laptop in a classroom, and Nick asking what could be that interesting',
+        'Discord photos of members crowding round one laptop in class, and Nick asking what could be that interesting',
       ),
     ],
   },
