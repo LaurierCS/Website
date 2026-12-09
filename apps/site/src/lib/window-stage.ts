@@ -45,7 +45,6 @@ import { GAME_IDS, type GameId } from './games/game';
 import { flight } from './window-motion';
 import { boxOf, type Motion, play, release } from './window-play';
 
-/** What the windows need from the browser, passed in so tests can stand in for them. */
 /**
  * Focus handed on as windows come and go (to a dock button, an icon, a title bar) leaves the page where it is. Left
  * to the browser, it scrolled whatever got focus fully into view: a jump the smooth scrolling didn't make, so the
@@ -53,6 +52,7 @@ import { boxOf, type Motion, play, release } from './window-play';
  */
 const STILL: FocusOptions = { preventScroll: true };
 
+/** What the windows need from the browser, passed in so tests can stand in for them. */
 export type StageDeps = Readonly<{
   /** Whether the desktop is side by side, so a window opens over the desktop rather than covering the screen. */
   wide: () => boolean;
