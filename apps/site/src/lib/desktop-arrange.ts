@@ -42,6 +42,8 @@ export type ArrangeDeps = Readonly<{
   /** Moving windows is for side by side only; stacked, the windows keep to one column. */
   wide: () => boolean;
   onWideChange: (listener: () => void) => void;
+  /** Runs `listener` once the desktop has settled at a new width, its windows' insides resized too. */
+  onResize: (listener: () => void) => void;
   store: DesktopStore;
   motion: () => Motion;
 }>;
@@ -99,10 +101,17 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
 
   /**
    * Standing up, the call takes no height of its own, so the desktop would come out a little shorter and the dock
-   * under it would jump. It keeps the height it has now, with the call lying across (`--desk-height`).
+   * under it would jump. It keeps the height it has with the call lying across (`--desk-height`), measured with the
+   * call laid across for a moment if it is standing (nothing paints in between). Only side by side: narrower, the
+   * windows are one long column, and that height would stretch the desktop once the screen widens.
    */
   function keepHeight() {
+    if (!deps.wide()) return;
+    const now = layout();
+    layoutElement.style.removeProperty('--desk-height');
+    if (!flat(now.call)) render(moveCall(now, 'top'));
     layoutElement.style.setProperty('--desk-height', `${layoutElement.getBoundingClientRect().height}px`);
+    if (!flat(now.call)) render(now);
   }
 
   /**
@@ -268,10 +277,15 @@ export function wireArrange(layoutElement: HTMLElement, deps: ArrangeDeps): void
       if (handle) handle.tabIndex = deps.wide() ? 0 : -1;
     }
   };
+  // A desktop left with the call standing keeps the lying-across height too: measured as the page arrives, and again
+  // each time the desktop settles at a new width, since the windows lying across are taller the narrower it is.
+  const keepStandingHeight = () => {
+    if (!flat(layout().call)) keepHeight();
+  };
   deps.onWideChange(syncHandles);
+  deps.onResize(keepStandingHeight);
   syncHandles();
-  // The page arrives with the call across the top: a desktop left with it standing keeps that height too.
-  if (!flat(layout().call)) keepHeight();
+  keepStandingHeight();
   render(layout());
 }
 

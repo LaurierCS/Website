@@ -25,6 +25,7 @@ const SPOT_BOXES: Readonly<Record<Spot, Box>> = {
 
 let wide = true;
 let wideChanged: () => void = () => undefined;
+let resized: () => void = () => undefined;
 let kept = new Map<string, string>();
 const keeper: Keeper = { read: (key) => kept.get(key) ?? null, write: (key, text) => kept.set(key, text) };
 
@@ -73,6 +74,9 @@ function wire() {
     onWideChange: (listener) => {
       wideChanged = listener;
     },
+    onResize: (listener) => {
+      resized = listener;
+    },
     store: desktopStore(keeper),
     motion: () => null,
   });
@@ -107,6 +111,35 @@ describe('moving the home windows', () => {
     expect(element('#poll').dataset.spot).toBe('b');
     // Measured as the page arrived, with the call still across the top.
     expect(element('#layout').style.getPropertyValue('--desk-height')).toBe('600px');
+  });
+
+  it('measures a standing desktop lying across, only side by side, and again each time it settles at a new width', () => {
+    kept.set(DESKTOP_KEY, writeDesktop({ ...FIRST_DESKTOP, layout: moveCall(FIRST_LAYOUT, 'right') }));
+    wide = false;
+    wire();
+    const layout = element('#layout');
+    // Narrower, the windows are one long column: that height would stretch the desktop later, so none is kept.
+    let height = 1400;
+    let callWhenMeasured: string | undefined;
+    layout.getBoundingClientRect = () => {
+      callWhenMeasured = layout.dataset.call;
+      return DOMRect.fromRect({ x: 0, y: 0, width: 1100, height });
+    };
+    resized();
+    expect(layout.style.getPropertyValue('--desk-height')).toBe('');
+    wide = true;
+    wideChanged();
+    height = 700;
+    resized();
+    expect(layout.style.getPropertyValue('--desk-height')).toBe('700px');
+    // Measured with the call laid across for the moment, then standing again as it was left.
+    expect(callWhenMeasured).toBe('top');
+    expect(layout.dataset.call).toBe('right');
+    expect(element('#call').dataset.place).toBe('right');
+    // Wider, the windows lying across are shorter: the kept height follows.
+    height = 600;
+    resized();
+    expect(layout.style.getPropertyValue('--desk-height')).toBe('600px');
   });
 
   it('moves a window a spot at a time with the arrow keys on its title bar, and keeps where it went', () => {

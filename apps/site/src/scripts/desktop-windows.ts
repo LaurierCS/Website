@@ -51,5 +51,16 @@ const below = new ResizeObserver(() => measureDeskBelow(root, layout));
 below.observe(root);
 below.observe(layout);
 
-wireArrange(layout, { wide, onWideChange, store, motion });
+// A new width, a frame later: by then the windows' insides (the crew-cam, the chat) have resized to it as well.
+const onResize = (listener: () => void) => {
+  let width = 0;
+  new ResizeObserver(([entry]) => {
+    const now = entry?.contentRect.width ?? 0;
+    if (now === width) return;
+    width = now;
+    requestAnimationFrame(listener);
+  }).observe(layout);
+};
+
+wireArrange(layout, { wide, onWideChange, onResize, store, motion });
 wireWindows(root, { wide, onWideChange, store, motion });
