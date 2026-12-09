@@ -1,0 +1,56 @@
+---
+/**
+ * The window a game from arcade.exe plays in, over the row under the call: the game's canvas with the line between
+ * runs over it ("Press space or tap to start", the score once it's over), and the score, best and how to play
+ * under it. `lib/games/screen.ts` runs it; the window's title becomes the game's name once one is started.
+ */
+import { MASCOTS } from '../../assets/brand';
+import { ARCADE } from '../../content/arcade';
+import DesktopWindow from './DesktopWindow.astro';
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+const { screen } = ARCADE;
+---
+
+<DesktopWindow id="game" fileName={ARCADE.windowName} class={className}>
+  <arcade-screen
+    data-art-coco={MASCOTS.coco.src}
+    data-art-krill={MASCOTS.krill.src}
+    data-art-doug={MASCOTS.doug.src}
+    class="block p-3 font-display"
+  >
+    <div class="relative">
+      {/* Every game's world is 12 by 5, so the canvas keeps that shape and the game scales into it. */}
+      <canvas
+        data-game-canvas
+        tabindex="0"
+        autofocus
+        class="block aspect-12/5 w-full touch-none rounded-(--radius-screen) border border-line bg-board focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow"
+      ></canvas>
+      <div
+        data-overlay
+        role="status"
+        class="pointer-events-none absolute inset-0 grid place-content-center gap-1 rounded-(--radius-screen) bg-board/70 text-center"
+      >
+        <p data-overlay-title class="text-2xl font-extrabold text-white"></p>
+        <p data-overlay-line class="text-sm font-bold text-yellow"></p>
+      </div>
+    </div>
+    <div class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold">
+      <p class="text-muted">
+        {screen.score} <span data-score class="text-yellow">00000</span>
+      </p>
+      <p class="text-muted">
+        {ARCADE.best} <span data-best class="text-text-2">{ARCADE.noBest}</span>
+      </p>
+      <p data-status class="text-text-2 empty:hidden"></p>
+      <p data-hint class="ml-auto text-muted"></p>
+    </div>
+  </arcade-screen>
+</DesktopWindow>
+
+<script>
+  import '../../scripts/arcade-screen';
+</script>

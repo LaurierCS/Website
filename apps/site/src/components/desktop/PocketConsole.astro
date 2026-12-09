@@ -1,0 +1,104 @@
+---
+/**
+ * The handheld arcade.exe turns into beside a standing call: the picked game's cartridge sits in its slot
+ * (flying in from the stack as it's picked, played by `lib/arcade-widget.ts`), its title shows on the screen, and
+ * its start key starts it like the window's own button. The rest, the d-pad and the keys, is only the look. Which game shows comes from arcade.exe's `data-game`.
+ */
+import { ARCADE } from '../../content/arcade';
+import { GAME_IDS } from '../../lib/games/game';
+import { CARTRIDGE_SHELL, SCREEN_NAME, WHILE_PICKED } from './arcade-looks';
+import CartridgeArt from './CartridgeArt.astro';
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+const { pocket } = ARCADE;
+const KEY_LABEL = 'font-display text-2xs font-bold tracking-label uppercase';
+---
+
+<div class:list={['relative aspect-5/8 h-full max-h-80', className]}>
+  {/* The cartridge in the slot, standing out of the top behind the body. */}
+  <div class="absolute top-0 left-1/2 w-2/5 -translate-x-1/2" aria-hidden="true">
+    {
+      GAME_IDS.map((game) => (
+        <span
+          data-slot-cartridge={game}
+          class:list={[
+            WHILE_PICKED[game],
+            CARTRIDGE_SHELL[ARCADE.games[game].accent],
+            'rounded-t-sm rounded-tr-xl p-1 pb-6',
+          ]}
+        >
+          <CartridgeArt game={game} />
+        </span>
+      ))
+    }
+  </div>
+
+  <div
+    data-pocket-front
+    class="absolute inset-x-0 top-1/8 bottom-0 flex flex-col gap-2 rounded-lg rounded-br-4xl bg-file p-3 shadow-(--shadow-card)"
+  >
+    <div class="relative flex min-h-0 grow rounded-md rounded-br-3xl bg-chip py-2.5 pr-4 pl-5">
+      <span class="absolute top-1/3 left-2 size-1.5 rounded-full bg-pink" aria-hidden="true"></span>
+      <div class="flex min-h-0 grow flex-col justify-center rounded-sm bg-board p-2">
+        {
+          GAME_IDS.map((game) => (
+            <div class:list={[WHILE_PICKED[game], 'flex-col items-center gap-1.5 text-center']}>
+              <div class="w-1/2" aria-hidden="true">
+                <CartridgeArt game={game} />
+              </div>
+              <p
+                class:list={[
+                  'font-display text-xs leading-none font-extrabold uppercase',
+                  SCREEN_NAME[ARCADE.games[game].accent],
+                ]}
+              >
+                {ARCADE.games[game].name}
+              </p>
+              <p class:list={[KEY_LABEL, 'leading-none text-text-2']} aria-hidden="true">
+                {ARCADE.start}
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <p class="font-display text-sm leading-none font-extrabold" aria-hidden="true">
+      <span class="text-pink">{pocket.brand}</span>
+      <span class="ml-1 text-muted">{pocket.model}</span>
+    </p>
+
+    <div class="flex items-center justify-between px-1" aria-hidden="true">
+      <span class="relative size-9">
+        <span class="absolute inset-x-0 top-1/2 h-3 -translate-y-1/2 rounded-xs bg-ink"></span>
+        <span class="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2 rounded-xs bg-ink"></span>
+      </span>
+      <span class="flex items-end gap-1.5">
+        <span class="size-5 rounded-full bg-pink"></span>
+        <span class="mb-3 size-5 rounded-full bg-pink"></span>
+      </span>
+    </div>
+
+    <div class="flex justify-center gap-4">
+      <span class="flex flex-col items-center gap-1" aria-hidden="true">
+        <span class="h-1.5 w-7 rounded-full bg-muted"></span>
+        <span class:list={[KEY_LABEL, 'text-muted']}>{pocket.select}</span>
+      </span>
+      {/* Pointer only, beside the window's own start button: it does the same, so it stays out of the Tab order. */}
+      <button
+        type="button"
+        data-pocket-start
+        tabindex="-1"
+        aria-hidden="true"
+        class="group/key flex cursor-pointer flex-col items-center gap-1"
+      >
+        <span
+          class="h-1.5 w-7 rounded-full bg-yellow text-yellow shadow-(--shadow-glow) transition-transform duration-(--dur-fast) group-active/key:translate-y-px"
+        ></span>
+        <span class:list={[KEY_LABEL, 'text-orange-ink']}>{pocket.start}</span>
+      </button>
+    </div>
+  </div>
+</div>
