@@ -1,0 +1,51 @@
+---
+/**
+ * The welcome notification on a first visit, side by side: in the hero's bottom right corner beside the dock, like
+ * a computer's own notifications, saying what the desktop does and where to start. It slides in, stays a while
+ * and goes; `scripts/welcome-toast.ts` runs it, once a device. Until then it's out of sight and out of reach.
+ */
+import { DESKTOP } from '../../content/desktop';
+import Icon from '../ui/Icon.astro';
+
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+const { welcome } = DESKTOP;
+---
+
+<welcome-toast
+  role="status"
+  class:list={[
+    'invisible absolute right-16 bottom-10 z-30 hidden w-92 translate-y-3 opacity-0 desk:block',
+    'transition-[opacity,translate,visibility] transition-discrete duration-(--dur-base) ease-(--ease-spring)',
+    'data-shown:visible data-shown:translate-y-0 data-shown:opacity-100 motion-reduce:transition-none',
+    className,
+  ]}
+>
+  <div
+    class="flex items-start gap-3 rounded-(--radius-window) border border-line bg-window p-3.5 shadow-(--shadow-window)"
+  >
+    <span
+      class="grid size-9 shrink-0 place-items-center rounded-lg bg-yellow font-display text-xs font-extrabold text-ink"
+      aria-hidden="true"
+    >
+      {welcome.from}
+    </span>
+    <div class="min-w-0 flex-1">
+      <p class="font-display text-sm font-extrabold">{welcome.title}</p>
+      <p class="mt-0.5 text-sm leading-snug text-text-2">{welcome.body}</p>
+    </div>
+    <button
+      type="button"
+      data-welcome-close
+      aria-label={welcome.close}
+      class="-mt-1 -mr-1 grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted transition-colors duration-(--dur-fast) hover:bg-chip hover:text-white focus-visible:outline-2 focus-visible:outline-yellow"
+    >
+      <Icon name="x" class="size-4" />
+    </button>
+  </div>
+</welcome-toast>
+
+<script>
+  import '../../scripts/welcome-toast';
+</script>
