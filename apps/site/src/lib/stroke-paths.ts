@@ -9,10 +9,13 @@ export const BOARD_VIEW = { width: 800, height: 300 } as const;
 
 type Point = Readonly<{ x: number; y: number }>;
 
+/** What drawing a stroke needs: a saved one, or one still being drawn. */
+type Drawable = Readonly<Pick<Stroke, 'tool' | 'size'> & { points: readonly number[] }>;
+
 /** Rounded to a tenth, so paths stay short. */
 const short = (value: number) => Math.round(value * 10) / 10;
 
-function pointsOf(stroke: Stroke): readonly Point[] {
+function pointsOf(stroke: Drawable): readonly Point[] {
   const points: Point[] = [];
   for (let index = 0; index + 1 < stroke.points.length; index += 2) {
     points.push({
@@ -26,7 +29,7 @@ function pointsOf(stroke: Stroke): readonly Point[] {
 const at = ({ x, y }: Point) => `${x} ${y}`;
 
 /** The path for one stroke: the line drawn by hand, or the shape between its two corners or ends. */
-export function strokePath(stroke: Stroke): string {
+export function strokePath(stroke: Drawable): string {
   const points = pointsOf(stroke);
   const [start, end] = [points[0] ?? { x: 0, y: 0 }, points[1] ?? points[0] ?? { x: 0, y: 0 }];
 
