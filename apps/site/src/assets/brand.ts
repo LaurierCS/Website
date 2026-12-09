@@ -3,8 +3,11 @@
  * is a file in this folder plus, at most, one entry here.
  */
 import type { ImageMetadata } from 'astro';
+import crewCamArcadeLoop from './crew-cam/arcade-loop.png';
 import crewCamPoster from './crew-cam/default-poster.webp';
+import crewCamLights from './crew-cam/room-lights.webp';
 import crewCamRoom from './crew-cam/room.webp';
+import crewCamTvLoop from './crew-cam/tv-loop.png';
 import asterisk from './doodles/asterisk.svg';
 import brackets from './doodles/brackets.svg';
 import jumps from './doodles/jumps.svg';
@@ -57,10 +60,18 @@ export type ObjectName = keyof typeof OBJECTS;
 export const ROOM_FLOOR = roomFloor;
 
 /**
- * The desktop hero's crew-cam: the clubhouse corner with its neon strips and LCS sign, from the Figma design, and
- * the poster on its wall until an exec chooses another in the admin.
+ * The desktop hero's crew-cam, from the Figma design: the clubhouse corner without its lights, the LED strips on
+ * their own (see-through, so they can change colour over the room), the 8-bit loops on its TV and arcade machine
+ * (four frames side by side, one pixel per pixel), and the poster on its wall until an exec chooses another in the
+ * admin.
  */
-export const CREW_CAM = { room: crewCamRoom, defaultPoster: crewCamPoster } as const;
+export const CREW_CAM = {
+  room: crewCamRoom,
+  lights: crewCamLights,
+  tvLoop: crewCamTvLoop,
+  arcadeLoop: crewCamArcadeLoop,
+  defaultPoster: crewCamPoster,
+} as const;
 
 const letterFiles = import.meta.glob<ImageMetadata>('./letters/*.png', { eager: true, import: 'default' });
 
