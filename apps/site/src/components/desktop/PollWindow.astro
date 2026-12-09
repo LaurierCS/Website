@@ -1,0 +1,163 @@
+---
+/**
+ * The desktop's poll window: the question, then an option per button, each in its own accent. Picking one fills
+ * its ring (`data-chosen`) and turns Vote that colour; Vote sends it, then the results show as bars, with the
+ * pick marked.
+ * `lib/poll-widget.ts` runs it, and it shows the results straight away when this device already voted. The page
+ * sends it waiting for a pick; one stage attribute (`data-stage`) switches between the rings and the bars, so the
+ * markup is the same at every stage.
+ */
+import { DESKTOP } from '../../content/desktop';
+import { footerText, type Poll, sharePercent, totalVotes } from '../../lib/poll';
+import HomeWindow from './HomeWindow.astro';
+import Icon from '../ui/Icon.astro';
+import SteadyLabel from '../ui/SteadyLabel.astro';
+import { CHOICE_KEY, CHOICE_KEY_ACCENTS, type ChoiceAccent } from '../ui/button-looks';
+
+type Props = { poll: Poll; class?: string };
+
+const { poll, class: className } = Astro.props;
+const total = totalVotes(poll.options);
+
+// By position, the same accents as the admin's results: the ring before a pick (filled once chosen), the bar and
+// percent after, and the outline round the chosen option and, after, the pick. `key` is the colour Vote turns.
+// No yellow, so the poll doesn't look like arcade.exe's Press start beside it.
+const ACCENTS: readonly { key: ChoiceAccent; ring: string; bar: string; text: string; pick: string }[] = [
+  {
+    key: 'orange',
+    ring: 'border-orange in-data-chosen:bg-orange',
+    bar: 'bg-orange/35',
+    text: 'text-orange',
+    pick: 'data-chosen:border-orange data-picked:border-orange',
+  },
+  {
+    key: 'pink',
+    ring: 'border-pink in-data-chosen:bg-pink',
+    bar: 'bg-pink/35',
+    text: 'text-pink',
+    pick: 'data-chosen:border-pink data-picked:border-pink',
+  },
+  {
+    key: 'sky',
+    ring: 'border-sky in-data-chosen:bg-sky',
+    bar: 'bg-sky/35',
+    text: 'text-sky',
+    pick: 'data-chosen:border-sky data-picked:border-sky',
+  },
+  {
+    key: 'blue',
+    ring: 'border-blue in-data-chosen:bg-blue',
+    bar: 'bg-blue/35',
+    text: 'text-blue',
+    pick: 'data-chosen:border-blue data-picked:border-blue',
+  },
+];
+const accent = (position: number) => ACCENTS[(position - 1) % ACCENTS.length] ?? ACCENTS[0];
+---
+
+<poll-window
+  data-home="poll"
+  data-spot="d"
+  data-poll-id={poll.id}
+  data-closes-at={poll.closesAt}
+  data-stage="pick"
+  class:list={['group/poll @container/poll block', className]}
+>
+  <HomeWindow fileName={DESKTOP.poll.fileName} look="poll">
+    {/*
+      A column, so with a long question or four options the options scroll instead of pushing Vote out of the
+      window, which is one height side by side. Its options' columns can shrink, so a long one cuts off with "…".
+    */}
+    <div class="flex min-h-0 flex-1 flex-col gap-1.5 px-4.5 pt-2.5 pb-2.5 font-display">
+      <p id={`poll-${poll.id}`} class="text-lg leading-tight font-extrabold @max-[20rem]/poll:text-base">{poll.question}</p>
+      {/*
+        Four options go two by two where the window is wide enough, so they take the room three do; in the narrow
+        column they scroll. Their focus ring is drawn inside them, so the scrolling can't cut it off.
+      */}
+      <ul
+        role="list"
+        aria-labelledby={`poll-${poll.id}`}
+        class:list={[
+          'grid min-h-0 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-y-auto',
+          poll.options.length > 3 && '@min-[20rem]/poll:grid-cols-2',
+        ]}
+      >
+        {
+          poll.options.map((option) => {
+            const colors = accent(option.position);
+            const share = sharePercent(option.votes, total);
+            return (
+              <li>
+                <button
+                  type="button"
+                  data-option
+                  data-option-id={option.id}
+                  data-votes={option.votes}
+                  data-accent={colors.key}
+                  aria-disabled="false"
+                  aria-pressed="false"
+                  style={`--share: ${share}%`}
+                  class:list={[
+                    'relative isolate flex min-h-7 w-full items-center gap-2.5 overflow-hidden rounded-lg border border-line bg-chip px-3 py-1 text-left text-sm font-bold text-white transition-[border-color,scale] duration-(--dur-fast) ease-(--ease-spring) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white motion-reduce:transition-none',
+                    'group-data-[stage=pick]/poll:hover:border-text-2 group-data-[stage=pick]/poll:active:scale-98',
+                    'group-not-data-[stage=pick]/poll:border-transparent',
+                    colors.pick,
+                  ]}
+                >
+                  {/* The bar fills to the option's share once the results show. */}
+                  <span
+                    aria-hidden="true"
+                    class:list={[
+                      'absolute inset-y-0 left-0 -z-10 w-0 rounded-lg transition-[width] duration-(--dur-base) ease-brand group-not-data-[stage=pick]/poll:w-(--share) motion-reduce:transition-none',
+                      colors.bar,
+                    ]}
+                  />
+                  <span
+                    aria-hidden="true"
+                    class:list={['size-3.5 shrink-0 rounded-full border-2 group-not-data-[stage=pick]/poll:hidden', colors.ring]}
+                  />
+                  <span class="truncate">{option.label}</span>
+                  <span
+                    class:list={['hidden shrink-0 items-center gap-1 text-xs in-data-picked:inline-flex', colors.text]}
+                  >
+                    <Icon name="check" class="size-3.5" />
+                    {DESKTOP.poll.yourPick}
+                  </span>
+                  <span
+                    data-percent
+                    class:list={['ml-auto hidden font-extrabold group-not-data-[stage=pick]/poll:inline', colors.text]}
+                  >
+                    {`${share}%`}
+                  </span>
+                </button>
+              </li>
+            );
+          })
+        }
+      </ul>
+      <div class="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        {/* The hint only fits beside Vote in a wider window; in the narrow column Vote says enough on its own. */}
+        <p class="text-xs font-bold text-muted">
+          <span data-footer>{footerText({ total, closesAt: poll.closesAt, stage: 'pick' }, DESKTOP.poll)}</span>
+          <span class="hidden group-data-[stage=pick]/poll:@min-[20rem]/poll:inline">
+            {` · ${DESKTOP.poll.pickHint}`}
+          </span>
+        </p>
+        {/* Off until an option is chosen, then in its colour; gone once the vote is in. */}
+        <button
+          type="button"
+          data-submit
+          disabled
+          class:list={[CHOICE_KEY, Object.values(CHOICE_KEY_ACCENTS), 'group-not-data-[stage=pick]/poll:hidden']}
+        >
+          <SteadyLabel labels={[DESKTOP.poll.submit, DESKTOP.poll.sending]} />
+        </button>
+      </div>
+      <p data-message role="status" class="text-xs font-bold text-pink empty:hidden"></p>
+    </div>
+  </HomeWindow>
+</poll-window>
+
+<script>
+  import '../../scripts/poll-window';
+</script>
