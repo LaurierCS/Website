@@ -8,7 +8,8 @@
  * over the folder its file came from, which stays open behind it, out of reach, until the viewer goes. Side by
  * side (`wide`) the window grows out of what opened it into the middle of the desktop, over the rest of it (the
  * dialog itself, clear); a click on the desktop beside it minimizes it into the dock. Narrower, it covers the
- * screen as a modal, and a tap beside it closes it.
+ * screen as a modal, and a tap beside it closes it, unless it lands on a dock button under the modal, which then
+ * works as if pressed.
  *
  * The four home windows (`data-home`) have a close and a minimize dot. Either sends the window into the dock, where
  * its button (`data-open-home`) brings it back; its spot on the desktop waits for it, empty. The dock shows a
@@ -103,6 +104,13 @@ export function wireWindows(root: HTMLElement, deps: StageDeps): void {
     const item = dockItems.get(id);
     return item && !item.hidden ? boxOf(item) : null;
   };
+  /** The dock button showing at (x, y) on the screen, if any. */
+  const dockItemAt = (x: number, y: number): HTMLElement | null =>
+    [...dockItems.values()].find((item) => {
+      if (item.hidden) return false;
+      const { left, top, right, bottom } = item.getBoundingClientRect();
+      return right > left && x >= left && x <= right && y >= top && y <= bottom;
+    }) ?? null;
 
   function show(dialog: HTMLDialogElement) {
     if (deps.wide()) dialog.show();
@@ -295,7 +303,11 @@ export function wireWindows(root: HTMLElement, deps: StageDeps): void {
     });
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog && pressedOutside) {
-        applyWindows(deps.wide() ? minimizeWindow(windows(), id) : closeWindow(windows(), id));
+        // Narrower, the window covers the screen as a modal, over the dock still floating under it: a click on a
+        // dock button there is meant for that button (its window's own minimizes it), not for the space beside.
+        const dockItem = dockItemAt(event.clientX, event.clientY);
+        if (dockItem) dockItem.click();
+        else applyWindows(deps.wide() ? minimizeWindow(windows(), id) : closeWindow(windows(), id));
       }
       pressedOutside = false;
     });

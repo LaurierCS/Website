@@ -348,6 +348,30 @@ describe('the windows opened from an icon', () => {
     expect(dockItem('doodle').hidden).toBe(true);
   });
 
+  it('hands a tap round a modal on to the dock button under it, so its window minimizes instead of closing', async () => {
+    wide = false;
+    const doodle = windowOf('doodle');
+    // The dock floats under the modal: doodle.exe's button is at (100, 700) to (150, 760) on the screen.
+    dockItem('doodle').getBoundingClientRect = () => DOMRect.fromRect({ x: 100, y: 700, width: 50, height: 60 });
+    const tapAt = (x: number, y: number) => {
+      doodle.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      doodle.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
+    };
+
+    click('#doodle-icon');
+    tapAt(120, 730);
+    await settle();
+    expect(doodle.open).toBe(false);
+    expect(dockItem('doodle').hasAttribute('data-running')).toBe(true);
+
+    // Anywhere else round the modal still closes it.
+    click('#doodle-icon');
+    tapAt(300, 300);
+    await settle();
+    expect(doodle.open).toBe(false);
+    expect(dockItem('doodle').hidden).toBe(true);
+  });
+
   it('closes a window from a button that says to, like Close game', () => {
     click('#start');
     click('#quit');
