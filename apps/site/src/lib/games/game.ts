@@ -1,7 +1,7 @@
 /**
- * What every arcade.exe game is, so one runner (`scripts/games/runner.ts`) can play any of them. A game's rules
+ * What every arcade.exe game is, so one game screen (`lib/games/screen.ts`) can play any of them. A game's rules
  * are pure: from a seed to a first state, then one fixed step at a time with whatever the player did, so the
- * rules are tested without a page, a clock or a canvas. Drawing and reading the keys live with the runner.
+ * rules are tested without a page, a clock or a canvas. Drawing and reading the keys live with the screen.
  */
 import { z } from 'zod';
 
