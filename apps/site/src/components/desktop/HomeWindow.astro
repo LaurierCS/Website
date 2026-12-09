@@ -1,0 +1,128 @@
+---
+/**
+ * The frame of a window that lives on the desktop (the call, the poll or terminal, next-up.ics and arcade.exe): a
+ * title bar, then whatever goes inside. Each tints its title bar its own way, so they read as different apps from
+ * the same computer (`look`): the call has a live dot, the poll a plum bar with its channel in pink, next-up.ics a
+ * blue bar with a calendar, arcade.exe a warm bar with its name lit in yellow and colour stripes.
+ *
+ * Side by side, the pink and yellow dots close and minimize the window into the dock (the blue one is only the
+ * look), and the title bar moves it:
+ * dragged, or with the arrow keys once focused (`lib/desktop-arrange.ts`). Narrower, the dots are only the look.
+ * Something for the title bar's right, like the call's pause button, goes in the `actions` slot.
+ */
+import { DESKTOP } from '../../content/desktop';
+import Icon from '../ui/Icon.astro';
+import { DOT, DOT_BUTTON, DOT_ICON, DOT_PATHS, STILL_DOT } from '../ui/window-dots';
+
+export type WindowLook = 'call' | 'poll' | 'calendar' | 'arcade' | 'plain';
+
+type Props = { fileName: string; look: WindowLook; class?: string };
+
+const { fileName, look, class: className } = Astro.props;
+const { windowButtons } = DESKTOP;
+
+const BAR: Readonly<Record<WindowLook, string>> = {
+  call: 'bg-titlebar',
+  poll: 'bg-titlebar-poll',
+  calendar: 'bg-titlebar-calendar',
+  arcade: 'bg-titlebar-arcade',
+  plain: 'bg-titlebar',
+};
+const TITLE: Readonly<Record<WindowLook, string>> = {
+  call: 'font-sans text-xs text-text-2',
+  poll: 'font-sans text-xs text-text-2',
+  calendar: 'font-sans text-xs text-sky',
+  arcade: 'font-display text-xs font-extrabold tracking-label text-yellow uppercase',
+  plain: 'font-sans text-xs text-text-2',
+};
+// The poll's channel, before the " · ", is in pink like a channel name in a chat app.
+const [channel, rest] = look === 'poll' && fileName.includes(' · ') ? fileName.split(' · ') : [null, fileName];
+const STRIPES = ['bg-orange', 'bg-yellow', 'bg-sky', 'bg-pink'] as const;
+// Two columns of three dots.
+const GRIP = [1, 2, 3, 4, 5, 6] as const;
+
+const BUTTONS = [
+  { data: 'data-home-close', label: windowButtons.close, color: 'bg-pink', path: DOT_PATHS.close },
+  { data: 'data-home-minimize', label: windowButtons.minimize, color: 'bg-yellow', path: DOT_PATHS.minimize },
+] as const;
+---
+
+<div
+  class:list={[
+    'flex h-full flex-col overflow-hidden rounded-(--radius-window) border border-line bg-window shadow-(--shadow-card) transition-[box-shadow] duration-(--dur-fast) in-data-dragging:shadow-(--shadow-float)',
+    className,
+  ]}
+>
+  <div
+    data-drag-handle
+    role="group"
+    aria-label={`${fileName}, ${windowButtons.move}`}
+    class:list={[
+      'group/bar grid min-h-9 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 px-3.5 py-1 select-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow desk:min-h-10 desk:cursor-grab desk:px-1.5 desk:py-0.5 in-data-dragging:cursor-grabbing',
+      BAR[look],
+    ]}
+  >
+    <span class="flex items-center">
+      {/* The look of the dots, narrower, where the window stays put. */}
+      <span class="flex gap-1.5 desk:hidden" aria-hidden="true">
+        <span class="size-2.5 rounded-full bg-pink"></span>
+        <span class="size-2.5 rounded-full bg-yellow"></span>
+        <span class="size-2.5 rounded-full bg-blue"></span>
+      </span>
+      {
+        BUTTONS.map(({ data, label, color, path }) => (
+          <button
+            type="button"
+            {...{ [data]: true }}
+            aria-label={`${label} ${fileName}`}
+            class:list={[DOT_BUTTON, 'hidden desk:grid']}
+          >
+            <span class:list={[DOT, color]}>
+              <svg
+                class={DOT_ICON}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3.5"
+                aria-hidden="true"
+              >
+                <path d={path} stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+        ))
+      }
+      <span class="hidden size-8 place-items-center desk:grid" aria-hidden="true">
+        <span class:list={[STILL_DOT, 'bg-blue']} />
+      </span>
+      {/* A grip that shows while the pointer is on the title bar, so it reads as the part that moves the window. */}
+      <span
+        class="hidden grid-cols-2 gap-0.5 self-center text-text-2 opacity-0 transition-opacity duration-(--dur-fast) group-hover/bar:opacity-70 desk:grid in-data-dragging:opacity-70"
+        aria-hidden="true"
+      >
+        {GRIP.map(() => <span class="size-0.75 rounded-full bg-current" />)}
+      </span>
+    </span>
+    <span class:list={['flex min-w-0 items-center justify-center gap-1.5', TITLE[look]]} aria-hidden="true">
+      {look === 'call' && <span class="size-2 shrink-0 rounded-full bg-orange"></span>}
+      {look === 'calendar' && <Icon name="calendar" class="size-3.5 shrink-0" />}
+      <span class="truncate">
+        {channel && <span class="text-pink">{channel}</span>}
+        {channel ? ` · ${rest}` : rest}
+      </span>
+    </span>
+    <span class="flex justify-self-end">
+      <slot name="actions" />
+      {
+        look === 'arcade' && (
+          <span class="flex gap-1 pr-2" aria-hidden="true">
+            {STRIPES.map((stripe) => (
+              <span class:list={['h-3 w-1.5 -skew-x-12 rounded-xs', stripe]} />
+            ))}
+          </span>
+        )
+      }
+    </span>
+  </div>
+  <slot />
+</div>
