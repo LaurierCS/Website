@@ -31,7 +31,7 @@ const chip = 'rounded-full px-2.5 py-1 font-display text-xs font-extrabold';
   <HomeWindow fileName={DESKTOP.call.fileName} look="call" class="@container">
     <ChatPauseButton slot="actions" />
     <div
-      class="grid grow gap-4 p-3.5 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @2xl:gap-x-3 desk:standing:flex desk:standing:min-h-0 desk:standing:flex-col"
+      class="grid grow gap-4 p-3.5 @call:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @call:gap-x-3 desk:standing:flex desk:standing:min-h-0 desk:standing:flex-col"
     >
       <div class="relative grid content-start gap-3.5">
         <CrewCam posterUrl={posterUrl} />
@@ -62,8 +62,8 @@ const chip = 'rounded-full px-2.5 py-1 font-display text-xs font-extrabold';
         <ChatLog
           tight
           aboutLink={DESKTOP.call.aboutLink}
-          height="h-auto @max-2xl:[&>li:nth-last-child(n+4_of_[data-posted])]:hidden @2xl:min-h-0 @2xl:flex-1 desk:standing:min-h-0 desk:standing:flex-1"
-          class="@2xl:min-h-0 @2xl:flex-1 @2xl:contain-size desk:standing:min-h-0 desk:standing:flex-1 desk:standing:contain-size motion-reduce:contain-none noscript:contain-none"
+          height="h-auto @max-call:[&>li:nth-last-child(n+4_of_[data-posted])]:hidden @call:min-h-0 @call:flex-1 desk:standing:min-h-0 desk:standing:flex-1"
+          class="@call:min-h-0 @call:flex-1 @call:contain-size desk:standing:min-h-0 desk:standing:flex-1 desk:standing:contain-size motion-reduce:contain-none noscript:contain-none"
         />
         <a
           href={socialLink('discord').href}

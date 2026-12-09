@@ -172,6 +172,12 @@
    * follows the ticket's own width.
    */
   --container-ticket: 34rem;
+  /*
+   * The narrowest the call window can be and still put its chat beside the crew-cam: a little under its width at
+   * the narrowest desktop (`desk:`, scrollbar included), so lying across the top it never stacks and stretches the
+   * desktop. Narrower, standing in one column or on a phone, the chat goes under the cam (`@call:` variant).
+   */
+  --container-call: 39rem;
   /* A speaker card wide enough for its full-size headshot and logo plate (Figma's 224px card). */
   --container-speaker: 13.5rem;
 }
