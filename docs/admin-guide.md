@@ -60,7 +60,7 @@ Notion) and sign in again; nothing you saved is lost.
 
 ### Change or delete an event
 
-1. On **Events**, find the event (the search box looks through titles) and press **Edit**. The page has four
+1. On **Events**, find the event (the search box looks through titles) and press **Edit**. The page has five
    tabs, and each saves on its own. Switching tabs keeps what you've typed.
 2. **Details**: change what you need and press **Save changes**. Only what you changed is saved. To swap the
    picture, press **Choose a different picture**. To take it off, press **Remove picture**.
@@ -78,7 +78,8 @@ Notion) and sign in again; nothing you saved is lost.
    start time). While it's open the tab has a green dot. The big counter shows how many are in the room, live.
    Press **Copy image** and paste the card into the intro slide, or **Download PNG**: phones scan its QR code, or
    people type the code at lauriercs.org/checkin. If the code gets out (say, a photo of the slide is posted),
-   press **New code**; the old code and QR code stop working, so update the slide. To send people to a Google
+   press **New code**; the old code and QR code stop working, so update the slide. Put the **Card for feedback**
+   on the last slide: its QR code opens lauriercs.org/feedback on the same phone that checked in. To send people to a Google
    Form instead of checking them in here, press **Use a Google Form instead** and paste its link.
    Under that is the **Door list**, newest first and live. Press a column's heading to sort by it, and a first
    name to see everything about that person. **Add attendee** adds someone by their Laurier username (say their
@@ -88,7 +89,10 @@ Notion) and sign in again; nothing you saved is lost.
    already on the list. Check the order, then press **Import**.
    The top of **Events** shows the event check-in is about: **Live now** in green while it's open, with the count
    and the code, or **Next up** with when check-in opens. Press its button to go straight to the Check-in tab.
-6. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
+6. **Feedback** shows each response with the person's name and Laurier email. The average rating and how many
+   checked-in people responded are at the top. Responses arrive live; press a column heading to sort, a comment to
+   read it in full, or **Export CSV** to save the responses.
+7. To delete an event, press **Delete** on it in the list, then **Delete** again to confirm. It's gone from the
    site straight away and can't be undone.
 
 ![The events list with Edit and Delete on each event](admin-guide/04-events-list.png)
