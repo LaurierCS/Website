@@ -1,17 +1,28 @@
 ---
 /**
- * The call window's webcam: the clubhouse corner with its neon strips and LCS sign, a poster on the wall, and Doug,
- * Coco and Krill at the laptop. They nod at the keys with a "…" over their head while it is their turn to type in
- * the chat beside it (`scripts/typing-bubbles.ts`), the same as in the clubhouse. The picture keeps the Figma
- * webcam's 390 × 312 shape and scales to its column.
+ * The call window's webcam: the clubhouse corner with its LED strips, a TV and an arcade machine playing 8-bit
+ * loops, a poster on the wall, and Doug, Coco and Krill at the laptop. The strips go slowly round the rainbow and the
+ * screens step through their frames; both hold still for anyone who asks for less motion. The mascots nod at the
+ * keys with a "…" over their head while it is their turn to type in the chat beside it
+ * (`scripts/typing-bubbles.ts`), the same as in the clubhouse. The picture keeps the Figma webcam's 390 × 312 shape
+ * and scales to its column, with the scene centred in it. Standing up on the desktop, the frame is cut wider (3:2)
+ * across the middle of that same picture, so the chat under it has room for three messages.
  */
 import { Image } from 'astro:assets';
-import { CREW_CAM, OBJECTS } from '../../assets/brand';
+import { CREW_CAM } from '../../assets/brand';
 import { DESKTOP } from '../../content/desktop';
 import { TYPISTS } from '../../content/home';
 import { pointStyle, SPOT_CLASSES, spotStyle } from '../hero/clubhouse-layout';
 import { TYPIST_STYLES } from '../hero/typist-styles';
-import { CAM_BUBBLE_POINTS, CAM_PIECES, CAMERA_SPOT, POSTER_ON_WALL } from './crew-cam-layout';
+import {
+  ARCADE_SCREEN,
+  CAM_BUBBLE_POINTS,
+  CAM_PIECES,
+  POSTER_ON_WALL,
+  SCENE_FIT,
+  TV_SCREEN,
+  type CamBox,
+} from './crew-cam-layout';
 
 /** The poster an exec chose in the admin, or null for the site's own. */
 type Props = { posterUrl: string | null };
@@ -21,89 +32,146 @@ const { posterUrl } = Astro.props;
 // Each piece draws at about a third of the clubhouse's size here, so the smaller pictures are enough.
 const PIECE_SIZES = '(min-width: 64rem) 120px, 30vw';
 const poster = 'size-full object-cover';
+
+const boxStyle = (box: CamBox) => ({
+  left: `${box.left}%`,
+  top: `${box.top}%`,
+  width: `${box.width}%`,
+  height: `${box.height}%`,
+});
+
+// Each loop picture is its four frames side by side; the animation steps it along one frame at a time.
+const LOOP_FRAMES = 4;
+const SCREENS = [
+  { screen: TV_SCREEN, loop: CREW_CAM.tvLoop, play: 'animate-tv-loop' },
+  { screen: ARCADE_SCREEN, loop: CREW_CAM.arcadeLoop, play: 'animate-arcade-loop' },
+] as const;
+const roomLayer = 'absolute top-0 left-0 w-full';
 ---
 
 <div
   role="img"
   aria-label={DESKTOP.call.camDescription}
-  class="relative aspect-5/4 w-full overflow-hidden rounded-(--radius-screen) bg-board"
+  class="relative aspect-5/4 w-full overflow-hidden rounded-(--radius-screen) bg-board desk:standing:aspect-3/2"
 >
-  <Image
-    src={CREW_CAM.room}
-    alt=""
-    widths={[390, 780]}
-    sizes="(min-width: 64rem) 390px, 92vw"
-    class="absolute inset-0 size-full"
-    loading="eager"
-  />
-
-  {/* Hung on the right-hand wall: a flat picture, sloped along the wall from its top-left corner. */}
-  <div
-    class="absolute origin-top-left overflow-hidden border-2 border-white"
-    style={{
-      left: `${POSTER_ON_WALL.left}%`,
-      top: `${POSTER_ON_WALL.top}%`,
-      width: `${POSTER_ON_WALL.width}%`,
-      height: `${POSTER_ON_WALL.height}%`,
-      transform: `skewY(${POSTER_ON_WALL.slope}deg)`,
-    }}
-  >
-    {
-      posterUrl ? (
-        <img src={posterUrl} alt="" class={poster} loading="lazy" decoding="async" />
-      ) : (
-        <Image src={CREW_CAM.defaultPoster} alt="" widths={[120, 240]} sizes="120px" class={poster} />
-      )
-    }
-  </div>
-
-  {
-    CAM_PIECES.map((piece) => (
+  {/* The 5:4 picture, centred in the frame: the whole of it, or its middle when standing up. */}
+  <div class="absolute inset-x-0 top-1/2 aspect-5/4 -translate-y-1/2">
+    {/* Everything in the room moves together, so the pieces stay where they sit in it. */}
+    <div
+      class="absolute inset-0"
+      style={{ transform: `translateY(${SCENE_FIT.shift}%) scale(${SCENE_FIT.scale})` }}
+    >
       <Image
-        src={piece.image}
+        src={CREW_CAM.room}
         alt=""
-        widths={[150, 300]}
-        sizes={PIECE_SIZES}
-        class:list={[
-          'absolute h-auto motion-reduce:animate-none',
-          SPOT_CLASSES,
-          piece.typist === 'anyone'
-            ? 'origin-center data-typing:animate-busy'
-            : 'origin-bottom data-typing:animate-tap',
-        ]}
-        style={spotStyle(piece.spot)}
-        data-typist={piece.typist}
+        widths={[390, 780]}
+        sizes="(min-width: 64rem) 390px, 92vw"
+        class={roomLayer}
+        style={{ height: `${SCENE_FIT.roomHeight}%` }}
+        loading="eager"
       />
-    ))
-  }
-  {
-    TYPISTS.map(({ id }) => (
-      <span
-        data-typing-bubble={id}
-        class:list={[
-          'absolute flex -translate-x-1/2 -translate-y-full scale-75 gap-0.5 rounded-full border bg-white px-1.5 py-1 opacity-0 transition-[opacity,scale] duration-(--dur-fast) ease-(--ease-spring) data-active:scale-100 data-active:opacity-100',
-          TYPIST_STYLES[id].bubble,
-        ]}
-        style={pointStyle(CAM_BUBBLE_POINTS[id])}
-      >
-        {[0, 150, 300].map((delay) => (
-          <span
-            class:list={['size-1 animate-typing-dot rounded-full motion-reduce:animate-none', TYPIST_STYLES[id].dot]}
-            style={{ animationDelay: `${delay}ms` }}
-          />
-        ))}
-      </span>
-    ))
-  }
+      {/* The LED strips over the room, the same size, turning through the rainbow. */}
+      <Image
+        src={CREW_CAM.lights}
+        alt=""
+        widths={[390, 780]}
+        sizes="(min-width: 64rem) 390px, 92vw"
+        class:list={[roomLayer, 'animate-rainbow motion-reduce:animate-none']}
+        style={{ height: `${SCENE_FIT.roomHeight}%` }}
+        loading="eager"
+        data-room-lights
+      />
 
-  <Image
-    src={OBJECTS.camera}
-    alt=""
-    widths={[80, 160]}
-    sizes="40px"
-    class:list={['absolute h-auto', SPOT_CLASSES]}
-    style={spotStyle(CAMERA_SPOT)}
-  />
+      {
+        SCREENS.map(({ screen, loop, play }) => (
+          <div
+            class="absolute origin-top-left overflow-hidden"
+            style={{ ...boxStyle(screen.box), transform: `skewY(${screen.slope}deg)` }}
+          >
+            {/* Pixel art, so it is drawn at its size and scaled up square rather than smoothed. */}
+            <img
+              src={loop.src}
+              alt=""
+              width={loop.width}
+              height={loop.height}
+              class:list={['h-full max-w-none motion-reduce:animate-none', play]}
+              style={{ width: `${LOOP_FRAMES * 100}%`, imageRendering: 'pixelated' }}
+              data-screen-loop
+            />
+          </div>
+        ))
+      }
+
+      {/*
+        The poster's backlight: the poster's own shape, a little bigger and blurred, going round the rainbow with
+        the LED strips. It is drawn here rather than in the room picture so it fits whatever size the poster is.
+      */}
+      <div
+        aria-hidden="true"
+        class="absolute origin-top-left animate-rainbow motion-reduce:animate-none"
+        style={{ ...boxStyle(POSTER_ON_WALL.box), transform: `skewY(${POSTER_ON_WALL.slope}deg)` }}
+        data-poster-light
+      >
+        <div class="size-full scale-115 bg-linear-to-r from-pink to-sky opacity-80 blur-md"></div>
+      </div>
+
+      {/* Hung on the right-hand wall: a flat picture, sloped along the wall from its top-left corner. */}
+      <div
+        class="absolute origin-top-left overflow-hidden border-2 border-white"
+        style={{ ...boxStyle(POSTER_ON_WALL.box), transform: `skewY(${POSTER_ON_WALL.slope}deg)` }}
+      >
+        {
+          posterUrl ? (
+            <img src={posterUrl} alt="" class={poster} loading="lazy" decoding="async" />
+          ) : (
+            <Image src={CREW_CAM.defaultPoster} alt="" widths={[120, 240]} sizes="120px" class={poster} />
+          )
+        }
+      </div>
+
+      {
+        CAM_PIECES.map((piece) => (
+          <Image
+            src={piece.image}
+            alt=""
+            widths={[150, 300]}
+            sizes={PIECE_SIZES}
+            class:list={[
+              'absolute h-auto motion-reduce:animate-none',
+              SPOT_CLASSES,
+              piece.typist === 'anyone'
+                ? 'origin-center data-typing:animate-busy'
+                : 'origin-bottom data-typing:animate-tap',
+            ]}
+            style={spotStyle(piece.spot)}
+            data-typist={piece.typist}
+          />
+        ))
+      }
+      {
+        TYPISTS.map(({ id }) => (
+          <span
+            data-typing-bubble={id}
+            class:list={[
+              'absolute flex -translate-x-1/2 -translate-y-full scale-75 gap-0.5 rounded-full border bg-white px-1.5 py-1 opacity-0 transition-[opacity,scale] duration-(--dur-fast) ease-(--ease-spring) data-active:scale-100 data-active:opacity-100',
+              TYPIST_STYLES[id].bubble,
+            ]}
+            style={pointStyle(CAM_BUBBLE_POINTS[id])}
+          >
+            {[0, 150, 300].map((delay) => (
+              <span
+                class:list={[
+                  'size-1 animate-typing-dot rounded-full motion-reduce:animate-none',
+                  TYPIST_STYLES[id].dot,
+                ]}
+                style={{ animationDelay: `${delay}ms` }}
+              />
+            ))}
+          </span>
+        ))
+      }
+    </div>
+  </div>
 
   <span
     class="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-full bg-page/80 px-2 py-0.5 font-display text-xs font-extrabold"
@@ -111,7 +179,10 @@ const poster = 'size-full object-cover';
     <span class="size-1.5 rounded-full bg-orange"></span>
     {DESKTOP.call.camLabel}
   </span>
-  <span class="absolute bottom-2.5 left-2.5 rounded-md bg-page/80 px-2 py-0.5 font-display text-xs font-bold">
+  {/* Standing up, the call's controls take the bottom of the picture, so the nameplate steps aside. */}
+  <span
+    class="absolute bottom-2.5 left-2.5 rounded-md bg-page/80 px-2 py-0.5 font-display text-xs font-bold desk:standing:hidden"
+  >
     {DESKTOP.call.nameplate}
   </span>
 </div>

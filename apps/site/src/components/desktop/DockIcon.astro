@@ -1,0 +1,145 @@
+---
+/**
+ * A window's tile in the dock, each its own little app icon: the call as Discord, where the club's chat is; the
+ * poll as its result bars, the winner in yellow; the terminal's prompt; next-up.ics as a calendar page showing the
+ * event's day; arcade.exe as a game machine and the running game as its own cartridge; drafts, about.txt and
+ * doodle.exe as they look on the desktop; Photos and Slides as their own app icons; and the Recycle Bin, its lid
+ * tipped open on the papers inside. Decoration only: the dock's button says what it is.
+ */
+import { ARCADE } from '../../content/arcade';
+import type { DockApp } from '../../content/desktop';
+import type { IsoDate } from '../../lib/dates';
+import { dayOfMonth, monthName } from '../../lib/dates';
+import { GAME_IDS } from '../../lib/games/game';
+import Icon from '../ui/Icon.astro';
+import { SOCIAL_ICONS } from '../ui/social-icons';
+import CartridgeArt from './CartridgeArt.astro';
+import DesktopIconFace from './DesktopIconFace.astro';
+import ViewerIcon from './ViewerIcon.astro';
+import { DOCK_SHELL, WHILE_PLAYING } from './dock-game';
+
+type Props = { app: DockApp; date?: IsoDate | undefined };
+
+const { app, date } = Astro.props;
+const DiscordMark = SOCIAL_ICONS.discord;
+// A little smaller on a phone, where the dock spans the screen and only the Recycle Bin's tile shows.
+const SIZE = 'size-12 sm:size-13.5';
+const TILE = `grid ${SIZE} place-items-center overflow-hidden rounded-2xl`;
+---
+
+{/* drafts' folder is wider than the tile: centring the track as well keeps what spills over even on both sides. */}
+<span class:list={['grid place-content-center place-items-center', SIZE]} aria-hidden="true">
+  {
+    app === 'call' && (
+      <span class:list={[TILE, 'bg-discord text-white']}>
+        <DiscordMark class="size-7" />
+      </span>
+    )
+  }
+  {
+    app === 'poll' && (
+      <span class:list={[TILE, 'bg-pink']}>
+        <svg class="size-full" viewBox="0 0 54 54">
+          <rect x="11" y="27" width="9" height="15" rx="2.5" class="fill-white/85" />
+          <rect x="22.5" y="14" width="9" height="28" rx="2.5" class="fill-yellow" />
+          <rect x="34" y="22" width="9" height="20" rx="2.5" class="fill-white/85" />
+          <rect x="9" y="43" width="36" height="2.5" rx="1.25" class="fill-ink/55" />
+          <path d="M27 4.5l1.3 3.7 3.7 1.3-3.7 1.3-1.3 3.7-1.3-3.7-3.7-1.3 3.7-1.3Z" class="fill-white" />
+        </svg>
+      </span>
+    )
+  }
+  {
+    app === 'terminal' && (
+      <span class:list={[TILE, 'bg-board font-display text-lg font-extrabold text-yellow']}>{'>_'}</span>
+    )
+  }
+  {
+    app === 'next' && (
+      <span class:list={[TILE, 'grid-rows-[auto_1fr] bg-white font-display font-extrabold text-ink']}>
+        <span class="w-full bg-pink py-0.5 text-center text-2xs uppercase">{date ? monthName(date) : ''}</span>
+        <span class="text-xl leading-none">{date ? dayOfMonth(date) : ''}</span>
+      </span>
+    )
+  }
+  {
+    app === 'arcade' && (
+      <span class:list={[TILE, 'content-center gap-1.5 bg-yellow']}>
+        <span class="grid h-5.5 w-9 place-items-center rounded-md bg-ink text-orange">
+          <Icon name="gamepad-2" class="size-4" />
+        </span>
+        <span class="flex gap-1">
+          {[1, 2, 3, 4].map(() => (
+            <span class="h-2 w-1.5 rounded-xs bg-ink/30" />
+          ))}
+        </span>
+      </span>
+    )
+  }
+  {
+    app === 'game' &&
+      GAME_IDS.map((game) => (
+        <span
+          class:list={[
+            'size-13.5 flex-col justify-between rounded-2xl p-1.5 pb-2',
+            WHILE_PLAYING[game],
+            DOCK_SHELL[ARCADE.games[game].accent],
+          ]}
+        >
+          <CartridgeArt game={game} />
+          <span class="flex justify-center gap-0.5">
+            {[1, 2, 3, 4].map(() => (
+              <span class="h-1.5 w-1 rounded-xs bg-ink/30" />
+            ))}
+          </span>
+        </span>
+      ))
+  }
+  {
+    app === 'drafts' && (
+      <span class="scale-85">
+        <DesktopIconFace label="" bare shape="folder" color="orange" mark="papers" />
+      </span>
+    )
+  }
+  {(app === 'photos' || app === 'slides') && <ViewerIcon app={app} size="dock" />}
+  {
+    app === 'about' && (
+      <span class="scale-85">
+        <DesktopIconFace label="" bare shape="file" badge="TXT" color="yellow" />
+      </span>
+    )
+  }
+  {
+    app === 'doodle' && (
+      <span class="scale-85">
+        <DesktopIconFace label="" bare shape="app" badge="LIVE" />
+      </span>
+    )
+  }
+  {
+    app === 'bin' && (
+      <span class:list={[TILE, 'bg-dock-bin']}>
+        <svg class="size-full" viewBox="0 0 54 54">
+          <path d="M19 17l3.5-8 7 2.5-1 5.5Z" class="fill-yellow" />
+          <path d="M27 17l3-9.5 7.5 2.5-1.5 7Z" class="fill-pink" />
+          <path d="M15 21h24l-2.4 22.6a3 3 0 0 1-3 2.7H20.4a3 3 0 0 1-3-2.7Z" class="fill-file" />
+          <path
+            d="M22 25.5l.8 16M27 25.5v16M32 25.5l-.8 16"
+            class="fill-none stroke-dock-bin"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <g transform="rotate(-16 13 20)" class="fill-file">
+            <rect x="11" y="17" width="31" height="4.5" rx="2.25" />
+            <path
+              d="M23 17v-2.5a1.5 1.5 0 0 1 1.5-1.5h5a1.5 1.5 0 0 1 1.5 1.5V17"
+              class="fill-none stroke-file"
+              stroke-width="2"
+            />
+          </g>
+        </svg>
+      </span>
+    )
+  }
+</span>

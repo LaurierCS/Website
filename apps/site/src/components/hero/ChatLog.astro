@@ -21,9 +21,14 @@ type Props = {
    * closer, for a window that already pads it, like the call's, so three messages fit beside the crew-cam.
    */
   tight?: boolean;
+  /**
+   * Words at the end of the first message that open about.txt, the club's whole story, where the chat sits on the
+   * desktop with its windows. Left out, the message is just its words.
+   */
+  aboutLink?: string;
 };
 
-const { height = 'h-72 sm:h-56', class: className, tight = false } = Astro.props;
+const { height = 'h-72 sm:h-56', class: className, tight = false, aboutLink } = Astro.props;
 const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
 ---
 
@@ -48,7 +53,11 @@ const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
         <li
           data-by={line.by}
           data-posted={index < POSTED_AT_START ? '' : undefined}
-          class="hidden gap-3 transition-[opacity,translate] duration-(--dur-base) ease-brand starting:translate-y-3 starting:opacity-0 data-posted:flex motion-reduce:flex noscript:flex"
+          class:list={[
+            'relative hidden gap-3 transition-[opacity,translate] duration-(--dur-base) ease-brand starting:translate-y-3 starting:opacity-0 data-posted:flex motion-reduce:flex noscript:flex',
+            // Just landed (`data-fresh`, from the script): a soft blue light behind it that fades as it settles.
+            'before:pointer-events-none before:absolute before:-inset-x-2 before:-inset-y-1 before:rounded-lg before:bg-blue/15 before:opacity-0 before:transition-opacity before:duration-(--dur-roll) data-fresh:before:opacity-100',
+          ]}
         >
           <span
             class:list={[
@@ -59,11 +68,28 @@ const NAMES = new Map(TYPISTS.map(({ id, name }) => [id, name]));
             <Image src={MASCOT_FACES[line.by]} alt="" width={28} densities={[1, 2]} class="h-auto w-7" />
           </span>
           <span class="flex flex-col gap-0.5">
-            <span class:list={['font-display font-extrabold', TYPIST_STYLES[line.by].text]}>
+            <span class:list={['flex items-center gap-2 font-display font-extrabold', TYPIST_STYLES[line.by].text]}>
               {NAMES.get(line.by)}
+              <span class="hidden rounded-full bg-blue px-1.5 text-2xs leading-4 tracking-label text-white uppercase in-data-fresh:inline">
+                {HERO.about.newTag}
+              </span>
             </span>
             <span data-text class:list={['text-sm text-text-2', tight ? 'leading-normal' : 'leading-relaxed']}>
               {line.text}
+              {
+                index === 0 && aboutLink && (
+                  // The chat is hidden from screen readers (they get the summary), so this stays out of the Tab
+                  // order too; about.txt's own icon is the way in from the keyboard.
+                  <button
+                    type="button"
+                    data-open-window="about"
+                    tabindex="-1"
+                    class="ml-1 cursor-pointer font-bold text-yellow underline decoration-2 underline-offset-2 hover:text-white"
+                  >
+                    {aboutLink}
+                  </button>
+                )
+              }
             </span>
           </span>
         </li>

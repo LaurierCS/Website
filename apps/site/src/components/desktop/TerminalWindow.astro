@@ -1,10 +1,11 @@
 ---
 /**
  * The desktop's terminal: a couple of commands about the club and what they printed, then one more waiting at the
- * prompt with the cursor blinking after it. It holds the poll's spot while no poll is open.
+ * prompt with the cursor blinking after it. It holds the poll's spot while no poll is open, so it moves and goes
+ * into the dock as the poll would.
  */
 import { DESKTOP } from '../../content/desktop';
-import CodeWindow from '../ui/CodeWindow.astro';
+import HomeWindow from './HomeWindow.astro';
 
 type Props = { class?: string };
 
@@ -12,27 +13,29 @@ const { class: className } = Astro.props;
 ---
 
 {/* The screen fills the window, for when the window is stretched to match the one beside it. */}
-<CodeWindow fileName={DESKTOP.terminal.fileName} class:list={['flex flex-col shadow-(--shadow-card)', className]}>
-  <div class="grid grow content-start gap-1.5 bg-board px-4.5 py-4 font-display text-sm">
-    {
-      DESKTOP.terminal.entries.map(({ command, output }) => (
-        <>
-          <p class="text-yellow">{`$ ${command}`}</p>
-          {typeof output === 'string' ? (
-            <p>{output}</p>
-          ) : (
-            <ul class="flex flex-wrap gap-x-2.5 text-sky">
-              {output.map((name) => (
-                <li>{name}</li>
-              ))}
-            </ul>
-          )}
-        </>
-      ))
-    }
-    <p class="flex items-center gap-1 text-yellow">
-      {`$ ${DESKTOP.terminal.lastCommand}`}
-      <span class="h-4 w-2 animate-cursor bg-yellow motion-reduce:animate-none" aria-hidden="true"></span>
-    </p>
-  </div>
-</CodeWindow>
+<div data-home="poll" data-spot="d" class={className}>
+  <HomeWindow fileName={DESKTOP.terminal.fileName} look="plain">
+    <div class="grid grow content-start gap-1.5 bg-board px-4.5 py-4 font-display text-sm">
+      {
+        DESKTOP.terminal.entries.map(({ command, output }) => (
+          <>
+            <p class="text-yellow">{`$ ${command}`}</p>
+            {typeof output === 'string' ? (
+              <p>{output}</p>
+            ) : (
+              <ul class="flex flex-wrap gap-x-2.5 text-sky">
+                {output.map((name) => (
+                  <li>{name}</li>
+                ))}
+              </ul>
+            )}
+          </>
+        ))
+      }
+      <p class="flex items-center gap-1 text-yellow">
+        {`$ ${DESKTOP.terminal.lastCommand}`}
+        <span class="h-4 w-2 animate-cursor bg-yellow motion-reduce:animate-none" aria-hidden="true"></span>
+      </p>
+    </div>
+  </HomeWindow>
+</div>

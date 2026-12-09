@@ -1,63 +1,117 @@
 ---
 /**
- * The desktop's next-up.ics: the soonest event as a calendar file, with its date on a little calendar page, and
- * a link that adds it to your own calendar. The title opens the event's page. With nothing coming up it says so
- * and points to the events.
+ * The desktop's next-up.ics: the soonest event's week across the top, its day marked (and today, when it's that
+ * week), then its name, when and where, and a link that adds it to your own calendar, with its poster small beside
+ * them. The name opens the event's page. With nothing coming up it says so and points to the events.
+ *
+ * Grown down the column beside a standing call (`tall:`), an event with a poster shows the whole poster instead,
+ * which opens the event's page and already has its date, time and room on it, with Add to calendar under it.
  */
 import { DESKTOP } from '../../content/desktop';
 import type { ClubEvent } from '../../lib/club-events';
-import { dayOfMonth, monthName, posterTime, weekdayName } from '../../lib/dates';
-import { ACCENT_FILL, TICKET_ACCENTS } from '../events/event-accents';
-import CodeWindow from '../ui/CodeWindow.astro';
+import { clubToday, monthName, posterTime, weekdayName } from '../../lib/dates';
+import { weekStrip } from '../../lib/week-strip';
 import Icon from '../ui/Icon.astro';
+import HomeWindow from './HomeWindow.astro';
 
 type Props = { event: ClubEvent | undefined; class?: string };
 
 const { event, class: className } = Astro.props;
+const { nextUp } = DESKTOP;
 
-// The same colour as the soonest event's ticket in "Coming up", so the file and the ticket it matches agree.
-const fill = ACCENT_FILL[TICKET_ACCENTS[0]];
 const when = event && `${weekdayName(event.date)} ${event.time ? posterTime(event.time) : 'time TBA'}`;
+const week = event ? weekStrip(event.date, clubToday()) : [];
 const link =
-  'inline-flex items-center gap-1.5 self-start font-display font-extrabold text-sky underline-offset-4 hover:underline';
+  'inline-flex items-center gap-1.5 self-start font-display text-sm font-bold text-sky underline-offset-4 hover:underline';
 ---
 
-<CodeWindow fileName={DESKTOP.nextUp.fileName} class:list={['shadow-(--shadow-card)', className]}>
-  {
-    event ? (
-      <div class="grid gap-3.5 p-4.5">
-        <div class="flex items-center gap-4">
-          <span class:list={['flex flex-col items-center rounded-xl px-3.5 py-2 font-display text-ink', fill]}>
-            <span class="text-sm font-extrabold uppercase">{monthName(event.date)}</span>
-            <span class="text-4xl leading-none font-extrabold">{dayOfMonth(event.date)}</span>
-          </span>
-          <span class="flex min-w-0 flex-col gap-0.5">
-            <span class="font-display text-xs font-extrabold tracking-label text-yellow uppercase">
-              {DESKTOP.nextUp.caption}
-            </span>
-            <a
-              href={`/events/${event.slug}`}
-              class="font-display text-2xl leading-tight font-extrabold underline-offset-4 hover:underline"
-            >
-              {event.title}
-            </a>
-            <span class="text-sm text-text-2">
-              {`${when} · ${event.location ?? 'location TBA'}`}
-            </span>
-          </span>
+<div data-home="next" data-spot="e" class={className}>
+  <HomeWindow fileName={nextUp.fileName} look="calendar">
+    {
+      event && (
+        <div class:list={['flex grow flex-col gap-2.5 px-4.5 pt-3 pb-3.5', event.photoUrl && 'desk:tall:hidden']}>
+          <p class="flex items-center justify-between gap-2 font-display font-extrabold">
+            <span class="text-sm text-text-2">{monthName(event.date)}</span>
+            <span class="text-xs tracking-label text-yellow uppercase">{nextUp.caption}</span>
+          </p>
+          <ol aria-label={nextUp.week} class="flex justify-between gap-0.5 font-display font-bold">
+            {week.map((day) => (
+              <li
+                aria-current={day.isEvent ? 'date' : undefined}
+                class:list={[
+                  'flex w-8 flex-col items-center gap-0.5 rounded-lg py-1 leading-tight',
+                  day.isEvent && 'bg-pink text-ink',
+                  !day.isEvent && day.isToday && 'text-sky ring-1 ring-sky ring-inset',
+                  !day.isEvent && !day.isToday && 'text-muted',
+                ]}
+              >
+                <span class="text-2xs" aria-hidden="true">
+                  {day.letter}
+                </span>
+                <span class:list={['text-sm', day.isEvent && 'font-extrabold']}>{day.day}</span>
+                {day.isToday && <span class="sr-only">{nextUp.today}</span>}
+              </li>
+            ))}
+          </ol>
+          <div class="mt-auto flex items-center gap-3">
+            <div class="flex min-w-0 grow flex-col gap-2">
+              <div class="flex flex-col gap-0.5">
+                <a
+                  href={`/events/${event.slug}`}
+                  class="font-display text-lg leading-tight font-extrabold underline-offset-4 hover:underline"
+                >
+                  {event.title}
+                </a>
+                <p class="text-sm text-text-2">{`${when} · ${event.location ?? 'location TBA'}`}</p>
+              </div>
+              <a href={`/events/${event.slug}/calendar.ics`} download={`${event.slug}.ics`} class={link}>
+                <Icon name="calendar-plus" class="size-4" />
+                {nextUp.addToCalendar}
+              </a>
+            </div>
+            {event.photoUrl && (
+              <img
+                src={event.photoUrl}
+                alt={`${nextUp.poster} ${event.title}`}
+                class="h-17 w-13 shrink-0 rounded-sm bg-titlebar-calendar object-cover object-top shadow-(--shadow-card)"
+                loading="lazy"
+                decoding="async"
+              />
+            )}
+          </div>
         </div>
-        <a href={`/events/${event.slug}/calendar.ics`} download={`${event.slug}.ics`} class={link}>
-          <Icon name="calendar-plus" class="size-4" />
-          {DESKTOP.nextUp.addToCalendar}
-        </a>
-      </div>
-    ) : (
-      <div class="grid gap-2 p-4.5">
-        <p class="font-display text-lg font-extrabold">{DESKTOP.nextUp.nothing}</p>
-        <a href={DESKTOP.nextUp.allEvents.href} class={link}>
-          {DESKTOP.nextUp.allEvents.label}
-        </a>
-      </div>
-    )
-  }
-</CodeWindow>
+      )
+    }
+    {
+      event?.photoUrl && (
+        <div data-poster-view class="hidden min-h-0 grow flex-col desk:tall:flex">
+          <a href={`/events/${event.slug}`} class="relative min-h-0 grow bg-board">
+            <img
+              src={event.photoUrl}
+              alt={`${nextUp.poster} ${event.title}`}
+              class="absolute inset-0 size-full object-contain p-2"
+              loading="lazy"
+              decoding="async"
+            />
+          </a>
+          <div class="flex justify-center border-t border-line py-3">
+            <a href={`/events/${event.slug}/calendar.ics`} download={`${event.slug}.ics`} class={link}>
+              <Icon name="calendar-plus" class="size-4" />
+              {nextUp.addToCalendar}
+            </a>
+          </div>
+        </div>
+      )
+    }
+    {
+      !event && (
+        <div class="grid grow content-start gap-2 p-4.5">
+          <p class="font-display text-lg font-extrabold">{nextUp.nothing}</p>
+          <a href={nextUp.allEvents.href} class={link}>
+            {nextUp.allEvents.label}
+          </a>
+        </div>
+      )
+    }
+  </HomeWindow>
+</div>

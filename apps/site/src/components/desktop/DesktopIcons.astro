@@ -1,19 +1,19 @@
 ---
 /**
- * The folders and files on the desktop: each folder opens its page elsewhere in a new tab (the recordings on
- * YouTube, the rest on GitHub), and about.txt opens in Notepad. The sticky note with the execs' to-do lines is
- * stuck on the desktop beside about.txt. Four to a row on a phone, three once the desktop sits beside the
- * club's name.
+ * The folders and files on the desktop: recordings and github open their pages elsewhere in a new tab, and drafts,
+ * about.txt (in Notepad) and doodle.exe (LCS Paint, left off while drawing is off) open their windows over the
+ * desktop. The sticky note with the execs' to-do lines is stuck on the desktop beside them. Four to a row on a
+ * phone, three once the desktop sits beside the club's name.
  */
 import { DESKTOP } from '../../content/desktop';
-import AboutNotepad from './AboutNotepad.astro';
+import { FOLDERS } from '../../content/folders';
 import { DESKTOP_ICON } from './desktop-icon-styles';
 import DesktopIconFace from './DesktopIconFace.astro';
 import StickyNote from './StickyNote.astro';
 
-type Props = { stickyLines: readonly string[]; class?: string };
+type Props = { stickyLines: readonly string[]; doodle: boolean; class?: string };
 
-const { stickyLines, class: className } = Astro.props;
+const { stickyLines, doodle, class: className } = Astro.props;
 // Read out after where a folder goes, since following it leaves this tab where it is.
 const NEW_TAB = '(opens in a new tab)';
 ---
@@ -31,22 +31,38 @@ const NEW_TAB = '(opens in a new tab)';
         <li>
           {/* Each opens another site, so in a new tab: the desktop stays where it was. */}
           <a href={icon.href} target="_blank" rel="noopener" class={DESKTOP_ICON}>
-            <DesktopIconFace {...icon} />
+            <DesktopIconFace label={icon.label} shape="folder" color={icon.color} mark={icon.mark} />
             <span class="sr-only">{`, ${icon.where} ${NEW_TAB}`}</span>
           </a>
         </li>
       ))
     }
     <li>
-      <AboutNotepad />
+      <button type="button" data-open-window="drafts" aria-haspopup="dialog" class={DESKTOP_ICON}>
+        <DesktopIconFace label={FOLDERS.drafts.label} shape="folder" color="orange" mark="papers" />
+      </button>
     </li>
+    <li>
+      <button type="button" data-open-window="about" aria-haspopup="dialog" class={DESKTOP_ICON}>
+        <DesktopIconFace label={DESKTOP.about.label} shape="file" badge={DESKTOP.about.badge} color="yellow" />
+      </button>
+    </li>
+    {
+      doodle && (
+        <li>
+          <button type="button" data-open-window="doodle" aria-haspopup="dialog" class={DESKTOP_ICON}>
+            <DesktopIconFace label={DESKTOP.doodle.label} shape="app" badge={DESKTOP.doodle.badge} />
+          </button>
+        </li>
+      )
+    }
   </ul>
 
   {
     stickyLines.length > 0 && (
       <StickyNote
         lines={stickyLines}
-        class="col-start-3 col-end-5 row-start-2 mt-5 ml-3 justify-self-start md:col-end-4 md:mt-20 md:ml-0 md:justify-self-end desk:mt-5 desk:ml-3 desk:justify-self-start"
+        class="col-start-3 col-end-5 row-start-2 mt-5 ml-3 justify-self-start md:col-end-4 md:-mr-4 md:ml-0 md:justify-self-end desk:mt-5 desk:ml-3 desk:justify-self-start"
       />
     )
   }

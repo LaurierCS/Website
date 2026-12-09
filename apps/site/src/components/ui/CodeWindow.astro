@@ -3,10 +3,15 @@
  * A code editor window: a title bar with the three dots and a file name, then whatever goes inside. The hero's
  * about chat and the phone menu's menu.html are both one of these. A control for the window, like a pause
  * button, goes in the `actions` slot at the right of the title bar.
+ *
+ * Given `closeLabel`, the pink dot is a close button (`data-window-close`) like the desktop's windows have, with
+ * the other two dots beside it at its size; what it closes is up to the script around it.
  */
-type Props = { fileName: string; class?: string };
+import { DOT, DOT_BUTTON, DOT_ICON, DOT_PATHS, STILL_DOT } from './window-dots';
 
-const { fileName, class: className } = Astro.props;
+type Props = { fileName: string; closeLabel?: string; class?: string };
+
+const { fileName, closeLabel, class: className } = Astro.props;
 ---
 
 <div class:list={['overflow-hidden rounded-(--radius-window) border border-line bg-window', className]}>
@@ -15,13 +20,44 @@ const { fileName, class: className } = Astro.props;
     the dots or the window's controls.
   */}
   <div
-    class="grid min-h-9 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 bg-titlebar px-3.5 py-1"
+    class:list={[
+      'grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center gap-3 bg-titlebar',
+      closeLabel ? 'min-h-10 px-1.5 py-0.5' : 'min-h-9 px-3.5 py-1',
+    ]}
   >
-    <span class="flex gap-1.5" aria-hidden="true">
-      <span class="size-2.5 rounded-full bg-pink"></span>
-      <span class="size-2.5 rounded-full bg-yellow"></span>
-      <span class="size-2.5 rounded-full bg-blue"></span>
-    </span>
+    {
+      closeLabel ? (
+        <span class="flex items-center">
+          <button type="button" data-window-close aria-label={closeLabel} class={DOT_BUTTON}>
+            <span class:list={[DOT, 'bg-pink']}>
+              <svg
+                class={DOT_ICON}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="3.5"
+                aria-hidden="true"
+              >
+                <path d={DOT_PATHS.close} stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+          </button>
+          {/* The other two only look the part here, in the same spots as on the desktop's windows. */}
+          <span class="grid size-8 place-items-center" aria-hidden="true">
+            <span class:list={[STILL_DOT, 'bg-yellow']} />
+          </span>
+          <span class="grid size-8 place-items-center" aria-hidden="true">
+            <span class:list={[STILL_DOT, 'bg-blue']} />
+          </span>
+        </span>
+      ) : (
+        <span class="flex gap-1.5" aria-hidden="true">
+          <span class="size-2.5 rounded-full bg-pink" />
+          <span class="size-2.5 rounded-full bg-yellow" />
+          <span class="size-2.5 rounded-full bg-blue" />
+        </span>
+      )
+    }
     <span class="truncate text-xs text-text-2" aria-hidden="true">{fileName}</span>
     <span class="justify-self-end"><slot name="actions" /></span>
   </div>
