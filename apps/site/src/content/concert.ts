@@ -22,9 +22,12 @@ export type ConcertSong = Readonly<{
 }>;
 
 export const CONCERT = {
-  /** How long the show lasts, how long the lights and the music take to come up, and to go down. In seconds. */
+  /**
+   * How long the show lasts, how long the lights and the music take to come up (long enough for the mascots on
+   * the couch to run off before the drop), and to go down. In seconds.
+   */
   lengthS: 40,
-  buildUpS: 2,
+  buildUpS: 3,
   fadeOutS: 1.5,
   /** The volume it starts at, 0 to 1. */
   volume: 0.6,
@@ -45,8 +48,8 @@ export const CONCERT = {
       cover: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e029b9b36b0e22870b9f542d937',
       spotify: 'https://open.spotify.com/track/2cGxRwrMyEAp8dEbuZaVv6',
       audio: '/concert/song1 - Instant Crush (feat. Julian Casablancas) - Daft Punk.mp3',
-      // 3:27, two seconds before the drop at 3:29, so the music fades in as the stage is set.
-      startAtS: 3 * 60 + 27,
+      // 3:26, three seconds before the drop at 3:29, so the music fades in as the stage is set.
+      startAtS: 3 * 60 + 26,
       pickedBy: 'Michelle',
     },
   ] satisfies readonly ConcertSong[],

@@ -918,10 +918,13 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-end {
   outline-offset: 3px;
 }
 
-/* The record player, bottom right: the record with the cover as its label, the song, and the volume tab. */
+/*
+ * The record player, bottom left, clear of the presidents' cards (a third president's card reaches the bottom
+ * right): the record with the cover as its label, the song, and the volume tab.
+ */
 .concert-player {
   position: absolute;
-  right: 3.75rem;
+  left: 3.75rem;
   /* Clear of the footer's line along the bottom of the page. */
   bottom: 3.5rem;
   display: flex;
