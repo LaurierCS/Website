@@ -3,11 +3,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type CheckinStore,
+  type FeedbackStatusRow,
   handleCheckin,
   LIMITS,
   type StatusRow,
   type Submitted,
 } from '../../../../supabase/functions/checkin/handler.ts';
+import { hashFeedbackKey } from '../../../../supabase/functions/checkin/feedback-key.ts';
 
 const IP = 'a'.repeat(64);
 
@@ -25,6 +27,10 @@ const GAME_NIGHT: StatusRow = {
 };
 
 const ON_LIST = { listNumber: 42, checkedInAt: '2026-12-11T00:02:00Z' } as const;
+const FEEDBACK_ROW: FeedbackStatusRow = {
+  title: 'Game Night', date: '2026-12-10', slug: 'game-night', category: 'social', buildingCode: 'BA', room: '201',
+  opensAt: '2026-12-11T00:32:00Z', closesAt: '2026-12-14T00:00:00Z', state: 'open', rating: null, comment: null, updatedAt: null,
+};
 const submitted = (result: Submitted['result'], more: Partial<Submitted> = {}): Submitted => ({
   result,
   formUrl: null,
@@ -48,9 +54,11 @@ let store: { [K in keyof CheckinStore]: ReturnType<typeof vi.fn<CheckinStore[K]>
 beforeEach(() => {
   store = {
     status: vi.fn<CheckinStore['status']>(async () => null),
-    recentAttempts: vi.fn<CheckinStore['recentAttempts']>(async () => ({ submits: 0, wrongCodes: 0 })),
+    recentAttempts: vi.fn<CheckinStore['recentAttempts']>(async () => ({ submits: 0, wrongCodes: 0, feedbacks: 0 })),
     recordAttempt: vi.fn<CheckinStore['recordAttempt']>(async () => {}),
     submit: vi.fn<CheckinStore['submit']>(async () => submitted('saved', ON_LIST)),
+    feedbackStatus: vi.fn<CheckinStore['feedbackStatus']>(async () => null),
+    feedbackSubmit: vi.fn<CheckinStore['feedbackSubmit']>(async () => 'saved'),
   };
 });
 
@@ -97,21 +105,29 @@ describe('status', () => {
 
 describe('submit', () => {
   it('saves a check-in as the database sees it, with their line on the list, and counts the try', async () => {
-    expect(await handle(SUBMIT)).toEqual({ status: 200, body: { result: 'saved', ...ON_LIST } });
+    const reply = await handle(SUBMIT);
+    expect(reply).toMatchObject({ status: 200, body: { result: 'saved', ...ON_LIST, feedbackKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) } });
+    const feedbackKey = typeof reply.body === 'object' && reply.body !== null && 'feedbackKey' in reply.body
+      ? reply.body.feedbackKey
+      : undefined;
+    expect(typeof feedbackKey).toBe('string');
     expect(store.submit).toHaveBeenCalledWith({
       code: 'KQRT',
       firstName: 'Sam',
       lastName: 'Rivera',
       email: 'rive1234@mylaurier.ca',
       source: 'typed',
-    });
+    }, await hashFeedbackKey(String(feedbackKey)));
+    expect(store.submit.mock.calls[0][1]).not.toBe(feedbackKey);
     expect(store.recordAttempt.mock.calls).toEqual([[IP, 'submit']]);
   });
 
   it('says when they are already on the list, with their line from the first time', async () => {
     store.submit.mockResolvedValue(submitted('already', ON_LIST));
 
-    expect((await handle(SUBMIT)).body).toEqual({ result: 'already', ...ON_LIST });
+    const reply = await handle(SUBMIT);
+    expect(reply.body).toEqual({ result: 'already', ...ON_LIST });
+    expect(reply.body).not.toHaveProperty('feedbackKey');
   });
 
   it('says when check-in has closed', async () => {
@@ -120,10 +136,17 @@ describe('submit', () => {
     expect((await handle(SUBMIT)).body).toEqual({ result: 'closed' });
   });
 
+  it('does not return a feedback key for a wrong code', async () => {
+    store.submit.mockResolvedValue(submitted('wrong_code'));
+    expect((await handle(SUBMIT)).body).toEqual({ result: 'wrong_code' });
+  });
+
   it("sends them to the event's Google Form instead", async () => {
     store.submit.mockResolvedValue(submitted('redirect', { formUrl: 'https://forms.gle/abc' }));
 
-    expect((await handle(SUBMIT)).body).toEqual({ result: 'redirect', url: 'https://forms.gle/abc' });
+    const reply = await handle(SUBMIT);
+    expect(reply.body).toEqual({ result: 'redirect', url: 'https://forms.gle/abc' });
+    expect(reply.body).not.toHaveProperty('feedbackKey');
   });
 
   it('counts a wrong code against the IP', async () => {
@@ -143,8 +166,8 @@ describe('submit', () => {
   });
 
   it.each([
-    ['wrong codes', { submits: 5, wrongCodes: LIMITS.wrongCodes }],
-    ['tries', { submits: LIMITS.submits, wrongCodes: 0 }],
+    ['wrong codes', { submits: 5, wrongCodes: LIMITS.wrongCodes, feedbacks: 0 }],
+    ['tries', { submits: LIMITS.submits, wrongCodes: 0, feedbacks: 0 }],
   ])('slows down an IP after too many %s, before looking at the code', async (_, recent) => {
     store.recentAttempts.mockResolvedValue(recent);
 
@@ -154,9 +177,11 @@ describe('submit', () => {
   });
 
   it('lets an IP through one try below each limit', async () => {
-    store.recentAttempts.mockResolvedValue({ submits: LIMITS.submits - 1, wrongCodes: LIMITS.wrongCodes - 1 });
+    store.recentAttempts.mockResolvedValue({ submits: LIMITS.submits - 1, wrongCodes: LIMITS.wrongCodes - 1, feedbacks: 0 });
 
-    expect((await handle(SUBMIT)).body).toEqual({ result: 'saved', ...ON_LIST });
+    expect((await handle(SUBMIT)).body).toMatchObject({
+      result: 'saved', ...ON_LIST, feedbackKey: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+    });
   });
 
   it('refuses input the page should never send, with what is wrong, and counts nothing', async () => {
@@ -174,8 +199,63 @@ describe('submit', () => {
   });
 });
 
-describe('a request that is neither', () => {
+describe('feedback_status', () => {
+  it.each(['waiting', 'open', 'sent', 'closed'] as const)('returns the %s response state', async (state) => {
+    store.feedbackStatus.mockResolvedValue({ ...FEEDBACK_ROW, state, opensAt: null, closesAt: null });
+    const reply = await handle({ action: 'feedback_status', key: 'secret-key' });
+    expect(reply.body).toMatchObject({
+      state,
+      event: { title: 'Game Night', date: '2026-12-10', slug: 'game-night', category: 'social', buildingCode: 'BA', room: '201' },
+      opensAt: null,
+      closesAt: null,
+    });
+    expect(store.feedbackStatus).toHaveBeenCalledWith(await hashFeedbackKey('secret-key'));
+    expect(store.recordAttempt).not.toHaveBeenCalled();
+  });
+
+  it('answers unknown without exposing the key when no row matches', async () => {
+    expect((await handle({ action: 'feedback_status', key: 'made-up' })).body).toEqual({ state: 'unknown' });
+    expect(store.recordAttempt).not.toHaveBeenCalled();
+  });
+
+  it('rejects a missing key', async () => {
+    expect(await handle({ action: 'feedback_status' })).toEqual({
+      status: 400, body: { error: 'invalid_input', problems: ['key is required.'] },
+    });
+  });
+});
+
+describe('feedback', () => {
+  const feedback = { action: 'feedback', key: 'secret-key', rating: 3.5, comment: 'nice event' };
+
+  it.each(['saved', 'not_open_yet', 'closed', 'unknown_key'] as const)('returns the %s result', async (result) => {
+    store.feedbackSubmit.mockResolvedValue(result);
+    expect((await handle(feedback)).body).toEqual({ result });
+    expect(store.feedbackSubmit).toHaveBeenCalledWith(await hashFeedbackKey('secret-key'), 3.5, 'nice event');
+    expect(store.feedbackSubmit.mock.calls[0][0]).not.toBe('secret-key');
+    expect(store.recordAttempt).toHaveBeenCalledWith(IP, 'feedback');
+  });
+
+  it('rejects invalid input before reading limits or writing', async () => {
+    expect((await handle({ ...feedback, rating: 0 })).status).toBe(400);
+    expect(store.recentAttempts).not.toHaveBeenCalled();
+    expect(store.feedbackSubmit).not.toHaveBeenCalled();
+  });
+
+  it('slows down at 60 feedbacks without submitting or recording another attempt', async () => {
+    store.recentAttempts.mockResolvedValue({ submits: 0, wrongCodes: 0, feedbacks: LIMITS.feedbacks });
+    expect(await handle(feedback)).toEqual({ status: 429, body: { result: 'slow_down' } });
+    expect(store.feedbackSubmit).not.toHaveBeenCalled();
+    expect(store.recordAttempt).not.toHaveBeenCalled();
+  });
+});
+
+describe('an unknown action', () => {
   it.each([null, 'status', { action: 'delete' }, {}])('is refused: %j', async (body) => {
-    expect((await handle(body)).status).toBe(400);
+    const reply = await handle(body);
+    expect(reply.status).toBe(400);
+    if (typeof body === 'object' && body !== null && 'action' in body) {
+      expect(reply.body).toEqual({ error: 'invalid_input', problems: ['action must be status, submit, feedback_status or feedback.'] });
+    }
   });
 });

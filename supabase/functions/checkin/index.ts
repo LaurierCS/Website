@@ -1,10 +1,10 @@
 /**
  * checkin: how students check in at lauriercs.org/checkin. It is the only thing that saves a check-in, so the
- * page never sees an event's code. The page calls it with `{ action: 'status' }` to show whether check-in is open,
- * and `{ action: 'submit', ... }` to check someone in; `handler.ts` says what each answers.
+ * page never sees an event's code. It supports `status` and `submit` for check-in, then `feedback_status` and
+ * `feedback` for a check-in's feedback key and response; `handler.ts` says what each action answers.
  *
  * Deploy with `--no-verify-jwt`: the page's visitors aren't signed in. The service role key is only used here,
- * and only for the four check-in functions in `v2` (step 23).
+ * and only for the check-in and feedback functions in `v2` (step 26).
  *
  * Secrets: CHECKIN_HASH_KEY (any long random string), the key for hashing visitors' IPs, so the rate limits never
  * store an IP. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
