@@ -571,7 +571,6 @@ export type Database = {
           format: string
           highlights: string[]
           id: string
-          location: string | null
           meeting_url: string | null
           poster_path: string | null
           primary_colour: string | null
@@ -595,7 +594,6 @@ export type Database = {
           format?: string
           highlights?: string[]
           id?: string
-          location?: string | null
           meeting_url?: string | null
           poster_path?: string | null
           primary_colour?: string | null
@@ -617,7 +615,6 @@ export type Database = {
           format?: string
           highlights?: string[]
           id?: string
-          location?: string | null
           meeting_url?: string | null
           poster_path?: string | null
           primary_colour?: string | null
