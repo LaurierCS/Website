@@ -45,6 +45,9 @@ vi.mock('lenis', () => ({
 
 let reducedMotion = false;
 
+// How far the page is from showing a whole section; jsdom lays nothing out to measure it from.
+vi.mock('../../src/lib/full-view', () => ({ distanceToFullView: () => 900 }));
+
 beforeAll(async () => {
   window.matchMedia = (query: string) =>
     ({
@@ -141,6 +144,35 @@ describe('a link to a section of the same page', () => {
       document.getElementById('team'),
       expect.objectContaining({ immediate: true }),
     );
+  });
+});
+
+describe('a section that wants to be seen whole', () => {
+  beforeEach(() => {
+    document.getElementById('team')?.setAttribute('data-land', 'full-view');
+  });
+
+  it('is landed in full view by a link, not at its top', () => {
+    click('to-team');
+    expect(scrollTo).toHaveBeenCalledWith(900, expect.objectContaining({ immediate: false }));
+    expect(location.hash).toBe('#team');
+  });
+
+  it('is shown whole straight away when the page is opened at it', async () => {
+    const { landOpenedSection } = await import('../../src/scripts/smooth-scroll');
+    history.replaceState(null, '', '/#team');
+    landOpenedSection();
+    expect(scrollTo).toHaveBeenCalledWith(900, { immediate: true, force: true });
+  });
+
+  it('leaves a page opened at any other section where the browser put it', async () => {
+    const { landOpenedSection } = await import('../../src/scripts/smooth-scroll');
+    document.getElementById('team')?.removeAttribute('data-land');
+    history.replaceState(null, '', '/#team');
+    landOpenedSection();
+    history.replaceState(null, '', '/#gone');
+    landOpenedSection();
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 });
 

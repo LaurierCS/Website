@@ -5,10 +5,15 @@
  * section so Tab carries on from there. With reduced motion on, both stay the browser's own instant scroll. Other
  * scripts can send the page to a section, or anywhere, the same way (`glideTo`).
  *
+ * A section that wants to be seen whole (`data-land="full-view"`, like the rolling team credits) is landed in full
+ * view instead of at its top, both from a link and when the page is opened at it from another page, so the page
+ * never stops at its top and then moves on.
+ *
  * Anything else that moves the page mid-glide, like dragging the scroll bar, takes over from the glide.
  */
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
+import { distanceToFullView } from '../lib/full-view';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -57,16 +62,29 @@ window.addEventListener(
   { passive: true },
 );
 
-/** The section a link points at, when it's on this page; null for any other link. */
-function sectionOnThisPage(link: HTMLAnchorElement): HTMLElement | null {
-  const url = new URL(link.href);
-  if (url.origin !== location.origin || url.pathname !== location.pathname || url.hash === '') return null;
+/** The section on this page a `#name` points at, if any. */
+function sectionNamed(hash: string): HTMLElement | null {
+  if (hash === '') return null;
   try {
-    return document.getElementById(decodeURIComponent(url.hash.slice(1)));
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
   } catch {
     // A hand-written href with a broken escape (`#%`) names no section.
     return null;
   }
+}
+
+/** The section a link points at, when it's on this page; null for any other link. */
+function sectionOnThisPage(link: HTMLAnchorElement): HTMLElement | null {
+  const url = new URL(link.href);
+  if (url.origin !== location.origin || url.pathname !== location.pathname) return null;
+  return sectionNamed(url.hash);
+}
+
+const wantsFullView = (section: HTMLElement) => section.dataset.land === 'full-view';
+
+/** Where going to `section` takes the page: its top, or for one that wants to be seen whole, all of it on screen. */
+function landingFor(section: HTMLElement): HTMLElement | number {
+  return wantsFullView(section) ? window.scrollY + distanceToFullView(section) : section;
 }
 
 document.addEventListener('click', (event) => {
@@ -79,7 +97,7 @@ document.addEventListener('click', (event) => {
 
   event.preventDefault();
   history.pushState(null, '', link.hash);
-  glideTo(section, {
+  glideTo(landingFor(section), {
     onArrive: () => {
       // Like a jump, the next Tab starts from the section. A section isn't focusable on its own, so it's made
       // focusable by script only (-1 keeps it out of the Tab order).
@@ -107,6 +125,20 @@ export function glideTo(target: HTMLElement | number, { onArrive, seconds }: Gli
     }),
   );
 }
+
+/**
+ * A page opened at a section that wants to be seen whole (a link from another page's header to Team) goes straight
+ * to showing all of it, once the page has its full height, rather than stopping at the section's top. Any other
+ * section is left where the browser put it.
+ */
+export function landOpenedSection(): void {
+  const section = sectionNamed(location.hash);
+  if (!section || !wantsFullView(section)) return;
+  whenRunning(() => lenis.scrollTo(landingFor(section), { immediate: true, force: true }));
+}
+
+if (document.readyState === 'complete') landOpenedSection();
+else window.addEventListener('load', landOpenedSection, { once: true });
 
 /**
  * Runs `scroll` now, or as soon as Lenis is running again. A link in a window (the phone menu, about.txt) is
