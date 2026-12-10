@@ -49,9 +49,11 @@ const SCREENS = [
 const roomLayer = 'absolute top-0 left-0 w-full';
 ---
 
+{/* Its lights, screens and typing dots stop while it is scrolled out of sight (`data-pause-offscreen`). */}
 <div
   role="img"
   aria-label={DESKTOP.call.camDescription}
+  data-pause-offscreen
   class="relative aspect-5/4 w-full overflow-hidden rounded-(--radius-screen) bg-board desk:standing:aspect-3/2"
 >
   {/* The 5:4 picture, centred in the frame: the whole of it, or its middle when standing up. */}

@@ -3,7 +3,8 @@
  * A section's doodles, behind its content in the empty edges of the screen: each turns slowly (or not) and drifts
  * a little against the scroll. Where they go is data (`doodle-spots.ts`). The section around them must be
  * `relative isolate`, so they sit behind its content but in front of the page's pattern. Only where the header
- * has room for everything (`nav:`); a phone has no empty edges to put them in. They stop for reduced motion.
+ * has room for everything (`nav:`); a phone has no empty edges to put them in. They stop for reduced motion, and
+ * while their section is off screen (`data-pause-offscreen`).
  */
 import { DOODLES } from '../../assets/brand';
 import type { DoodleMotion, DoodleSpot } from './doodle-spots';
@@ -19,13 +20,17 @@ const TURNS: Readonly<Record<DoodleMotion, string>> = {
 };
 ---
 
-<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10 hidden nav:block">
+<div aria-hidden="true" data-pause-offscreen class="pointer-events-none absolute inset-0 -z-10 hidden nav:block">
   {
     spots.map(({ doodle, place, size, motion }) => {
       const Doodle = DOODLES[doodle];
       return (
         <div class="doodle-drift absolute" style={{ ...place, width: size }}>
-          <Doodle class:list={['h-auto w-full motion-reduce:animate-none', TURNS[motion]]} />
+          {/* The turn is on a box round the drawing, not the drawing: the browser can spin a box without redrawing
+              it every frame, but it redraws a spinning svg. */}
+          <div class:list={['motion-reduce:animate-none', TURNS[motion]]}>
+            <Doodle class="h-auto w-full" />
+          </div>
         </div>
       );
     })
