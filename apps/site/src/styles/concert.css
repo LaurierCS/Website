@@ -1146,3 +1146,12 @@ concert-stage:is([data-phase="build"], [data-phase="peak"]) .concert-record__dis
 .concert-volume[data-muted] [data-wave] {
   opacity: 0;
 }
+
+/*
+ * Between shows the stage is hidden, but its endless loops (the ball, the haze, the phones) would keep running
+ * unseen and keep the browser painting. They stand still until the next show starts. Last, so it wins over the
+ * loops' own rules.
+ */
+concert-stage:not([data-phase]) .concert-show * {
+  animation-play-state: paused;
+}
