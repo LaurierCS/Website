@@ -3,6 +3,9 @@ import { BUCKETS, publicUrl, removeImage, uploadImage } from '../../../src/lib/s
 import { getSupabase } from '../../../src/lib/server/supabase';
 
 vi.mock('../../../src/lib/server/supabase');
+vi.mock('browser-image-compression', () => ({
+  default: vi.fn().mockImplementation(async (file: File) => new File([file], 'converted.webp', { type: 'image/webp' })),
+}));
 
 const BUCKET_URL = 'https://lcs.supabase.co/storage/v1/object/public/event-media/';
 const IMAGE = { file: new File(['x'], 'poster.png', { type: 'image/png' }), extension: 'png' };
@@ -27,9 +30,9 @@ describe('uploadImage', () => {
 
     expect(from).toHaveBeenCalledWith('event-media');
     const [savedPath, file, options] = upload.mock.calls[0] ?? [];
-    expect(savedPath).toMatch(/^[0-9a-f-]{36}\.png$/);
-    expect(file).toBe(IMAGE.file);
-    expect(options).toEqual({ contentType: 'image/png' });
+    expect(savedPath).toMatch(/^[0-9a-f-]{36}\.webp$/);
+    expect(file.type).toBe('image/webp');
+    expect(options).toEqual({ contentType: 'image/webp', cacheControl: '31536000' });
     expect(path).toBe(savedPath);
   });
 
@@ -38,8 +41,17 @@ describe('uploadImage', () => {
 
     const path = await uploadImage(BUCKETS.events, IMAGE, 'abc/photos');
 
-    expect(upload.mock.calls[0]?.[0]).toMatch(/^abc\/photos\/[0-9a-f-]{36}\.png$/);
+    expect(upload.mock.calls[0]?.[0]).toMatch(/^abc\/photos\/[0-9a-f-]{36}\.webp$/);
     expect(path).toBe(upload.mock.calls[0]?.[0]);
+  });
+
+  it('uploads event documents unchanged and with their original extension', async () => {
+    const { upload } = mockBucket();
+
+    await uploadImage(BUCKETS.events, IMAGE, 'abc/docs');
+
+    expect(upload.mock.calls[0]?.[0]).toMatch(/^abc\/docs\/[0-9a-f-]{36}\.png$/);
+    expect(upload.mock.calls[0]?.[1]).toBe(IMAGE.file);
   });
 
   it('fails clearly when the upload is refused', async () => {
