@@ -4,6 +4,7 @@
  */
 import { UnavailableError } from './errors';
 import type { CheckedImage } from '../ui/images';
+import { shrinkImage } from '../ui/shrink-image';
 import { getSupabase } from './supabase';
 
 export const BUCKETS = {
@@ -27,10 +28,15 @@ export function publicUrl(bucket: Bucket, path: string): string {
  * @throws UnavailableError when the upload fails or is refused.
  */
 export async function uploadImage(bucket: Bucket, image: CheckedImage, folder = ''): Promise<string> {
-  const fileName = `${crypto.randomUUID()}.${image.extension}`;
+  const isDocument = bucket === BUCKETS.events && folder.split('/').includes('docs');
+  const upload = isDocument ? image : await shrinkImage(bucket, image);
+  const fileName = `${crypto.randomUUID()}.${upload.extension}`;
   const path = folder ? `${folder}/${fileName}` : fileName;
   const files = getSupabase().storage.from(bucket);
-  const { error } = await files.upload(path, image.file, { contentType: image.file.type });
+  const { error } = await files.upload(path, upload.file, {
+    contentType: upload.file.type,
+    cacheControl: '31536000',
+  });
   if (error) throw new UnavailableError("The picture couldn't be uploaded.", { cause: error });
   return path;
 }
