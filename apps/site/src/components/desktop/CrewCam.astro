@@ -124,7 +124,7 @@ const roomLayer = 'absolute top-0 left-0 w-full';
       >
         {
           posterUrl ? (
-            <img src={posterUrl} alt="" class={poster} loading="lazy" decoding="async" />
+            <img src={posterUrl} alt="" class={poster} loading="eager" decoding="async" />
           ) : (
             <Image src={CREW_CAM.defaultPoster} alt="" widths={[120, 240]} sizes="120px" class={poster} />
           )

@@ -14,8 +14,8 @@ import type { Speaker } from '../../lib/speakers';
 import SpeakerLinks from './SpeakerLinks.astro';
 
 /**
- * `position` and `count`: their place in the list, shown as the camera's shot count. `shown`: the speaker
- * showing when the page opens, whose photos load straight away instead of when needed.
+ * `position` and `count`: their place in the list, shown as the camera's shot count. `shown` selects the visible
+ * slide, while its remote pictures stay lazy because this spotlight is below the first screen on the home page.
  */
 type Props = {
   speaker: Speaker;
@@ -23,11 +23,10 @@ type Props = {
   room: string | null;
   position: number;
   count: number;
-  shown: boolean;
 };
 
-const { speaker, edition, room, position, count, shown } = Astro.props;
-const loading = shown ? 'eager' : 'lazy';
+const { speaker, edition, room, position, count } = Astro.props;
+const loading = 'lazy';
 
 // The camera screen's four corner marks.
 const CORNERS = [
@@ -161,7 +160,7 @@ const EXPOSURE = ['1/125', 'f/2.8', 'ISO 400'];
           <span class="relative -mx-6 flex -rotate-8 justify-center self-center justify-self-stretch bg-(--company) py-3">
             <span class="grid h-16 place-items-center rounded-full bg-white px-6">
               {/* A plain image: logos come in every shape, and a set size would crop or stretch them. */}
-              <img src={speaker.cardLogo} alt="" loading="lazy" class="max-h-12 w-auto max-w-36 object-contain" />
+              <img src={speaker.cardLogo} alt="" loading="lazy" decoding="async" class="max-h-12 w-auto max-w-36 object-contain" />
             </span>
           </span>
           <span

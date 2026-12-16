@@ -40,12 +40,16 @@ const { speakers } = Astro.props;
             position="top"
             densities={[1, 2]}
             class="size-full rounded-full object-cover object-top transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-0"
+            loading="lazy"
           />
           {/* Framed round in the admin to fill the face, so it's shown whole and clipped to the circle. */}
           <img
             src={speaker.logo}
             alt=""
+            width="64"
+            height="64"
             loading="lazy"
+            decoding="async"
             class="absolute inset-0 size-full rounded-full object-contain opacity-0 transition-opacity duration-(--dur-base) group-aria-pressed/face:opacity-100"
           />
           {/*

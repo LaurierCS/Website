@@ -47,6 +47,7 @@ const look = LAYOUTS[layout];
               height={photo.height}
               class:list={[look.image, 'block transition-[scale] duration-(--dur-base) ease-(--ease-out) group-hover:scale-103 motion-reduce:group-hover:scale-100']}
               loading="lazy"
+              decoding="async"
             />
           </button>
         </li>
