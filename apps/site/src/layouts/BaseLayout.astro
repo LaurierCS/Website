@@ -7,6 +7,7 @@ import dosis from '@fontsource-variable/dosis/files/dosis-latin-wght-normal.woff
 import montserrat from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
 import SiteFooter from '../components/layout/SiteFooter.astro';
 import SiteNav from '../components/layout/SiteNav.astro';
+import { getCheckinEndpoint } from '../lib/queries/checkin';
 import pageArrival from '../scripts/page-arrival.js?raw';
 import '../styles/global.css';
 
@@ -38,7 +39,7 @@ const { title, description } = Astro.props;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
   </head>
-  <body>
+  <body data-feedback-endpoint={getCheckinEndpoint()}>
     <SiteNav />
     <main id="main">
       <slot />
@@ -49,6 +50,7 @@ const { title, description } = Astro.props;
     <script>
       import '../scripts/smooth-scroll';
       import '../scripts/offscreen-pause';
+      import '../scripts/feedback-notice';
     </script>
   </body>
 </html>

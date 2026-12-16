@@ -198,3 +198,11 @@ export function writeRemembered(storage: Storage | null, details: Remembered | n
     // Nothing to do: remembering is a convenience.
   }
 }
+
+/** Drops a feedback key the function no longer knows, keeping the rest of the remembered check-in. */
+export function forgetFeedbackKey(storage: Storage | null, key: string): void {
+  const saved = readRemembered(storage);
+  if (!saved?.onList || saved.onList.feedbackKey !== key) return;
+  const { title, date, listNumber, checkedInAt } = saved.onList;
+  writeRemembered(storage, { ...saved, onList: { title, date, listNumber, checkedInAt } });
+}
