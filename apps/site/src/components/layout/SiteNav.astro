@@ -6,6 +6,7 @@
  */
 // A plain image rather than inline SVG: the logo is big, and the header and the menu would each repeat it.
 import logo from '../../assets/logos/lcs-long-white.svg?url';
+import { FEEDBACK } from '../../content/feedback';
 import { PAGE_LINKS } from '../../lib/site';
 import MobileMenu from './MobileMenu.astro';
 import SocialLinks from './SocialLinks.astro';
@@ -35,6 +36,15 @@ import SocialLinks from './SocialLinks.astro';
       </ul>
       <span class="h-7 w-0.5 rounded-full bg-line-quiet" aria-hidden="true"></span>
       <SocialLinks variant="header" />
+      <a
+        href="/feedback"
+        data-feedback-notice-desktop
+        hidden
+        class="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-quiet px-4 font-display font-bold text-white hover:border-line focus-visible:outline-2 focus-visible:outline-sky"
+      >
+        <span data-feedback-notice-count aria-hidden="true" class="grid size-6 place-items-center rounded-full bg-pink text-ink">1</span>
+        <span>{FEEDBACK.notice.link}</span>
+      </a>
     </nav>
 
     <MobileMenu />

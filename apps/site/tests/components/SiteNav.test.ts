@@ -41,10 +41,26 @@ describe('SiteNav', () => {
     expect(document.getElementById('site-menu')?.tagName).toBe('DIALOG');
   });
 
+  it('includes an initially hidden desktop feedback notice', () => {
+    const notice = page.querySelector<HTMLAnchorElement>('[data-feedback-notice-desktop]');
+    expect(notice?.getAttribute('href')).toBe('/feedback');
+    expect(notice?.hidden).toBe(true);
+    expect(notice?.textContent).toContain('Leave feedback');
+  });
+
   it('puts every page and account in the phone menu', () => {
     const menu = document.getElementById('site-menu');
     if (!menu) throw new Error('The phone menu is missing.');
     const hrefs = getAllByRole(menu, 'link', { hidden: true }).map((link) => link.getAttribute('href'));
-    expect(hrefs).toEqual(['/', ...PAGE_LINKS.map((page) => page.href), ...SOCIAL_LINKS.map((link) => link.href)]);
+    expect(hrefs).toEqual(['/', '/feedback', ...PAGE_LINKS.map((page) => page.href), ...SOCIAL_LINKS.map((link) => link.href)]);
+  });
+
+  it('puts an initially hidden feedback notice first in the phone menu', () => {
+    const menu = document.getElementById('site-menu');
+    const notice = menu?.querySelector<HTMLElement>('[data-feedback-notice-mobile]');
+    expect(notice?.hidden).toBe(true);
+    expect(notice?.querySelector('a')?.getAttribute('href')).toBe('/feedback');
+    expect(menu?.querySelector('nav ul li')?.getAttribute('data-feedback-notice-mobile')).not.toBeNull();
+    expect(getByRole(page, 'button', { name: 'Menu' }).querySelector('[data-feedback-menu-count]')?.textContent).toBe('1');
   });
 });

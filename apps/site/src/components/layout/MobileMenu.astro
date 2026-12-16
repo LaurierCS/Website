@@ -6,6 +6,7 @@
  */
 // A plain image rather than inline SVG: the logo is big, and the header and the menu would each repeat it.
 import logo from '../../assets/logos/lcs-long-white.svg?url';
+import { FEEDBACK } from '../../content/feedback';
 import { PAGE_LINKS } from '../../lib/site';
 import CodeWindow from '../ui/CodeWindow.astro';
 import SocialLinks from './SocialLinks.astro';
@@ -22,6 +23,7 @@ const pill =
     aria-controls="site-menu"
     class:list={[pill, 'border-2 border-line-quiet bg-raised text-white hover:border-line']}
   >
+    <span data-feedback-menu-count hidden aria-hidden="true" class="grid size-6 place-items-center rounded-full bg-pink text-ink">1</span>
     Menu
     <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
       <path d="M4 6h16M4 12h16M4 18h16" />
@@ -52,6 +54,19 @@ const pill =
 
       <nav class="py-1.5">
         <ul>
+          <li data-feedback-notice-mobile hidden>
+            <a
+              href="/feedback"
+              data-feedback-notice-link
+              class="flex items-center gap-3 border-b border-line-quiet px-4 py-3.5 font-display text-xl font-bold hover:bg-chip hover:text-yellow"
+            >
+              <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-full bg-pink text-ink">1</span>
+              <span class="grid">
+                <span>{FEEDBACK.notice.link}</span>
+                <span data-feedback-notice-event class="text-sm font-normal text-muted"></span>
+              </span>
+            </a>
+          </li>
           {
             PAGE_LINKS.map((page) => (
               <li>

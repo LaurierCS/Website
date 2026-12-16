@@ -45,6 +45,12 @@ export const FEEDBACK = {
     time: (time: string) => `Sent at ${time}`,
     edit: 'Change my answer',
   },
+  notice: {
+    link: 'Leave feedback',
+    menuButton: (event: string) => `Menu. Feedback waiting for ${event}`,
+    waiting: (event: string) => `Feedback waiting for ${event}`,
+    eventName: (event: string) => event,
+  },
   closed: {
     kicker: 'Feedback closed',
     title: 'All wrapped up.',

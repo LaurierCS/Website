@@ -1,6 +1,6 @@
 /** Renders feedback replies and keeps an answer editable when the request fails. */
 import { EVENT_PHRASES, FEEDBACK } from '../content/feedback';
-import { checkedInTime, guestListWhen, readRemembered, type Remembered, writeRemembered } from './checkin';
+import { checkedInTime, forgetFeedbackKey, guestListWhen, readRemembered, type Remembered } from './checkin';
 import { clubToday, dayOfMonth, longDate, monthName, weekdayName } from './dates';
 import { requiredData, requiredElement } from './dom';
 import { COMMENT_LIMIT, feedbackView, starRating, stepRating, type FeedbackStatus } from './feedback';
@@ -9,14 +9,6 @@ import { readFeedback, sendFeedback } from './queries/feedback';
 
 type Reply = FeedbackStatus | 'absent' | 'failed';
 type Deps = Readonly<{ storage: Storage | null; replace: (url: string) => void }>;
-
-/** Drops a feedback key the function no longer knows, keeping the rest of the remembered check-in. */
-export function forgetFeedbackKey(storage: Storage | null, key: string): void {
-  const saved = readRemembered(storage);
-  if (!saved?.onList || saved.onList.feedbackKey !== key) return;
-  const { title, date, listNumber, checkedInAt } = saved.onList;
-  writeRemembered(storage, { ...saved, onList: { title, date, listNumber, checkedInAt } });
-}
 
 /**
  * Wires the feedback page: asks the function where this device's key stands, shows that view and sends the rating.
