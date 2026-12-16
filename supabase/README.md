@@ -22,3 +22,5 @@ the hosted project (`docs/redesign.md`).
 
 Setting up auth, deploying the functions (always with `--no-verify-jwt`) and the secrets they need:
 [`docs/admin.md`](../docs/admin.md).
+
+The read-only-by-default image Storage backfill is documented in [`scripts/README.md`](scripts/README.md).

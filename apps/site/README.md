@@ -6,6 +6,9 @@ pnpm create astro@latest -- --template minimal
 
 > 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
 
+Supabase Storage pictures below the initial viewport use lazy loading and asynchronous decoding. The crew-cam room
+images remain eager because they make up the first visible scene.
+
 ## 🚀 Project Structure
 
 Inside of your Astro project, you'll see the following folders and files:
