@@ -3,7 +3,7 @@ import { skipsForSavings, skipBeforeConversion } from '../../../../supabase/scri
 
 describe('storage image backfill rules', () => {
   it('leaves event documents untouched', () => {
-    expect(skipBeforeConversion({ bucket: 'event-media', path: 'abc/docs/agenda.png', size: 800_000, width: 2000, height: 1200 })).toBe('document folder');
+    expect(skipBeforeConversion({ bucket: 'event-media', path: 'abc/docs/agenda.png', size: 800_000, format: 'png', width: 2000, height: 1200 })).toBe('document folder');
   });
 
   it('preserves animated GIFs', () => {
@@ -11,11 +11,11 @@ describe('storage image backfill rules', () => {
   });
 
   it('skips small images that fit their bucket limit', () => {
-    expect(skipBeforeConversion({ bucket: 'team-images', path: 'a.webp', size: 149_999, width: 800, height: 500 })).toBe('already small');
+    expect(skipBeforeConversion({ bucket: 'team-images', path: 'a.webp', size: 149_999, format: 'webp', width: 800, height: 500 })).toBe('already small');
   });
 
   it('keeps small images when they exceed their bucket limit', () => {
-    expect(skipBeforeConversion({ bucket: 'team-images', path: 'a.webp', size: 149_999, width: 801, height: 500 })).toBeNull();
+    expect(skipBeforeConversion({ bucket: 'team-images', path: 'a.webp', size: 149_999, format: 'webp', width: 801, height: 500 })).toBeNull();
   });
 
   it('skips a conversion unless it saves at least twenty percent', () => {
