@@ -55,3 +55,9 @@ People sign in with Discord or Notion. Signing in isn't access: the `verify-memb
 are in the LCS Discord server or Notion workspace and records a 7-day pass in `admins`, which the admin reads on
 later visits. Sign-in only returns to `http://localhost:5173/login`, so the dev server refuses to start on any
 other port. Setup steps are in `docs/admin.md`.
+
+## Picture uploads
+
+Picture uploads are resized for their Storage bucket and converted to WebP in the browser before upload. Animated
+GIFs stay animated and event documents in `event-media/<event_id>/docs/` keep their original file. New uploads use a
+one-year browser cache; uploaded paths are unique, so replacing a picture creates a fresh URL.
