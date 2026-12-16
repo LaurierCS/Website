@@ -33,7 +33,7 @@ const logos = new Map(companies.map((company) => [company.name, company.logo]));
             aria-hidden="true"
             class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2.5 -translate-x-1/2 translate-y-1 scale-90 rounded-md bg-print px-3 py-2 opacity-0 shadow-(--shadow-float) transition-[opacity,translate,scale] duration-(--dur-fast) ease-(--ease-spring) group-hover/company:translate-y-0 group-hover/company:scale-100 group-hover/company:opacity-100 group-focus/company:translate-y-0 group-focus/company:scale-100 group-focus/company:opacity-100 motion-reduce:transition-none"
           >
-            <img src={logos.get(part.value)} alt="" loading="lazy" class="h-8 w-auto max-w-32 object-contain" />
+            <img src={logos.get(part.value)} alt="" loading="lazy" decoding="async" class="h-8 w-auto max-w-32 object-contain" />
             {/* The tag's point, down at the name. */}
             <span class="absolute top-full left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-print" />
           </span>

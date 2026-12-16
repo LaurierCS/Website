@@ -37,7 +37,7 @@ const LinkedIn = SOCIAL_ICONS.linkedin;
     <span
       class="absolute top-2.25 left-3 grid size-12.5 place-items-center overflow-hidden rounded-full border-3 border-(--company) bg-chip font-display text-lg font-extrabold @speaker:top-2 @speaker:left-4 @speaker:size-16 @speaker:text-xl"
     >
-      {speaker.photoUrl ? <img src={speaker.photoUrl} alt="" class="size-full object-cover" loading="lazy" /> : initials}
+      {speaker.photoUrl ? <img src={speaker.photoUrl} alt="" width="64" height="64" class="size-full object-cover" loading="lazy" decoding="async" /> : initials}
     </span>
     {
       speaker.company && (
@@ -48,6 +48,7 @@ const LinkedIn = SOCIAL_ICONS.linkedin;
               alt={speaker.company.name}
               class="h-4.5 w-13.5 object-contain @speaker:h-6.5 @speaker:w-19.5"
               loading="lazy"
+              decoding="async"
             />
           ) : (
             <span class="max-w-19.5 truncate font-display text-xs font-extrabold text-ink @speaker:text-sm">{speaker.company.name}</span>

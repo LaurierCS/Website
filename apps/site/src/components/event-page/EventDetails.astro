@@ -112,7 +112,7 @@ const label = 'font-display text-xs font-bold tracking-label text-muted uppercas
                         class:list={[chip, partner.link && chipLink]}
                       >
                         {partner.logoUrl ? (
-                          <img src={partner.logoUrl} alt="" class="size-7 rounded-full bg-white object-contain p-0.5" />
+                          <img src={partner.logoUrl} alt="" width="28" height="28" loading="lazy" decoding="async" class="size-7 rounded-full bg-white object-contain p-0.5" />
                         ) : (
                           <span
                             class="grid size-7 place-items-center rounded-full font-display text-sm font-extrabold text-ink"
