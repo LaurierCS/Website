@@ -26,7 +26,7 @@
     "lucide-react": "1.75.0",
     "markdown-it": "14.3.3",
     "motion": "^14.14.0",
-    "papaparse": "5.7.0",
+    "papaparse": "5.7.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
